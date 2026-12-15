@@ -20,6 +20,12 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.res.painterResource
+import com.example.R
+import com.example.data.model.LeaveStatus
+import java.util.Calendar
+import kotlinx.coroutines.delay
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.model.AttendanceStatus
@@ -41,6 +47,7 @@ fun TeacherDashboardScreen(
   val assignments by repository.assignments.collectAsState()
   val timetable by repository.timetable.collectAsState()
   val classAttendanceMap by repository.classAttendance.collectAsState()
+  val leaveRequests by repository.leaveRequests.collectAsState()
 
   val matchedTeacher = remember(teachers, currentUser) {
     teachers.firstOrNull { it.email.equals(currentUser.email, ignoreCase = true) || it.name.equals(currentUser.name, ignoreCase = true) }
@@ -72,302 +79,383 @@ fun TeacherDashboardScreen(
     listState.scrollToItem(0)
   }
 
-  // Hoisted so the hero intro plays once per VISIT to this tab (cold start or
-  // switching back) but never replays while the hero item is scrolled out of
-  // view and re-created.
-  var heroIntroPlayed by remember { mutableStateOf(false) }
+  var nowMinutes by remember { mutableIntStateOf(currentMinutesOfDay()) }
+  LaunchedEffect(Unit) {
+    while (true) {
+      delay(20_000)
+      nowMinutes = currentMinutesOfDay()
+    }
+  }
+
+  // Everything on this screen comes off the signed-in teacher's own record.
+  val myClasses = remember(matchedTeacher, mentorClass) {
+    matchedTeacher?.assignedClasses?.takeIf { it.isNotEmpty() } ?: listOf(mentorClass)
+  }
+  val registerToday = classAttendanceMap["${mentorClass}_today"]
+  val unmarkedClass = remember(myClasses, classAttendanceMap) {
+    myClasses.firstOrNull { classAttendanceMap["${it}_today"] == null }
+  }
+  val toGrade = remember(assignments, currentUser) {
+    assignments.firstOrNull {
+      it.teacherName.equals(currentUser.name, ignoreCase = true) &&
+        it.submissionStatus.equals("Submitted", ignoreCase = true)
+    }
+  }
+  val studentLeave = remember(leaveRequests, mentorClass) {
+    leaveRequests.firstOrNull {
+      it.status == LeaveStatus.PENDING && it.classOrDept.equals(mentorClass, ignoreCase = true)
+    }
+  }
+  val thingsToDo = listOfNotNull(unmarkedClass, toGrade, studentLeave).size
+
+  val running = todaySlots.firstOrNull {
+    val start = panelMinutesOf(it.startTime)
+    val end = panelMinutesOf(it.endTime)
+    nowMinutes >= start && nowMinutes < end
+  }
+  val nextPeriod = todaySlots.firstOrNull { panelMinutesOf(it.startTime) > nowMinutes }
+  val focus = running ?: nextPeriod
+  val focusStrength = remember(focus, students) {
+    if (focus == null) 0 else students.count {
+      it.classGrade == focus.classGrade && it.division == focus.division
+    }
+  }
+  val absentToday = registerToday?.studentList?.firstOrNull { it.status == AttendanceStatus.ABSENT }
+
+  val displayName = remember(currentUser.name) {
+    currentUser.name.trim()
+      .split(" ")
+      .filterNot { it.endsWith(".") }
+      .joinToString(" ")
+      .ifBlank { currentUser.name.trim() }
+  }
+  val greeting = remember {
+    val hour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
+    when {
+      hour < 12 -> "Morning"
+      hour < 17 -> "Afternoon"
+      else -> "Evening"
+    }
+  }
 
   LazyColumn(
     state = listState,
     modifier = Modifier
       .fillMaxSize()
+      .background(PanelColors.Canvas)
       .testTag("teacher_dashboard_list"),
     contentPadding = PaddingValues(bottom = Spacing.xl24)
   ) {
-    // Teacher Profile & Class Teacher Banner
+    // 0. THE PERIOD SHE IS IN, WITH HER OWN FIGURE IN THE HERO
     item {
-      AnimatedFadeIn(delayMillis = 0) {
-        val teacherAttendance = (matchedTeacher?.attendancePercent ?: 0.0).toFloat()
-        AnimatedAttendanceHero(
-          attendanceValue = teacherAttendance,
-          label = "Term Attendance",
-          avatarLabel = currentUser.name,
-          introHasPlayed = heroIntroPlayed,
-          onIntroPassed = { heroIntroPlayed = true },
-          modifier = Modifier
-            .fillMaxWidth()
-            .padding(16.dp),
-          nameContent = {
-            Column {
-              Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier
-                  .clip(RoundedCornerShape(Radius.pill))
-                  .background(Color.White.copy(alpha = 0.12f))
-                  .padding(horizontal = 7.dp, vertical = 2.dp)
-              ) {
-                Box(
-                  modifier = Modifier
-                    .size(5.dp)
-                    .background(Color(0xFF10B981), CircleShape)
-                )
-                Spacer(modifier = Modifier.width(4.dp))
-                Text(
-                  text = "FACULTY PORTAL",
-                  style = MaterialTheme.typography.labelSmall,
-                  fontSize = 12.sp,
-                  color = Color.White.copy(alpha = 0.9f),
-                  letterSpacing = 1.1.sp,
-                  fontWeight = FontWeight.Bold
-                )
-              }
-              Spacer(modifier = Modifier.height(3.dp))
-              Text(
-                text = currentUser.name,
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold,
-                color = Color.White
-              )
-              val designation = matchedTeacher?.designation ?: currentUser.designation
-              Spacer(modifier = Modifier.height(2.dp))
-              Text(
-                text = "$designation • Class $mentorClass Mentor",
-                style = MaterialTheme.typography.bodySmall,
-                fontSize = 12.sp,
-                color = Color.White.copy(alpha = 0.75f)
-              )
-            }
+      PanelHero(
+        ground = PanelColors.Plum,
+        blobColor = PanelColors.PlumBlob,
+        figure = painterResource(id = R.drawable.teacher_hero),
+        figureWidth = 132.dp
+      ) {
+        Text(
+          text = if (focus != null) {
+            "PERIOD ${focus.periodNumber} OF ${todaySlots.size} · CLASS ${focus.classGrade}-${focus.division}"
+          } else {
+            "TODAY · ${todayDayOfWeek.uppercase()}"
           },
-          trailingContent = {
-            Surface(
-              shape = RoundedCornerShape(Radius.pill),
-              color = ScholaTerracotta.copy(alpha = 0.18f),
-              border = androidx.compose.foundation.BorderStroke(0.8.dp, ScholaTerracotta.copy(alpha = 0.4f))
-            ) {
-              Row(
-                modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp),
-                verticalAlignment = Alignment.CenterVertically
-              ) {
-                Icon(
-                  imageVector = Icons.Default.VerifiedUser,
-                  contentDescription = null,
-                  tint = ScholaTerracottaLight,
-                  modifier = Modifier.size(12.dp)
-                )
-                Spacer(modifier = Modifier.width(4.dp))
-                Text(
-                  text = "MENTOR",
-                  style = MaterialTheme.typography.labelSmall,
-                  fontSize = 12.sp,
-                  fontWeight = FontWeight.Bold,
-                  letterSpacing = 0.8.sp,
-                  color = Color.White
-                )
-              }
+          color = PanelColors.Cream.copy(alpha = 0.62f),
+          fontSize = 8.sp,
+          fontWeight = FontWeight.Bold,
+          letterSpacing = 1.3.sp
+        )
+        Spacer(modifier = Modifier.height(8.dp))
+        Text(
+          text = "$greeting,",
+          color = PanelColors.Cream,
+          fontSize = 24.sp,
+          fontWeight = FontWeight.Bold,
+          letterSpacing = (-0.9).sp,
+          lineHeight = 25.sp
+        )
+        Text(
+          text = displayName,
+          color = PanelColors.Cream,
+          fontSize = 24.sp,
+          fontWeight = FontWeight.Bold,
+          letterSpacing = (-0.9).sp,
+          lineHeight = 27.sp,
+          maxLines = 2,
+          overflow = TextOverflow.Ellipsis,
+          modifier = Modifier.padding(end = 92.dp)
+        )
+        if (focus != null) {
+          Spacer(modifier = Modifier.height(14.dp))
+          Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+              text = focus.subject,
+              color = PanelColors.Cream,
+              fontSize = 16.sp,
+              fontWeight = FontWeight.Bold,
+              letterSpacing = (-0.4).sp,
+              maxLines = 1,
+              overflow = TextOverflow.Ellipsis,
+              modifier = Modifier.weight(1f, fill = false)
+            )
+            if (registerToday != null) {
+              Spacer(modifier = Modifier.width(8.dp))
+              PanelChip(text = "register marked", ground = PanelColors.Mint, onGround = PanelColors.OnMint)
             }
-          },
-          statsContent = {
-            TeacherHeroStatStrip(
-              stats = listOf(
-                TeacherStat("MY CLASS", "$mentorClass (${classStudents.size} Std)", ScholaTerracottaLight, Icons.Default.Groups),
-                TeacherStat("WEEKLY PERIODS", "${matchedTeacher?.weeklyPeriods ?: 22} Periods", Color(0xFF60A5FA), Icons.Default.Schedule),
-                TeacherStat("ATTENDANCE", "$teacherAttendance%", Color(0xFF34D399), Icons.Default.FactCheck)
-              )
+          }
+          Spacer(modifier = Modifier.height(5.dp))
+          Text(
+            text = "${focus.roomNumber} · ${focus.startTime} to ${focus.endTime} · ${if (focusStrength == 1) "1 student" else "$focusStrength students"}",
+            color = PanelColors.Cream.copy(alpha = 0.66f),
+            fontSize = 10.5.sp,
+            fontWeight = FontWeight.SemiBold,
+            maxLines = 2
+          )
+        }
+        Spacer(modifier = Modifier.height(16.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+          PanelGhostPill(
+            text = "Update register",
+            ground = PanelColors.Yellow,
+            onGround = PanelColors.OnYellow,
+            onClick = { onNavigateTo(Screen.Attendance.route) }
+          )
+          if (running != null) {
+            PanelGhostPill(
+              text = "${panelMinutesOf(running.endTime) - nowMinutes} min left",
+              ground = PanelColors.Cream.copy(alpha = 0.10f),
+              onGround = PanelColors.Cream.copy(alpha = 0.8f)
             )
           }
-        )
-      }
-    }
-
-    // Quick Actions
-    item {
-      AnimatedFadeIn(delayMillis = 100) {
-        Column {
-          SectionHeader(title = "Faculty Quick Actions")
-          LazyRow(
-            modifier = Modifier.fillMaxWidth(),
-            contentPadding = PaddingValues(horizontal = 16.dp),
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
-          ) {
-            item {
-              QuickActionButton(
-                title = "Mark Attendance",
-                icon = Icons.Default.FactCheck,
-                iconTint = ScholaSlateNavy,
-                backgroundColor = ScholaSlateContainer,
-                modifier = Modifier.width(180.dp),
-                onClick = { onNavigateTo(Screen.Attendance.route) }
-              )
-            }
-            item {
-              QuickActionButton(
-                title = "Add Homework",
-                icon = Icons.Default.Assignment,
-                iconTint = ScholaTerracotta,
-                backgroundColor = ScholaTerracottaContainer,
-                modifier = Modifier.width(180.dp),
-                onClick = onShowCreateAssignment
-              )
-            }
-            item {
-              QuickActionButton(
-                title = "Upload Notes",
-                icon = Icons.Default.CloudUpload,
-                iconTint = ScholaSlateNavy,
-                backgroundColor = ScholaSlateContainer,
-                modifier = Modifier.width(180.dp),
-                onClick = { onNavigateTo(Screen.StudyMaterial.route) }
-              )
-            }
-            item {
-              QuickActionButton(
-                title = "Staff Leave",
-                icon = Icons.Default.EventBusy,
-                iconTint = ScholaSlateNavy,
-                backgroundColor = ScholaSlateContainer,
-                modifier = Modifier.width(180.dp),
-                onClick = onShowApplyLeave
-              )
-            }
-          }
-          Spacer(modifier = Modifier.height(14.dp))
         }
       }
     }
 
-    // Today's Teaching Schedule
+    // 1. WHAT IS WAITING ON HER TODAY
     item {
-      SectionHeader(
-        title = "Today's Teaching Schedule ($todayDayOfWeek)",
-        actionText = "Full Week",
-        onActionClick = { onNavigateTo(Screen.Timetable.route) }
-      )
-      Column(
-        modifier = Modifier
-          .fillMaxWidth()
-          .padding(horizontal = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
-      ) {
-        todaySlots.forEach { slot ->
-          AppCard(modifier = Modifier.fillMaxWidth()) {
-            Row(
-              modifier = Modifier.fillMaxWidth(),
-              verticalAlignment = Alignment.CenterVertically
-            ) {
-              Surface(
-                shape = RoundedCornerShape(10.dp),
-                color = RevenexPrimaryContainer,
-                modifier = Modifier.size(48.dp)
-              ) {
-                Column(
-                  modifier = Modifier.fillMaxSize(),
-                  horizontalAlignment = Alignment.CenterHorizontally,
-                  verticalArrangement = Arrangement.Center
+      Box(modifier = Modifier.padding(horizontal = 20.dp, vertical = 16.dp)) {
+        PanelCard(ground = PanelColors.Yellow) {
+          Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.Top
+          ) {
+            Text(
+              text = "$thingsToDo",
+              color = PanelColors.Ink,
+              fontSize = 34.sp,
+              fontWeight = FontWeight.Bold,
+              letterSpacing = (-1.4).sp,
+              lineHeight = 34.sp
+            )
+            Column(modifier = Modifier.padding(start = 12.dp)) {
+              Text(
+                text = if (thingsToDo == 1) "thing needs you today" else "things need you today",
+                color = PanelColors.Ink,
+                fontSize = 17.sp,
+                fontWeight = FontWeight.Bold,
+                letterSpacing = (-0.5).sp,
+                lineHeight = 19.sp
+              )
+              Spacer(modifier = Modifier.height(4.dp))
+              Text(
+                text = if (thingsToDo == 1) "1 record, all here" else "$thingsToDo records, all here",
+                color = PanelColors.OnYellowSoft,
+                fontSize = 8.sp,
+                fontWeight = FontWeight.Bold,
+                letterSpacing = 1.sp
+              )
+            }
+          }
+
+          if (unmarkedClass != null) {
+            val grade = unmarkedClass.substringBefore("-")
+            val division = unmarkedClass.substringAfter("-", "")
+            val count = students.count { it.classGrade == grade && it.division == division }
+            PanelDutyRow(
+              index = "01",
+              label = "Register",
+              title = "$unmarkedClass register not marked",
+              meta = if (count == 1) "1 student" else "$count students",
+              actionText = "Mark register",
+              onAction = { onNavigateTo(Screen.Attendance.route) }
+            )
+          }
+          if (toGrade != null) {
+            PanelDutyRow(
+              index = if (unmarkedClass != null) "02" else "01",
+              label = "To grade",
+              title = toGrade.title,
+              meta = "${toGrade.classGrade}-${toGrade.division} · due ${toGrade.dueDate}",
+              actionText = null,
+              ground = PanelColors.YellowWash
+            )
+          }
+          if (studentLeave != null) {
+            PanelDutyRow(
+              index = when {
+                unmarkedClass != null && toGrade != null -> "03"
+                unmarkedClass != null || toGrade != null -> "02"
+                else -> "01"
+              },
+              label = "Leave",
+              title = "${studentLeave.applicantName}'s ${studentLeave.leaveType.lowercase()} leave",
+              meta = "${studentLeave.classOrDept} · ${studentLeave.startDate} to ${studentLeave.endDate}",
+              actionText = "Acknowledge",
+              onAction = { onNavigateTo(Screen.Attendance.route) },
+              ground = PanelColors.YellowWash
+            )
+          }
+        }
+      }
+    }
+
+    // 2. THE REGISTER SHE ALREADY TOOK
+    if (registerToday != null) {
+      item {
+        Box(modifier = Modifier.padding(horizontal = 20.dp).padding(bottom = 16.dp)) {
+          PanelCard(ground = PanelColors.Mint) {
+            PanelSectionLabel(
+              label = "${registerToday.classGrade}-${registerToday.division} register · today",
+              trailing = "${registerToday.presentCount} of ${registerToday.totalStudents}",
+              color = PanelColors.OnMint.copy(alpha = 0.75f),
+              trailingColor = PanelColors.OnMint.copy(alpha = 0.75f)
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+              Text(
+                text = "${registerToday.presentCount}",
+                color = PanelColors.OnMint,
+                fontSize = 34.sp,
+                fontWeight = FontWeight.Bold,
+                letterSpacing = (-1.2).sp,
+                lineHeight = 34.sp
+              )
+              Spacer(modifier = Modifier.width(10.dp))
+              Column {
+                Text(
+                  text = "of ${registerToday.totalStudents} present",
+                  color = PanelColors.OnMint,
+                  fontSize = 12.sp,
+                  fontWeight = FontWeight.Bold
+                )
+                if (absentToday != null) {
+                  Text(
+                    text = buildString {
+                      append(absentToday.studentName)
+                      append(" absent")
+                      if (absentToday.remark.isNotBlank()) {
+                        append(" · ")
+                        append(absentToday.remark)
+                      }
+                    },
+                    color = PanelColors.OnMint.copy(alpha = 0.72f),
+                    fontSize = 9.5.sp,
+                    fontWeight = FontWeight.Medium,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                  )
+                }
+              }
+            }
+            Spacer(modifier = Modifier.height(11.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+              registerToday.studentList.take(8).forEach { mark ->
+                val inRoom = mark.status == AttendanceStatus.PRESENT || mark.status == AttendanceStatus.LATE
+                Box(
+                  modifier = Modifier
+                    .size(26.dp)
+                    .clip(RoundedCornerShape(8.dp))
+                    .background(if (inRoom) PanelColors.OnMint else Color.Transparent),
+                  contentAlignment = Alignment.Center
                 ) {
                   Text(
-                    text = "P${slot.periodNumber}",
-                    style = MaterialTheme.typography.labelLarge,
-                    fontWeight = FontWeight.Bold,
-                    color = RevenexBlue
+                    text = if (inRoom) "\u2713" else "\u2013",
+                    color = if (inRoom) PanelColors.Mint else PanelColors.OnMint.copy(alpha = 0.5f),
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Bold
                   )
                 }
-              }
-              Spacer(modifier = Modifier.width(14.dp))
-              Column(modifier = Modifier.weight(1f)) {
-                Text(
-                  text = slot.subject,
-                  style = MaterialTheme.typography.titleMedium,
-                  fontWeight = FontWeight.Bold
-                )
-                Text(
-                  text = "${slot.startTime} - ${slot.endTime} • Class ${slot.classGrade}-${slot.division} (${slot.roomNumber})",
-                  style = MaterialTheme.typography.bodySmall,
-                  color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-              }
-              Surface(
-                shape = RoundedCornerShape(6.dp),
-                color = StatusSuccessContainer
-              ) {
-                Text(
-                  text = "Room ${slot.roomNumber.takeLast(3)}",
-                  style = MaterialTheme.typography.labelSmall,
-                  fontWeight = FontWeight.Bold,
-                  color = StatusSuccessText,
-                  modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
-                )
               }
             }
           }
         }
       }
-      Spacer(modifier = Modifier.height(16.dp))
     }
 
-    // Class 10-A Student Overview & Attendance Quick Check
+    // 3. THE CLASSES SHE OWNS
     item {
-      SectionHeader(
-        title = "Class 10-A Student Strength (${classStudents.size})",
-        actionText = "Student Directory",
-        onActionClick = { onNavigateTo(Screen.Students.route) }
-      )
-      Column(
-        modifier = Modifier
-          .fillMaxWidth()
-          .padding(horizontal = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
-      ) {
-        classStudents.take(4).forEach { st ->
-          AppCard(
-            modifier = Modifier
-              .fillMaxWidth()
-              .clickable { onNavigateTo(Screen.StudentDetail.createRoute(st.id)) }
+      Box(modifier = Modifier.padding(horizontal = 20.dp).padding(bottom = 8.dp)) {
+        PanelCard {
+          Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
           ) {
+            Text(
+              text = "Your classes",
+              color = PanelColors.Ink,
+              fontSize = 14.sp,
+              fontWeight = FontWeight.Bold,
+              letterSpacing = (-0.3).sp
+            )
+            Text(
+              text = if (myClasses.size == 1) "1 CLASS" else "${myClasses.size} CLASSES",
+              color = PanelColors.MutedSoft,
+              fontSize = 8.sp,
+              fontWeight = FontWeight.Bold,
+              letterSpacing = 0.9.sp
+            )
+          }
+          myClasses.forEach { cls ->
+            val grade = cls.substringBefore("-")
+            val division = cls.substringAfter("-", "")
+            val count = students.count { it.classGrade == grade && it.division == division }
+            val marked = classAttendanceMap["${cls}_today"] != null
             Row(
-              modifier = Modifier.fillMaxWidth(),
+              modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 12.dp),
               verticalAlignment = Alignment.CenterVertically
             ) {
-              Surface(
-                shape = CircleShape,
-                color = Color(st.avatarColorHex),
-                modifier = Modifier.size(36.dp)
-              ) {
-                Box(contentAlignment = Alignment.Center) {
-                  Text(
-                    text = st.rollNumber.toString(),
-                    style = MaterialTheme.typography.labelMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = Color.White
-                  )
-                }
-              }
-              Spacer(modifier = Modifier.width(12.dp))
               Column(modifier = Modifier.weight(1f)) {
                 Text(
-                  text = st.name,
-                  style = MaterialTheme.typography.titleSmall,
+                  text = cls,
+                  color = PanelColors.Ink,
+                  fontSize = 13.sp,
                   fontWeight = FontWeight.Bold
                 )
                 Text(
-                  text = "Adm: ${st.admissionNumber} • Roll: #${st.rollNumber} • Rank #${st.rank}",
-                  style = MaterialTheme.typography.bodySmall,
-                  color = MaterialTheme.colorScheme.onSurfaceVariant,
-                  fontSize = 12.sp
+                  text = if (count == 1) "1 student" else "$count students",
+                  color = PanelColors.Muted,
+                  fontSize = 9.5.sp,
+                  fontWeight = FontWeight.Medium
                 )
               }
-              Surface(
-                shape = RoundedCornerShape(6.dp),
-                color = StatusSuccessContainer
-              ) {
-                Text(
-                  text = "${st.attendancePercent}%",
-                  style = MaterialTheme.typography.labelSmall,
-                  fontWeight = FontWeight.Bold,
-                  color = StatusSuccessText,
-                  modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
-                )
-              }
+              PanelChip(
+                text = if (marked) "marked" else "not marked",
+                ground = if (marked) PanelColors.MintWash else PanelColors.YellowWash,
+                onGround = if (marked) PanelColors.OnMintSoft else PanelColors.OnYellowSoft
+              )
             }
+          }
+          Row(
+            modifier = Modifier
+              .fillMaxWidth()
+              .padding(top = 14.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+          ) {
+            PanelGhostPill(
+              text = "Add homework",
+              ground = PanelColors.HairlineSoft,
+              onGround = PanelColors.Ink,
+              onClick = onShowCreateAssignment
+            )
+            PanelGhostPill(
+              text = "Apply for leave",
+              ground = PanelColors.HairlineSoft,
+              onGround = PanelColors.Ink,
+              onClick = onShowApplyLeave
+            )
           }
         }
       }
@@ -375,23 +463,67 @@ fun TeacherDashboardScreen(
   }
 }
 
-
-private data class TeacherStat(
-  val label: String,
-  val value: String,
-  val tint: Color,
-  val icon: androidx.compose.ui.graphics.vector.ImageVector
-)
-
+/** One thing waiting on her: an index, what it is, and the single action it offers. */
 @Composable
-private fun TeacherHeroStatStrip(stats: List<TeacherStat>) {
-  Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.md12)) {
-    stats.forEach { stat ->
-      Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Spacing.xs4)) {
-        Text(stat.label.lowercase().replaceFirstChar { it.titlecase() }, color = Color.White.copy(alpha = .8f), style = MaterialTheme.typography.bodySmall)
-        Text(stat.value, color = Color.White, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
-
+private fun PanelDutyRow(
+  index: String,
+  label: String,
+  title: String,
+  meta: String,
+  actionText: String?,
+  ground: Color = PanelColors.CardWhite,
+  onAction: (() -> Unit)? = null
+) {
+  Row(
+    modifier = Modifier
+      .fillMaxWidth()
+      .padding(top = 10.dp)
+      .clip(RoundedCornerShape(18.dp))
+      .background(ground)
+      .padding(14.dp),
+    verticalAlignment = Alignment.CenterVertically
+  ) {
+    Text(
+      text = index,
+      color = PanelColors.MutedSoft,
+      fontSize = 10.sp,
+      fontWeight = FontWeight.Bold
+    )
+    Spacer(modifier = Modifier.width(10.dp))
+    Column(modifier = Modifier.weight(1f)) {
+      if (label.isNotBlank()) {
+        Text(
+          text = label.uppercase(),
+          color = PanelColors.MutedSoft,
+          fontSize = 7.sp,
+          fontWeight = FontWeight.Bold,
+          letterSpacing = 0.9.sp
+        )
+        Spacer(modifier = Modifier.height(3.dp))
       }
+      Text(
+        text = title,
+        color = PanelColors.Ink,
+        fontSize = 12.5.sp,
+        fontWeight = FontWeight.Bold,
+        maxLines = 2,
+        overflow = TextOverflow.Ellipsis
+      )
+      if (meta.isNotBlank()) {
+        Spacer(modifier = Modifier.height(3.dp))
+        Text(
+          text = meta,
+          color = PanelColors.Muted,
+          fontSize = 9.5.sp,
+          fontWeight = FontWeight.Medium,
+          maxLines = 1,
+          overflow = TextOverflow.Ellipsis
+        )
+      }
+    }
+    if (actionText != null && onAction != null) {
+      Spacer(modifier = Modifier.width(10.dp))
+      PanelInkPill(text = actionText, onClick = onAction)
     }
   }
 }
