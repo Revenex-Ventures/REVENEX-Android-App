@@ -28,6 +28,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -541,4 +543,44 @@ fun currentDayOfWeekName(): String =
 fun currentMinutesOfDay(): Int {
   val cal = Calendar.getInstance()
   return cal.get(Calendar.HOUR_OF_DAY) * 60 + cal.get(Calendar.MINUTE)
+}
+
+/** A percentage ring: the share of something already collected or done. */
+@Composable
+fun PanelRing(
+  fraction: Float,
+  trackColor: Color,
+  progressColor: Color,
+  modifier: Modifier = Modifier,
+  label: String? = null,
+  labelColor: Color = PanelColors.Ink
+) {
+  Box(modifier = modifier.size(84.dp), contentAlignment = Alignment.Center) {
+    Canvas(modifier = Modifier.matchParentSize()) {
+      val stroke = 9.dp.toPx()
+      drawArc(
+        color = trackColor,
+        startAngle = -90f,
+        sweepAngle = 360f,
+        useCenter = false,
+        style = Stroke(width = stroke, cap = StrokeCap.Round)
+      )
+      drawArc(
+        color = progressColor,
+        startAngle = -90f,
+        sweepAngle = 360f * fraction.coerceIn(0f, 1f),
+        useCenter = false,
+        style = Stroke(width = stroke, cap = StrokeCap.Round)
+      )
+    }
+    if (label != null) {
+      Text(
+        text = label,
+        color = labelColor,
+        fontSize = 10.sp,
+        fontWeight = FontWeight.Bold,
+        textAlign = TextAlign.Center
+      )
+    }
+  }
 }
