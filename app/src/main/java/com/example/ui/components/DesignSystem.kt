@@ -112,7 +112,7 @@ fun GlassBackground(
   }
 }
 
-val PanelColors.Canvas = Brush.linearGradient(
+val PanelCanvasBrush = Brush.linearGradient(
   colors = listOf(
     PanelColors.Ink.copy(alpha = 0.05f),
     PanelColors.OnYellowSoft.copy(alpha = 0.04f),
