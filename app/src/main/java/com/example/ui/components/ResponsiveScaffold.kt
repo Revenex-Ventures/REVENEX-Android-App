@@ -87,7 +87,7 @@ fun ScholaResponsiveScaffold(
   Box(
     modifier = Modifier
       .fillMaxSize()
-      .background(ScholaLinen)
+      .background(PanelColors.Canvas)
       .windowInsetsPadding(WindowInsets.safeDrawing)
       .imePadding()
   ) {
@@ -95,7 +95,7 @@ fun ScholaResponsiveScaffold(
     WindowSizeClass.COMPACT_MOBILE -> {
       // 1. MOBILE LAYOUT (< 600dp)
       Scaffold(
-        containerColor = GlassBgTransparent,
+        containerColor = Color.Transparent,
         topBar = {
           if (currentRoute != Screen.Auth.route && currentRoute != Screen.GlobalSearch.route) {
             ScholaTopAppBar(
@@ -139,7 +139,7 @@ fun ScholaResponsiveScaffold(
       // 2. TABLET LAYOUT (600dp .. 1024dp)
       Surface(
         modifier = Modifier.fillMaxSize(),
-        color = GlassBgTransparent
+        color = Color.Transparent
       ) {
         Row(modifier = Modifier.fillMaxSize()) {
           // Left Collapsed Navigation Rail (80dp)
@@ -155,7 +155,7 @@ fun ScholaResponsiveScaffold(
 
           // Right Content Area
           Scaffold(
-            containerColor = GlassBgTransparent,
+            containerColor = Color.Transparent,
             topBar = {
               if (currentRoute != Screen.Auth.route && currentRoute != Screen.GlobalSearch.route) {
                 ScholaTopAppBar(
@@ -186,7 +186,7 @@ fun ScholaResponsiveScaffold(
       // 3. DESKTOP LAYOUT (> 1024dp)
       Surface(
         modifier = Modifier.fillMaxSize(),
-        color = GlassBgTransparent
+        color = Color.Transparent
       ) {
         Row(modifier = Modifier.fillMaxSize()) {
           // Left Fixed Navigation Drawer (260dp)
@@ -206,7 +206,7 @@ fun ScholaResponsiveScaffold(
 
           // Main Expanded Content Canvas
           Scaffold(
-            containerColor = GlassBgTransparent,
+            containerColor = Color.Transparent,
             topBar = {
               if (currentRoute != Screen.Auth.route && currentRoute != Screen.GlobalSearch.route) {
                 ScholaTopAppBar(
@@ -250,7 +250,7 @@ private fun TabletNavigationRail(
     modifier = Modifier
       .width(80.dp)
       .fillMaxHeight(),
-    color = ScholaOnyx,
+    color = PanelColors.Cream,
     tonalElevation = Elev.e2
   ) {
     Column(
@@ -269,13 +269,13 @@ Box(
             modifier = Modifier
               .size(44.dp)
               .clip(RoundedCornerShape(Radius.md))
-              .background(ScholaTerracotta),
+              .background(PanelColors.Ink),
             contentAlignment = Alignment.Center
           ) {
             Icon(
               imageVector = Icons.Default.AccountBalance,
               contentDescription = "REVENEX",
-              tint = ScholaSlateNavyDark,
+              tint = PanelColors.Ink,
               modifier = Modifier.size(24.dp)
             )
           }
@@ -288,12 +288,12 @@ Box(
           modifier = Modifier
             .size(42.dp)
             .clip(CircleShape)
-            .background(ScholaOnyxSurface)
+            .background(PanelColors.CardWhite)
         ) {
           Icon(
             imageVector = Icons.Default.Search,
             contentDescription = "Command Palette",
-            tint = ScholaGoldLight,
+            tint = PanelColors.OnYellowSoft,
             modifier = Modifier.size(20.dp)
           )
         }
@@ -307,7 +307,7 @@ Box(
             modifier = Modifier
               .width(76.dp).heightIn(min = 64.dp)
               .clip(RoundedCornerShape(Radius.md))
-              .background(if (isSelected) ScholaTerracottaDark else Color.Transparent)
+              .background(if (isSelected) PanelColors.Ink else Color.Transparent)
               .clickable { onItemSelected(item.route) }
               .padding(4.dp),
             contentAlignment = Alignment.Center
@@ -316,12 +316,12 @@ Box(
               Icon(
                 imageVector = if (isSelected) item.selectedIcon else item.unselectedIcon,
                 contentDescription = item.label,
-                tint = if (isSelected) Color.White else ScholaOnyxMuted,
+                tint = if (isSelected) Color.White else PanelColors.MutedDeep,
                 modifier = Modifier.size(22.dp)
               )
               Text(
                 text = item.label,
-                color = if (isSelected) Color.White else ScholaOnyxMuted,
+                color = if (isSelected) Color.White else PanelColors.MutedDeep,
                 fontSize = 12.sp,
                 fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal
               )
@@ -341,7 +341,7 @@ Box(
       ) {
         Text(
           text = currentUser.name.take(2).uppercase(Locale.getDefault()),
-          color = ScholaTextPrimary,
+          color = PanelColors.Ink,
           fontWeight = FontWeight.Bold,
           fontSize = 12.sp
         )
@@ -367,7 +367,7 @@ private fun DesktopNavigationDrawer(
     modifier = Modifier
       .width(260.dp)
       .fillMaxHeight(),
-    color = ScholaOnyx,
+    color = PanelColors.Cream,
     tonalElevation = Elev.e3
   ) {
     Column(
@@ -390,13 +390,13 @@ Box(
               modifier = Modifier
                 .size(42.dp)
                 .clip(RoundedCornerShape(Radius.md))
-                .background(ScholaTerracotta),
+                .background(PanelColors.Ink),
               contentAlignment = Alignment.Center
             ) {
               Icon(
                 imageVector = Icons.Default.AccountBalance,
                 contentDescription = "REVENEX crest",
-                tint = ScholaSlateNavyDark,
+                tint = PanelColors.Ink,
                 modifier = Modifier.size(24.dp)
               )
             }
@@ -404,13 +404,13 @@ Box(
           Column {
             Text(
               text = "REVENEX",
-              color = ScholaOnyxText,
+              color = PanelColors.Ink,
               style = MaterialTheme.typography.titleMedium,
               fontWeight = FontWeight.Bold
             )
             Text(
               text = "School ERP demonstration",
-              color = ScholaOnyxMuted,
+              color = PanelColors.MutedDeep,
               style = MaterialTheme.typography.bodySmall,
               fontSize = 10.sp
             )
@@ -420,11 +420,11 @@ Box(
         // ⌘K Search Pill Trigger
         Surface(
           shape = RoundedCornerShape(Radius.lg),
-          color = ScholaOnyxSurface,
+          color = PanelColors.CardWhite,
           modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(Radius.lg))
-            .border(1.dp, ScholaOnyxBorder, RoundedCornerShape(Radius.lg))
+            .border(1.dp, PanelColors.Hairline, RoundedCornerShape(Radius.lg))
             .clickable(onClick = onOpenCommandPalette)
         ) {
           Row(
@@ -433,15 +433,15 @@ Box(
             horizontalArrangement = Arrangement.SpaceBetween
           ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-              Icon(Icons.Default.Search, contentDescription = null, tint = ScholaOnyxMuted, modifier = Modifier.size(16.dp))
+              Icon(Icons.Default.Search, contentDescription = null, tint = PanelColors.MutedDeep, modifier = Modifier.size(16.dp))
               Spacer(modifier = Modifier.width(Spacing.s2))
-              Text("Omni Command...", color = ScholaOnyxMuted, fontSize = 12.sp)
+              Text("Omni Command...", color = PanelColors.MutedDeep, fontSize = 12.sp)
             }
             Surface(
               shape = RoundedCornerShape(Radius.sm),
-              color = ScholaSlateNavyDark
+              color = PanelColors.Ink
             ) {
-              Text("⌘K", color = ScholaTerracottaLight, fontSize = 10.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 4.dp, vertical = 1.dp))
+              Text("⌘K", color = PanelColors.MutedDeep, fontSize = 10.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 4.dp, vertical = 1.dp))
             }
           }
         }
@@ -450,7 +450,7 @@ Box(
 
         Text(
           text = "CORE WORKSPACES",
-          color = ScholaOnyxMuted,
+          color = PanelColors.MutedDeep,
           style = MaterialTheme.typography.labelSmall,
           letterSpacing = TypeTokens.trackingMicroLabel,
           fontSize = 12.sp,
@@ -462,7 +462,7 @@ Box(
           val isSelected = currentRoute == item.route
           Surface(
             shape = RoundedCornerShape(Radius.md),
-            color = if (isSelected) ScholaTerracotta else Color.Transparent,
+            color = if (isSelected) PanelColors.Ink else Color.Transparent,
             modifier = Modifier
               .fillMaxWidth()
               .clip(RoundedCornerShape(Radius.md))
@@ -475,13 +475,13 @@ Box(
               Icon(
                 imageVector = if (isSelected) item.selectedIcon else item.unselectedIcon,
                 contentDescription = item.label,
-                tint = if (isSelected) Color.White else ScholaOnyxMuted,
+                tint = if (isSelected) Color.White else PanelColors.MutedDeep,
                 modifier = Modifier.size(20.dp)
               )
               Spacer(modifier = Modifier.width(Spacing.s3))
               Text(
                 text = item.label,
-                color = if (isSelected) Color.White else ScholaOnyxText,
+                color = if (isSelected) Color.White else PanelColors.Ink,
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
               )
@@ -494,11 +494,11 @@ Box(
       // User Profile Footer
       Surface(
         shape = RoundedCornerShape(Radius.lg),
-        color = ScholaOnyxSurface,
+        color = PanelColors.CardWhite,
         modifier = Modifier
           .fillMaxWidth()
           .clip(RoundedCornerShape(Radius.lg))
-          .border(1.dp, ScholaOnyxBorder, RoundedCornerShape(Radius.lg))
+          .border(1.dp, PanelColors.Hairline, RoundedCornerShape(Radius.lg))
       ) {
         Row(
           modifier = Modifier.padding(Spacing.s3),
@@ -518,7 +518,7 @@ Box(
             ) {
               Text(
                 text = currentUser.name.take(2).uppercase(Locale.getDefault()),
-                color = ScholaTextPrimary,
+                color = PanelColors.Ink,
                 fontWeight = FontWeight.Bold,
                 fontSize = 11.sp
               )
@@ -527,7 +527,7 @@ Box(
             Column {
               Text(
                 text = currentUser.name,
-                color = ScholaOnyxText,
+                color = PanelColors.Ink,
                 style = MaterialTheme.typography.bodySmall,
                 fontWeight = FontWeight.Bold,
                 maxLines = 1,
@@ -535,7 +535,7 @@ Box(
               )
               Text(
                 text = currentUser.role.displayName,
-                color = ScholaOnyxMuted,
+                color = PanelColors.MutedDeep,
                 fontSize = 12.sp,
                 maxLines = 1
               )

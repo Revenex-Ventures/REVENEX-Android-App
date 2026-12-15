@@ -99,8 +99,8 @@ fun AiAssistantScreen(repository: ErpDataRepository, onBack: () -> Unit) {
           verticalAlignment = Alignment.CenterVertically
         ) {
           IconButton(onClick = onBack) { Icon(Icons.Default.ArrowBack, "Back") }
-          Box(Modifier.size(38.dp).clip(CircleShape).background(ScholaSlateContainer), contentAlignment = Alignment.Center) {
-            Icon(Icons.Default.AutoAwesome, null, tint = ScholaSlateNavy)
+          Box(Modifier.size(38.dp).clip(CircleShape).background(PanelColors.HairlineSoft), contentAlignment = Alignment.Center) {
+            Icon(Icons.Default.AutoAwesome, null, tint = PanelColors.Ink)
           }
           Spacer(Modifier.width(Spacing.s3))
           Column(Modifier.weight(1f)) {
@@ -180,13 +180,13 @@ private fun MessageBubble(message: ChatMessage) {
     verticalAlignment = Alignment.Top
   ) {
     if (message.isAssistant) {
-      Box(Modifier.size(30.dp).clip(CircleShape).background(ScholaSlateContainer), contentAlignment = Alignment.Center) {
-        Icon(Icons.Default.AutoAwesome, null, modifier = Modifier.size(16.dp), tint = ScholaSlateNavy)
+      Box(Modifier.size(30.dp).clip(CircleShape).background(PanelColors.HairlineSoft), contentAlignment = Alignment.Center) {
+        Icon(Icons.Default.AutoAwesome, null, modifier = Modifier.size(16.dp), tint = PanelColors.Ink)
       }
       Spacer(Modifier.width(Spacing.s2))
     }
     Surface(
-      color = if (message.isAssistant) MaterialTheme.colorScheme.surfaceVariant else ScholaSlateNavy,
+      color = if (message.isAssistant) MaterialTheme.colorScheme.surfaceVariant else PanelColors.Ink,
       shape = RoundedCornerShape(Radius.lg), modifier = Modifier.widthIn(max = 340.dp)
     ) {
       Column(Modifier.padding(Spacing.md12)) {

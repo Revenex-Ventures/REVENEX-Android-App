@@ -109,10 +109,10 @@ object Motion {
 
 // Role Accent Configuration (soft academic pastel family)
 object RoleAccent {
-  val Admin = ScholaSlateNavy
-  val Teacher = PastelLavenderText
-  val Student = PastelSageText
-  val Parent = PastelPowderText
+  val Admin = PanelColors.Ink
+  val Teacher = PanelColors.OnLavender
+  val Student = PanelColors.MutedDeep
+  val Parent = PanelColors.MutedDeep
 
   fun of(role: UserRole?): Color = when (role) {
     UserRole.PRINCIPAL -> Admin
@@ -124,11 +124,11 @@ object RoleAccent {
   }
 
   fun softContainer(role: UserRole?): Color = when (role) {
-    UserRole.PRINCIPAL -> ScholaSlateContainer
-    UserRole.ADMIN -> ScholaSlateContainer
-    UserRole.TEACHER -> PastelLavenderContainer
-    UserRole.STUDENT -> PastelSageContainer
-    UserRole.PARENT -> PastelPowderContainer
-    null -> ScholaSlateContainer
+    UserRole.PRINCIPAL -> PanelColors.HairlineSoft
+    UserRole.ADMIN -> PanelColors.HairlineSoft
+    UserRole.TEACHER -> PanelColors.LavenderWash
+    UserRole.STUDENT -> PanelColors.HairlineSoft
+    UserRole.PARENT -> PanelColors.HairlineSoft
+    null -> PanelColors.HairlineSoft
   }
 }

@@ -66,7 +66,7 @@ fun FeeManagementScreen(
   LazyColumn(
     modifier = Modifier
       .fillMaxSize()
-      .background(GlassBgTransparent)
+      .background(Color.Transparent)
       .testTag("fee_management_screen"),
     contentPadding = PaddingValues(start = Spacing.s4, end = Spacing.s4, top = Spacing.s2, bottom = Spacing.xl24),
     verticalArrangement = Arrangement.spacedBy(Spacing.s3)
@@ -77,8 +77,8 @@ fun FeeManagementScreen(
         modifier = Modifier
           .fillMaxWidth()
           .clip(RoundedCornerShape(Radius.hero))
-          .background(ScholaOnyx)
-          .border(1.dp, ScholaOnyxBorder, RoundedCornerShape(Radius.hero))
+          .background(PanelColors.Cream)
+          .border(1.dp, PanelColors.Hairline, RoundedCornerShape(Radius.hero))
           .padding(Spacing.cardPaddingLarge)
       ) {
         Column(modifier = Modifier.fillMaxWidth()) {
@@ -90,24 +90,24 @@ fun FeeManagementScreen(
             Column {
               Text(
                 text = "BURSAR & FINANCIAL LEDGER",
-                color = ScholaOnyxMuted,
+                color = PanelColors.MutedDeep,
                 style = MaterialTheme.typography.labelSmall,
                 letterSpacing = TypeTokens.trackingMicroLabel
               )
               Text(
                 text = "Net Revenue Realization",
-                color = ScholaOnyxText,
+                color = PanelColors.Ink,
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.Bold
               )
             }
             Surface(
               shape = RoundedCornerShape(Radius.pill),
-              color = ScholaGoldContainer
+              color = PanelColors.YellowWash
             ) {
               Text(
                 text = "$collectionPercentage% Collected",
-                color = ScholaGoldText,
+                color = PanelColors.OnYellowSoft,
                 style = MaterialTheme.typography.labelSmall,
                 fontWeight = FontWeight.Bold,
                 modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
@@ -124,8 +124,8 @@ fun FeeManagementScreen(
               .fillMaxWidth()
               .height(10.dp)
               .clip(RoundedCornerShape(Radius.pill)),
-            color = ScholaTerracotta,
-            trackColor = ScholaOnyxBorder
+            color = PanelColors.Ink,
+            trackColor = PanelColors.Hairline
           )
 
           Spacer(modifier = Modifier.height(Spacing.s4))
@@ -136,15 +136,15 @@ fun FeeManagementScreen(
             horizontalArrangement = Arrangement.SpaceBetween
           ) {
             Column {
-              Text("BILLED TOTAL", style = MaterialTheme.typography.labelSmall, color = ScholaOnyxMuted, letterSpacing = TypeTokens.trackingMicroLabel, fontSize = 12.sp)
-              Text("₹${totalBilled / 100000L}k", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = ScholaOnyxText)
+              Text("BILLED TOTAL", style = MaterialTheme.typography.labelSmall, color = PanelColors.MutedDeep, letterSpacing = TypeTokens.trackingMicroLabel, fontSize = 12.sp)
+              Text("₹${totalBilled / 100000L}k", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = PanelColors.Ink)
             }
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-              Text("COLLECTED", style = MaterialTheme.typography.labelSmall, color = ScholaOnyxMuted, letterSpacing = TypeTokens.trackingMicroLabel, fontSize = 12.sp)
+              Text("COLLECTED", style = MaterialTheme.typography.labelSmall, color = PanelColors.MutedDeep, letterSpacing = TypeTokens.trackingMicroLabel, fontSize = 12.sp)
               Text("₹${totalCollected / 100000L}k", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = StatusSuccessText)
             }
             Column(horizontalAlignment = Alignment.End) {
-              Text("RECEIVABLES", style = MaterialTheme.typography.labelSmall, color = ScholaOnyxMuted, letterSpacing = TypeTokens.trackingMicroLabel, fontSize = 12.sp)
+              Text("RECEIVABLES", style = MaterialTheme.typography.labelSmall, color = PanelColors.MutedDeep, letterSpacing = TypeTokens.trackingMicroLabel, fontSize = 12.sp)
               Text("₹${totalReceivables / 100000L}k", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = StatusDangerText)
             }
           }
@@ -162,17 +162,17 @@ fun FeeManagementScreen(
           val isSelected = selectedFilter == flt
           Surface(
             shape = RoundedCornerShape(Radius.pill),
-            color = if (isSelected) ScholaTerracotta else ScholaSurface,
+            color = if (isSelected) PanelColors.Ink else PanelColors.CardWhite,
             modifier = Modifier
               .clip(RoundedCornerShape(Radius.pill))
-              .border(1.dp, if (isSelected) ScholaTerracotta else ScholaBorder, RoundedCornerShape(Radius.pill))
+              .border(1.dp, if (isSelected) PanelColors.Ink else PanelColors.Hairline, RoundedCornerShape(Radius.pill))
               .clickable { selectedFilter = flt }
           ) {
             Text(
               text = flt,
               style = MaterialTheme.typography.labelSmall,
               fontWeight = FontWeight.Bold,
-              color = if (isSelected) Color.White else ScholaTextPrimary,
+              color = if (isSelected) Color.White else PanelColors.Ink,
               modifier = Modifier.padding(horizontal = Spacing.s3, vertical = 6.dp)
             )
           }
@@ -206,26 +206,26 @@ fun FeeManagementScreen(
                   text = invoice.studentName,
                   style = MaterialTheme.typography.titleMedium,
                   fontWeight = FontWeight.Bold,
-                  color = ScholaTextPrimary
+                  color = PanelColors.Ink
                 )
                 Spacer(modifier = Modifier.width(6.dp))
                 Text(
                   text = "(${invoice.cohort})",
                   style = MaterialTheme.typography.bodySmall,
-                  color = ScholaMuted,
+                  color = PanelColors.MutedSoft,
                   fontSize = 12.sp
                 )
               }
               Text(
                 text = "${invoice.invoiceNumber} • ${invoice.title}",
                 style = MaterialTheme.typography.bodySmall,
-                color = ScholaTextSecondary,
+                color = PanelColors.MutedDeep,
                 fontSize = 12.sp
               )
               Text(
                 text = "Due: ${invoice.dueDate} • Channel: ${invoice.paymentChannel}",
                 style = MaterialTheme.typography.labelSmall,
-                color = ScholaMuted,
+                color = PanelColors.MutedSoft,
                 fontSize = 12.sp
               )
             }
@@ -242,8 +242,8 @@ fun FeeManagementScreen(
               .fillMaxWidth()
               .height(6.dp)
               .clip(RoundedCornerShape(Radius.pill)),
-            color = if (invoice.status == FeeStatus.OVERDUE) StatusDangerText else ScholaTerracotta,
-            trackColor = ScholaBorder
+            color = if (invoice.status == FeeStatus.OVERDUE) StatusDangerText else PanelColors.Ink,
+            trackColor = PanelColors.Hairline
           )
 
           Spacer(modifier = Modifier.height(Spacing.s3))
@@ -256,7 +256,7 @@ fun FeeManagementScreen(
             Text(
               text = "₹${invoice.paidAmount / 100L} paid of ₹${invoice.totalAmount / 100L}",
               style = MaterialTheme.typography.bodySmall,
-              color = ScholaMuted,
+              color = PanelColors.MutedSoft,
               fontSize = 12.sp
             )
 
@@ -269,7 +269,7 @@ fun FeeManagementScreen(
               AppButton(
                 text = "Razorpay Test (₹${invoice.pendingAmount / 100L})",
                 onClick = { onPayRazorpay(invoice.id,invoice.studentName,invoice.pendingAmount) },
-                containerColor = ScholaTerracotta,
+                containerColor = PanelColors.Ink,
                 fontSize = 12.sp,
                 minHeight = 38.dp
               )
@@ -330,7 +330,7 @@ fun ScholaPaymentCollectionDialog(
         Text(
           text = "Scholar: ${invoice.studentName} (${invoice.invoiceNumber})",
           style = MaterialTheme.typography.bodySmall,
-          color = ScholaMuted
+          color = PanelColors.MutedSoft
         )
       }
     },
@@ -345,29 +345,29 @@ fun ScholaPaymentCollectionDialog(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween
           ) {
-            Text("Total Demanded:", style = MaterialTheme.typography.bodySmall, color = ScholaMuted)
+            Text("Total Demanded:", style = MaterialTheme.typography.bodySmall, color = PanelColors.MutedSoft)
             Text("₹${invoice.totalAmount / 100L}", style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Bold)
           }
           Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween
           ) {
-            Text("Outstanding Balance:", style = MaterialTheme.typography.bodySmall, color = ScholaMuted)
+            Text("Outstanding Balance:", style = MaterialTheme.typography.bodySmall, color = PanelColors.MutedSoft)
             Text("₹${invoice.pendingAmount / 100L}", style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Bold, color = StatusDangerText)
           }
         }
 
         // Quick Presets Row
-        Text("Quick Preset Amount:", style = MaterialTheme.typography.labelSmall, color = ScholaMuted)
+        Text("Quick Preset Amount:", style = MaterialTheme.typography.labelSmall, color = PanelColors.MutedSoft)
         Row(horizontalArrangement = Arrangement.spacedBy(Spacing.s2)) {
           listOf("Full Due", "50% Split", "Custom").forEach { preset ->
             val isSelected = selectedPreset == preset
             Surface(
               shape = RoundedCornerShape(Radius.pill),
-              color = if (isSelected) ScholaTerracotta else ScholaSurface,
+              color = if (isSelected) PanelColors.Ink else PanelColors.CardWhite,
               modifier = Modifier
                 .clip(RoundedCornerShape(Radius.pill))
-                .border(1.dp, if (isSelected) ScholaTerracotta else ScholaBorder, RoundedCornerShape(Radius.pill))
+                .border(1.dp, if (isSelected) PanelColors.Ink else PanelColors.Hairline, RoundedCornerShape(Radius.pill))
                 .clickable {
                   selectedPreset = preset
                   customAmountInput = when (preset) {
@@ -379,7 +379,7 @@ fun ScholaPaymentCollectionDialog(
             ) {
               Text(
                 text = preset,
-                color = if (isSelected) Color.White else ScholaTextPrimary,
+                color = if (isSelected) Color.White else PanelColors.Ink,
                 style = MaterialTheme.typography.labelSmall,
                 fontWeight = FontWeight.Bold,
                 modifier = Modifier.padding(horizontal = Spacing.s3, vertical = 6.dp)
@@ -398,21 +398,21 @@ fun ScholaPaymentCollectionDialog(
         )
 
         // Payment Channel Chips (Stripe ACH, Wire, Apple Pay)
-        Text("Payment Processing Channel:", style = MaterialTheme.typography.labelSmall, color = ScholaMuted)
+        Text("Payment Processing Channel:", style = MaterialTheme.typography.labelSmall, color = PanelColors.MutedSoft)
         Row(horizontalArrangement = Arrangement.spacedBy(Spacing.s2)) {
           channels.forEach { ch ->
             val isSelected = selectedChannel == ch
             Surface(
               shape = RoundedCornerShape(Radius.sm),
-              color = if (isSelected) ScholaSlateNavy else ScholaSurface,
+              color = if (isSelected) PanelColors.Ink else PanelColors.CardWhite,
               modifier = Modifier
                 .clip(RoundedCornerShape(Radius.sm))
-                .border(1.dp, if (isSelected) ScholaSlateNavy else ScholaBorder, RoundedCornerShape(Radius.sm))
+                .border(1.dp, if (isSelected) PanelColors.Ink else PanelColors.Hairline, RoundedCornerShape(Radius.sm))
                 .clickable { selectedChannel = ch }
             ) {
               Text(
                 text = ch,
-                color = if (isSelected) Color.White else ScholaTextPrimary,
+                color = if (isSelected) Color.White else PanelColors.Ink,
                 style = MaterialTheme.typography.labelSmall,
                 fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
                 modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp)
@@ -428,16 +428,16 @@ fun ScholaPaymentCollectionDialog(
           val amt = (customAmountInput.toLongOrNull() ?: (invoice.pendingAmount / 100L)) * 100L
           onConfirmPayment(amt, selectedChannel)
         },
-        colors = ButtonDefaults.buttonColors(containerColor = ScholaTerracotta)
+        colors = ButtonDefaults.buttonColors(containerColor = PanelColors.Ink)
       ) {
         Text("Process Payment", fontWeight = FontWeight.Bold)
       }
     },
     dismissButton = {
       TextButton(onClick = onDismiss) {
-        Text("Cancel", color = ScholaMuted)
+        Text("Cancel", color = PanelColors.MutedSoft)
       }
     },
-    containerColor = ScholaSurface
+    containerColor = PanelColors.CardWhite
   )
 }

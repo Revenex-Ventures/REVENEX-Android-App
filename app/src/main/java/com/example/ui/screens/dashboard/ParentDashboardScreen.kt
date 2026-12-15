@@ -28,6 +28,9 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.text.style.TextOverflow
+import java.util.Calendar
+import java.util.Locale
 import com.example.data.model.AttendanceStatus
 import com.example.data.model.FeeStatus
 import com.example.data.model.LeaveStatus
@@ -74,14 +77,14 @@ fun ParentDashboardScreen(
       contentAlignment = Alignment.Center
     ) {
       Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Icon(Icons.Default.School, contentDescription = null, tint = ScholaTextSecondary, modifier = Modifier.size(48.dp))
+        Icon(Icons.Default.School, contentDescription = null, tint = PanelColors.MutedDeep, modifier = Modifier.size(48.dp))
         Spacer(modifier = Modifier.height(Spacing.s4))
-        Text("No Linked Student Found", style = MaterialTheme.typography.titleMedium, color = ScholaTextPrimary)
+        Text("No Linked Student Found", style = MaterialTheme.typography.titleMedium, color = PanelColors.Ink)
         Spacer(modifier = Modifier.height(Spacing.s2))
         Text(
           "No student record is linked to your parent account in this session. Parent-student relationships are established by school administrators.",
           style = MaterialTheme.typography.bodySmall,
-          color = ScholaTextSecondary,
+          color = PanelColors.MutedDeep,
           textAlign = androidx.compose.ui.text.style.TextAlign.Center
         )
       }
@@ -109,208 +112,97 @@ fun ParentDashboardScreen(
 
   val childLeaves = leaveRequests.filter { it.applicantName.contains(activeChild.name, ignoreCase = true) || it.applicantId == activeChild.id }
 
+  val openFees = remember(children) { children.filter { it.feePendingAmount > 0 } }
+  val pendingLeave = remember(leaveRequests) { leaveRequests.firstOrNull { it.status == LeaveStatus.PENDING } }
+  val settledLeave = remember(leaveRequests) { leaveRequests.firstOrNull { it.status == LeaveStatus.APPROVED } }
+  val needsCount = openFees.size + (if (pendingLeave != null) 1 else 0)
+  val displayName = remember(currentUser.name) { currentUser.name.trim() }
+  val greeting = remember {
+    val hour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
+    when {
+      hour < 12 -> "Good morning"
+      hour < 17 -> "Good afternoon"
+      else -> "Good evening"
+    }
+  }
+  val latestNotices = remember(notices) { notices.take(2) }
+
   LazyColumn(
     modifier = Modifier
       .fillMaxSize()
+      .background(PanelColors.Canvas)
       .testTag("parent_dashboard_list"),
     contentPadding = PaddingValues(bottom = Spacing.xl24)
   ) {
-    // Parent Header & Multi-Child Switcher
+    // 0. THE HOUSEHOLD, AT A GLANCE
     item {
-      AnimatedFadeIn(delayMillis = 0) {
-        val parentShape = RoundedCornerShape(Radius.hero)
-        Box(
-          modifier = Modifier
-            .fillMaxWidth()
-            .padding(16.dp)
-            .clip(parentShape)
-            .background(ScholaSlateNavyDark, parentShape)
-            .border(
-              width = 1.dp,
-              brush = Brush.verticalGradient(
-                0f to Color.White.copy(alpha = 0.24f),
-                0.5f to Color.White.copy(alpha = 0.08f),
-                1f to Color.White.copy(alpha = 0.14f)
-              ),
-              shape = parentShape
-            )
-            .shadow(0.dp, parentShape, clip = false)
-        ) {
-          Column(
-            modifier = Modifier
-              .fillMaxWidth()
-              .padding(Spacing.cardPaddingLarge)
-          ) {
-            Row(
-              modifier = Modifier.fillMaxWidth(),
-              horizontalArrangement = Arrangement.SpaceBetween,
-              verticalAlignment = Alignment.CenterVertically
+      PanelHero(ground = PanelColors.Lavender, blobColor = PanelColors.LavenderBlob) {
+        Text(
+          text = "$displayName · ${children.size} ${if (children.size == 1) "CHILD" else "CHILDREN"}".uppercase(),
+          color = PanelColors.OnLavender.copy(alpha = 0.6f),
+          fontSize = 8.sp,
+          fontWeight = FontWeight.Bold,
+          letterSpacing = 1.3.sp
+        )
+        Spacer(modifier = Modifier.height(8.dp))
+        Text(
+          text = "$greeting, ${displayName.substringBefore(" ")}",
+          color = PanelColors.OnLavender,
+          fontSize = 25.sp,
+          fontWeight = FontWeight.Bold,
+          letterSpacing = (-1).sp,
+          lineHeight = 28.sp,
+          maxLines = 2,
+          overflow = TextOverflow.Ellipsis
+        )
+        Spacer(modifier = Modifier.height(14.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+          children.take(2).forEach { child ->
+            val mark = classAttendanceMap["${child.classGrade}-${child.division}_today"]
+              ?.studentList?.firstOrNull { it.studentId == child.id }
+            Column(
+              modifier = Modifier
+                .weight(1f)
+                .clip(RoundedCornerShape(22.dp))
+                .background(PanelColors.CardWhite)
+                .padding(13.dp)
             ) {
-              Column {
-                Row(
-                  verticalAlignment = Alignment.CenterVertically,
+              Text(
+                text = child.name,
+                color = PanelColors.Ink,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.Bold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+              )
+              Spacer(modifier = Modifier.height(3.dp))
+              Text(
+                text = "${child.classGrade}-${child.division} · ROLL ${child.rollNumber}",
+                color = PanelColors.Muted,
+                fontSize = 8.5.sp,
+                fontWeight = FontWeight.Medium,
+                maxLines = 1
+              )
+              Spacer(modifier = Modifier.height(8.dp))
+              Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(
                   modifier = Modifier
-                    .clip(RoundedCornerShape(Radius.pill))
-                    .background(Color.White.copy(alpha = 0.12f))
-                    .padding(horizontal = 7.dp, vertical = 2.dp)
-                ) {
-                  Box(
-                    modifier = Modifier
-                      .size(5.dp)
-                      .background(Color(0xFF10B981), CircleShape)
-                  )
-                  Spacer(modifier = Modifier.width(4.dp))
-                  Text(
-                    text = "PARENT DESK",
-                    style = MaterialTheme.typography.labelSmall,
-                    fontSize = 12.sp,
-                    color = Color.White.copy(alpha = 0.9f),
-                    letterSpacing = 1.1.sp,
-                    fontWeight = FontWeight.Bold
-                  )
-                }
-                Spacer(modifier = Modifier.height(4.dp))
-                Text(
-                  text = currentUser.name,
-                  style = MaterialTheme.typography.titleLarge,
-                  fontWeight = FontWeight.Bold,
-                  color = Color.White
+                    .size(5.dp)
+                    .clip(CircleShape)
+                    .background(if (mark?.status == AttendanceStatus.PRESENT) PanelColors.OnMint else PanelColors.MutedSoft)
                 )
-              }
-              Surface(
-                shape = RoundedCornerShape(Radius.pill),
-                color = ScholaTerracotta.copy(alpha = 0.18f),
-                border = androidx.compose.foundation.BorderStroke(0.8.dp, ScholaTerracotta.copy(alpha = 0.4f))
-              ) {
-                Row(
-                  modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp),
-                  verticalAlignment = Alignment.CenterVertically
-                ) {
-                  Icon(
-                    imageVector = Icons.Default.FamilyRestroom,
-                    contentDescription = null,
-                    tint = ScholaTerracottaLight,
-                    modifier = Modifier.size(13.dp)
-                  )
-                  Spacer(modifier = Modifier.width(4.dp))
-                  Text(
-                    text = "GUARDIAN",
-                    style = MaterialTheme.typography.labelSmall,
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Bold,
-                    letterSpacing = 0.8.sp,
-                    color = Color.White
-                  )
-                }
-              }
-            }
-
-            Spacer(modifier = Modifier.height(16.dp))
-
-            Text(
-              text = "SELECT WARD / SCHOLAR",
-              style = MaterialTheme.typography.labelSmall,
-              fontSize = 12.sp,
-              letterSpacing = 1.0.sp,
-              fontWeight = FontWeight.SemiBold,
-              color = Color.White.copy(alpha = 0.70f)
-            )
-
-            Spacer(modifier = Modifier.height(8.dp))
-
-            Row(
-              modifier = Modifier.fillMaxWidth(),
-              horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-              children.forEach { child ->
-                val isSelected = child.id == activeChild.id
-                Surface(
-                  shape = RoundedCornerShape(14.dp),
-                  color = if (isSelected) ScholaTerracotta.copy(alpha = 0.25f) else Color.White.copy(alpha = 0.08f),
-                  border = androidx.compose.foundation.BorderStroke(
-                    width = 1.dp,
-                    color = if (isSelected) ScholaTerracotta else Color.White.copy(alpha = 0.14f)
-                  ),
-                  modifier = Modifier
-                    .weight(1f)
-                    .clip(RoundedCornerShape(14.dp))
-                    .clickable { repository.setSelectedStudentId(child.id) }
-                    .testTag("child_selector_${child.name.lowercase().replace(" ", "_")}")
-                ) {
-                  Row(
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                  ) {
-                    Box(
-                      modifier = Modifier
-                        .size(32.dp)
-                        .background(
-                          if (isSelected) ScholaTerracotta else Color.White.copy(alpha = 0.15f),
-                          CircleShape
-                        ),
-                      contentAlignment = Alignment.Center
-                    ) {
-                      Text(
-                        text = child.name.take(1),
-                        fontWeight = FontWeight.Bold,
-                        color = Color.White
-                      )
-                    }
-                    Spacer(modifier = Modifier.width(10.dp))
-                    Column {
-                      Text(
-                        text = child.name,
-                        style = MaterialTheme.typography.labelMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = Color.White
-                      )
-                      Text(
-                        text = "Class ${child.fullClass}",
-                        style = MaterialTheme.typography.labelSmall,
-                        fontSize = 12.sp,
-                        color = if (isSelected) ScholaTerracottaLight else Color.White.copy(alpha = 0.70f)
-                      )
-                    }
-                  }
-                }
-              }
-            }
-
-            Spacer(modifier = Modifier.height(14.dp))
-
-            // Active Child Live Status Pill
-            Surface(
-              shape = RoundedCornerShape(12.dp),
-              color = Color.White.copy(alpha = 0.06f),
-              border = androidx.compose.foundation.BorderStroke(0.8.dp, Color.White.copy(alpha = 0.10f)),
-              modifier = Modifier.fillMaxWidth()
-            ) {
-              Row(
-                modifier = Modifier
-                  .fillMaxWidth()
-                  .padding(horizontal = 12.dp, vertical = 8.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-              ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                  Box(
-                    modifier = Modifier
-                      .size(6.dp)
-                      .background(if (isPresent) Color(0xFF10B981) else Color(0xFFF59E0B), CircleShape)
-                  )
-                  Spacer(modifier = Modifier.width(6.dp))
-                  Text(
-                    text = "Today: $attendanceLabel",
-                    style = MaterialTheme.typography.labelSmall,
-                    fontWeight = FontWeight.SemiBold,
-                    color = Color.White
-                  )
-                }
+                Spacer(modifier = Modifier.width(5.dp))
                 Text(
-                  text = if (childPendingFee > 0L) "Dues: ₹${childPendingFee / 100}" else "Fees: Cleared",
-                  style = MaterialTheme.typography.labelSmall,
+                  text = when {
+                    mark == null -> "Register not marked"
+                    mark.status == AttendanceStatus.PRESENT -> "Present today"
+                    mark.status == AttendanceStatus.ABSENT -> "Absent today"
+                    else -> mark.status.label
+                  },
+                  color = PanelColors.OnMint,
+                  fontSize = 9.sp,
                   fontWeight = FontWeight.Bold,
-                  color = if (childPendingFee > 0L) Color(0xFFFBBF24) else Color(0xFF34D399)
+                  maxLines = 1
                 )
               }
             }
@@ -319,265 +211,255 @@ fun ParentDashboardScreen(
       }
     }
 
-    // Fee Dues Reminder Card (If Pending)
-    if (childPendingFee > 0L) {
-      item {
-        Card(
+    // 1. WHAT NEEDS THE PARENT
+    item {
+      Box(
+        modifier = Modifier
+          .fillMaxWidth()
+          .padding(start = 20.dp, end = 20.dp, top = 18.dp, bottom = 2.dp)
+      ) {
+        PanelSectionLabel(
+          label = "Needs you",
+          trailing = if (needsCount == 1) "1 open" else "$needsCount open"
+        )
+      }
+    }
+    items(openFees, key = { it.id }) { child ->
+      Box(modifier = Modifier.padding(horizontal = 20.dp, vertical = 6.dp)) {
+        Row(
           modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp),
-          shape = RoundedCornerShape(16.dp),
-          colors = CardDefaults.cardColors(containerColor = StatusWarningContainer)
+            .clip(RoundedCornerShape(24.dp))
+            .background(PanelColors.CoralWash)
+            .clickable { onShowPaymentDialog(child.name, child.feePendingAmount) }
+            .padding(16.dp),
+          verticalAlignment = Alignment.CenterVertically
         ) {
+          Column(modifier = Modifier.weight(1f)) {
+            Text(
+              text = "${child.name.substringBefore(" ").uppercase()} · FEES",
+              color = PanelColors.OnCoral.copy(alpha = 0.8f),
+              fontSize = 7.5.sp,
+              fontWeight = FontWeight.Bold,
+              letterSpacing = 0.9.sp
+            )
+            Spacer(modifier = Modifier.height(5.dp))
+            Text(
+              text = "${parentRupee(child.feePendingAmount)} outstanding",
+              color = PanelColors.OnCoral,
+              fontSize = 16.sp,
+              fontWeight = FontWeight.Bold,
+              letterSpacing = (-0.5).sp,
+              maxLines = 1,
+              overflow = TextOverflow.Ellipsis
+            )
+            Spacer(modifier = Modifier.height(3.dp))
+            Text(
+              text = "Tap to pay",
+              color = PanelColors.OnCoral.copy(alpha = 0.75f),
+              fontSize = 9.5.sp,
+              fontWeight = FontWeight.Medium
+            )
+          }
+          PanelInkPill(
+            text = "Pay now",
+            onClick = { onShowPaymentDialog(child.name, child.feePendingAmount) }
+          )
+        }
+      }
+    }
+    if (pendingLeave != null) {
+      item {
+        Box(modifier = Modifier.padding(horizontal = 20.dp, vertical = 6.dp)) {
           Row(
             modifier = Modifier
               .fillMaxWidth()
+              .clip(RoundedCornerShape(24.dp))
+              .background(PanelColors.YellowWash)
               .padding(16.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
+            verticalAlignment = Alignment.CenterVertically
           ) {
             Column(modifier = Modifier.weight(1f)) {
               Text(
-                text = "Term 2 Fee Dues Pending",
-                style = MaterialTheme.typography.titleMedium,
+                text = "LEAVE · ${pendingLeave.applicantName.substringBefore(" ").uppercase()}",
+                color = PanelColors.OnYellowSoft,
+                fontSize = 7.5.sp,
                 fontWeight = FontWeight.Bold,
-                color = StatusWarningText
+                letterSpacing = 0.9.sp
               )
+              Spacer(modifier = Modifier.height(5.dp))
               Text(
-                text = "Amount: ₹${childPendingFee / 100} • Due by 15th Sep 2026",
-                style = MaterialTheme.typography.bodySmall,
-                color = StatusWarningText.copy(alpha = 0.9f)
+                text = "${pendingLeave.leaveType} leave awaiting approval",
+                color = PanelColors.Ink,
+                fontSize = 14.sp,
+                fontWeight = FontWeight.Bold,
+                letterSpacing = (-0.4).sp,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+              )
+              Spacer(modifier = Modifier.height(3.dp))
+              Text(
+                text = "${pendingLeave.startDate} to ${pendingLeave.endDate}",
+                color = PanelColors.Muted,
+                fontSize = 9.5.sp,
+                fontWeight = FontWeight.Medium
               )
             }
-            Button(
-              onClick = { onShowPaymentDialog(activeChild.name, childPendingFee) },
-              colors = ButtonDefaults.buttonColors(containerColor = ScholaTerracotta),
-              contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
-              modifier = Modifier.testTag("pay_fees_quick_button")
-            ) {
-              Text("Pay Now", fontWeight = FontWeight.Bold, fontSize = 12.sp)
-            }
+            PanelChip(text = "pending", ground = PanelColors.Yellow, onGround = PanelColors.OnYellow)
           }
         }
-        Spacer(modifier = Modifier.height(12.dp))
       }
     }
 
-    // Parent Quick Actions
-    item {
-      SectionHeader(title = "Parent Self-Service")
-      LazyRow(
-        modifier = Modifier.fillMaxWidth(),
-        contentPadding = PaddingValues(horizontal = 16.dp),
-        horizontalArrangement = Arrangement.spacedBy(10.dp)
-      ) {
-        item {
-          QuickActionButton(
-            title = "Fee Ledger",
-            icon = Icons.Default.AccountBalanceWallet,
-            iconTint = ScholaSlateNavy,
-            backgroundColor = ScholaSlateContainer,
-            modifier = Modifier.width(115.dp),
-            onClick = { onNavigateTo(Screen.Fees.route) }
-          )
-        }
-        item {
-          QuickActionButton(
-            title = "Apply Leave",
-            icon = Icons.Default.EventBusy,
-            iconTint = ScholaSlateNavy,
-            backgroundColor = ScholaSlateContainer,
-            modifier = Modifier.width(115.dp),
-            onClick = onShowApplyLeave
-          )
-        }
-        item {
-          QuickActionButton(
-            title = "Report Card",
-            icon = Icons.Default.Grade,
-            iconTint = ScholaSlateNavy,
-            backgroundColor = ScholaSlateContainer,
-            modifier = Modifier.width(115.dp),
-            onClick = { onNavigateTo(Screen.ReportCard.route) }
-          )
-        }
-        item {
-          QuickActionButton(
-            title = "Bus Tracking",
-            icon = Icons.Default.DirectionsBus,
-            iconTint = ScholaTerracotta,
-            backgroundColor = ScholaTerracottaContainer,
-            modifier = Modifier.width(115.dp),
-            onClick = { onNavigateTo(Screen.Transport.route) }
-          )
-        }
-      }
-      Spacer(modifier = Modifier.height(14.dp))
-    }
-
-    // Live Child Status & Attendance (Dynamically linked)
-    item {
-      SectionHeader(title = "${activeChild.name}'s Daily Status")
-      Row(
-        modifier = Modifier
-          .fillMaxWidth()
-          .padding(horizontal = 16.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp)
-      ) {
-        StatCard(
-          title = "Today's Attendance",
-          value = attendanceLabel,
-          sublabel = attendanceSublabel,
-          icon = if (isPresent) Icons.Default.CheckCircle else Icons.Default.Cancel,
-          iconTint = if (isPresent) StatusSuccess else StatusError,
-          iconBackground = if (isPresent) StatusSuccessContainer else StatusErrorContainer,
-          trendText = "${activeChild.attendancePercent}% Term",
-          isPositiveTrend = isPresent,
-          modifier = Modifier.weight(1f)
-        )
-        StatCard(
-          title = "Class Rank",
-          value = if(repository.dataMode.value==com.example.data.datasource.DataMode.SUPABASE_DEMO) "Not ranked" else "#${activeChild.rank}",
-          sublabel = if(repository.dataMode.value==com.example.data.datasource.DataMode.SUPABASE_DEMO) "Class ${activeChild.fullClass}" else "Top 10% in Class ${activeChild.fullClass}",
-          icon = Icons.Default.MilitaryTech,
-          iconTint = RevenexGold,
-          iconBackground = RevenexGoldContainer,
-          trendText = if(repository.dataMode.value==com.example.data.datasource.DataMode.SUPABASE_DEMO) "GPA not calculated" else "GPA ${activeChild.gpa}",
-          isPositiveTrend = true,
-          modifier = Modifier.weight(1f)
-        )
-      }
-      Spacer(modifier = Modifier.height(16.dp))
-    }
-
-    // Leave Requests Status Card (If any applied)
-    if (childLeaves.isNotEmpty()) {
+    // 2. ALREADY SETTLED
+    if (settledLeave != null) {
       item {
-        SectionHeader(title = "Recent Leave Applications")
-        Column(
+        Box(
           modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp),
-          verticalArrangement = Arrangement.spacedBy(8.dp)
+            .padding(start = 20.dp, end = 20.dp, top = 18.dp, bottom = 2.dp)
         ) {
-          childLeaves.forEach { leave ->
-            AppCard(modifier = Modifier.fillMaxWidth()) {
-              Column(modifier = Modifier.fillMaxWidth()) {
-                Row(
-                  modifier = Modifier.fillMaxWidth(),
-                  horizontalArrangement = Arrangement.SpaceBetween,
-                  verticalAlignment = Alignment.CenterVertically
-                ) {
-                  Text(
-                    text = "${leave.leaveType} (${leave.daysCount} Days)",
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.Bold
-                  )
-                  StatusBadge(status = leave.status.label, type = "leave")
-                }
-                Spacer(modifier = Modifier.height(4.dp))
+          PanelSectionLabel(label = "Settled", trailing = settledLeave.leaveType)
+        }
+        Box(modifier = Modifier.padding(horizontal = 20.dp, vertical = 6.dp)) {
+          PanelCard {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+              Column(modifier = Modifier.weight(1f)) {
                 Text(
-                  text = "Dates: ${leave.startDate} to ${leave.endDate}",
-                  style = MaterialTheme.typography.bodySmall,
-                  color = MaterialTheme.colorScheme.onSurfaceVariant
+                  text = "${settledLeave.applicantName.substringBefore(" ")}'s ${settledLeave.leaveType.lowercase()} leave",
+                  color = PanelColors.Ink,
+                  fontSize = 13.sp,
+                  fontWeight = FontWeight.Bold,
+                  maxLines = 1,
+                  overflow = TextOverflow.Ellipsis
                 )
-                if (leave.approverRemark.isNotBlank()) {
-                  Text(
-                    text = "Remarks: ${leave.approverRemark}",
-                    style = MaterialTheme.typography.bodySmall,
-                    fontWeight = FontWeight.Medium,
-                    color = if (leave.status == LeaveStatus.APPROVED) StatusSuccess else StatusErrorText
-                  )
-                }
+                Spacer(modifier = Modifier.height(3.dp))
+                Text(
+                  text = if (settledLeave.approverRemark.isNotBlank()) settledLeave.approverRemark else "${settledLeave.startDate} to ${settledLeave.endDate}",
+                  color = PanelColors.Muted,
+                  fontSize = 9.5.sp,
+                  fontWeight = FontWeight.Medium,
+                  maxLines = 2,
+                  overflow = TextOverflow.Ellipsis
+                )
               }
+              PanelChip(text = "approved", ground = PanelColors.MintWash, onGround = PanelColors.OnMintSoft)
             }
           }
         }
-        Spacer(modifier = Modifier.height(16.dp))
       }
     }
 
-    // Class Teacher Quick Connect
+    // 3. SELF SERVICE
     item {
-      SectionHeader(title = "Class Teacher Contact")
-      AppCard(
+      Box(
         modifier = Modifier
           .fillMaxWidth()
-          .padding(horizontal = 16.dp)
+          .padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 2.dp)
       ) {
-        Row(
-          modifier = Modifier.fillMaxWidth(),
-          verticalAlignment = Alignment.CenterVertically
-        ) {
-          Surface(
-            shape = CircleShape,
-            color = RevenexPrimaryContainer,
-            modifier = Modifier.size(48.dp)
-          ) {
-            Box(contentAlignment = Alignment.Center) {
-              Icon(Icons.Default.School, contentDescription = null, tint = RevenexBlue)
-            }
+        PanelSectionLabel(label = "Self service", trailing = "four")
+      }
+      Column(modifier = Modifier.padding(horizontal = 20.dp, vertical = 6.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+          ParentTile("Fee ledger", PanelColors.CoralWash, PanelColors.OnCoral, Modifier.weight(1f)) {
+            onNavigateTo(Screen.Fees.route)
           }
-          Spacer(modifier = Modifier.width(14.dp))
-          Column(modifier = Modifier.weight(1f)) {
-            Text(
-              text = if (activeChild.classGrade == "10") "Prof. Sunita Rao" else "Mrs. Shweta Kadam",
-              style = MaterialTheme.typography.titleSmall,
-              fontWeight = FontWeight.Bold
-            )
-            Text(
-              text = "Class Teacher (${activeChild.fullClass}) • Mon-Fri 2-4 PM",
-              style = MaterialTheme.typography.bodySmall,
-              color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
+          ParentTile("Apply leave", PanelColors.LavenderWash, PanelColors.OnLavender, Modifier.weight(1f), onShowApplyLeave)
+        }
+        Spacer(modifier = Modifier.height(10.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+          ParentTile("Report card", PanelColors.YellowWash, PanelColors.OnYellowSoft, Modifier.weight(1f)) {
+            onNavigateTo(Screen.ReportCard.route)
           }
-          IconButton(
-            onClick = { /* Teacher connect */ },
-            modifier = Modifier.background(MaterialTheme.colorScheme.surfaceVariant, CircleShape)
-          ) {
-            Icon(Icons.Default.Call, contentDescription = "Call Teacher", tint = MaterialTheme.colorScheme.primary)
+          ParentTile("Timetable", PanelColors.MintWash, PanelColors.OnMintSoft, Modifier.weight(1f)) {
+            onNavigateTo(Screen.Timetable.route)
           }
         }
       }
-      Spacer(modifier = Modifier.height(16.dp))
     }
 
-    // Recent Notices
+    // 4. FROM SCHOOL
     item {
-      SectionHeader(
-        title = "School Circulars for Parents",
-        actionText = "View All",
-        onActionClick = { onNavigateTo(Screen.Notices.route) }
-      )
-      Column(
+      Box(
         modifier = Modifier
           .fillMaxWidth()
-          .padding(horizontal = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
+          .padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 2.dp)
       ) {
-        notices.take(2).forEach { notice ->
-          AppCard(
-            modifier = Modifier
-              .fillMaxWidth()
-              .clickable { onNavigateTo(Screen.Notices.route) }
-          ) {
-            Column(modifier = Modifier.fillMaxWidth()) {
-              Text(
-                text = notice.title,
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.Bold
-              )
-              Spacer(modifier = Modifier.height(4.dp))
-              Text(
-                text = notice.content,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 2
-              )
-            }
+        PanelSectionLabel(
+          label = "From school",
+          trailing = if (latestNotices.size == 1) "1 notice" else "${latestNotices.size} notices"
+        )
+      }
+    }
+    if (latestNotices.isEmpty()) {
+      item {
+        Box(modifier = Modifier.padding(horizontal = 20.dp, vertical = 6.dp)) {
+          PanelCard {
+            Text(
+              text = "Nothing from school yet.",
+              color = PanelColors.Muted,
+              fontSize = 11.sp,
+              fontWeight = FontWeight.Medium
+            )
+          }
+        }
+      }
+    } else {
+      items(latestNotices, key = { it.id }) { notice ->
+        Box(modifier = Modifier.padding(horizontal = 20.dp, vertical = 6.dp)) {
+          PanelCard {
+            Text(
+              text = notice.title,
+              color = PanelColors.Ink,
+              fontSize = 12.5.sp,
+              fontWeight = FontWeight.Bold,
+              maxLines = 2,
+              overflow = TextOverflow.Ellipsis
+            )
+            Spacer(modifier = Modifier.height(3.dp))
+            Text(
+              text = "${notice.publishedDate} · ${notice.authorName}",
+              color = PanelColors.Muted,
+              fontSize = 9.5.sp,
+              fontWeight = FontWeight.Medium,
+              maxLines = 1,
+              overflow = TextOverflow.Ellipsis
+            )
           }
         }
       }
     }
   }
 }
+
+/** One of the four things a parent can do for themselves. */
+@Composable
+private fun ParentTile(
+  label: String,
+  ground: Color,
+  onGround: Color,
+  modifier: Modifier = Modifier,
+  onClick: () -> Unit
+) {
+  Row(
+    modifier = modifier
+      .clip(RoundedCornerShape(20.dp))
+      .background(ground)
+      .clickable(onClick = onClick)
+      .padding(horizontal = 14.dp, vertical = 16.dp),
+    verticalAlignment = Alignment.CenterVertically
+  ) {
+    Text(
+      text = label,
+      color = onGround,
+      fontSize = 12.sp,
+      fontWeight = FontWeight.Bold,
+      maxLines = 1,
+      overflow = TextOverflow.Ellipsis
+    )
+  }
+}
+
+/** Fees are stored in paise, the same as the rest of the ledger. */
+private fun parentRupee(amount: Long): String =
+  "₹" + String.format(Locale.US, "%,d", amount / 100)

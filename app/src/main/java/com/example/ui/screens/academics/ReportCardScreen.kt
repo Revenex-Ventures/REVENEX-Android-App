@@ -84,14 +84,14 @@ fun ReportCardScreen(
       contentAlignment = Alignment.Center
     ) {
       Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Icon(Icons.Default.School, contentDescription = null, tint = ScholaTextSecondary, modifier = Modifier.size(48.dp))
+        Icon(Icons.Default.School, contentDescription = null, tint = PanelColors.MutedDeep, modifier = Modifier.size(48.dp))
         Spacer(modifier = Modifier.height(Spacing.s4))
-        Text("No Student Profile Found", style = MaterialTheme.typography.titleMedium, color = ScholaTextPrimary)
+        Text("No Student Profile Found", style = MaterialTheme.typography.titleMedium, color = PanelColors.Ink)
         Spacer(modifier = Modifier.height(Spacing.s2))
         Text(
           "No student record is available to display report card marks.",
           style = MaterialTheme.typography.bodySmall,
-          color = ScholaTextSecondary,
+          color = PanelColors.MutedDeep,
           textAlign = TextAlign.Center
         )
       }
@@ -198,8 +198,8 @@ private fun ProfileHub(
         icon = Icons.Filled.ReceiptLong,
         title = "Academic Performance",
         subtitle = "Year-wise marks, grades & PDF report",
-        containerColor = ScholaTerracottaContainer,
-        contentColor = RevenexOnPrimaryContainer,
+        containerColor = PanelColors.YellowWash,
+        contentColor = PanelColors.OnYellowSoft,
         summaryLabel = summaryLabel,
         summaryValue = summaryValue,
         onClick = onOpenReports
@@ -213,8 +213,8 @@ private fun ProfileHub(
         icon = Icons.Filled.Article,
         title = "Leaving Certificate",
         subtitle = "School leaving / transfer certificate",
-        containerColor = ScholaGoldContainer,
-        contentColor = ScholaGoldText,
+        containerColor = PanelColors.YellowWash,
+        contentColor = PanelColors.OnYellowSoft,
         onClick = onOpenLeaving
       )
     }
@@ -282,11 +282,11 @@ private fun ProfileMenuCard(
       Column(modifier = Modifier.weight(1f)) {
         Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = contentColor)
         Spacer(modifier = Modifier.height(2.dp))
-        Text(subtitle, style = MaterialTheme.typography.bodySmall, color = ScholaTextSecondary)
+        Text(subtitle, style = MaterialTheme.typography.bodySmall, color = PanelColors.MutedDeep)
       }
       if (summaryValue.isNotBlank()) {
         Column(horizontalAlignment = Alignment.End) {
-          Text(summaryLabel, style = MaterialTheme.typography.labelSmall, color = ScholaTextSecondary)
+          Text(summaryLabel, style = MaterialTheme.typography.labelSmall, color = PanelColors.MutedDeep)
           Spacer(modifier = Modifier.height(4.dp))
           Surface(shape = RoundedCornerShape(8.dp), color = contentColor) {
             Text(
@@ -376,7 +376,7 @@ private fun ReportsPage(
           onClick = { selectedYear = year },
           label = { Text(year, fontWeight = FontWeight.SemiBold, fontSize = 12.sp) },
           colors = FilterChipDefaults.filterChipColors(
-            selectedContainerColor = RevenexNavy,
+            selectedContainerColor = PanelColors.Ink,
             selectedLabelColor = Color.White
           ),
           modifier = Modifier.weight(1f)
@@ -394,7 +394,7 @@ private fun ReportsPage(
     // 3. Download PDF
     Button(
       onClick = projectPdfDownload(context, student, activeReport),
-      colors = ButtonDefaults.buttonColors(containerColor = ScholaTerracotta),
+      colors = ButtonDefaults.buttonColors(containerColor = PanelColors.Ink),
       modifier = Modifier
         .fillMaxWidth()
         .height(50.dp),
@@ -439,7 +439,7 @@ private fun LeavingCertificatePage(
       Text(
         text = note,
         style = MaterialTheme.typography.bodySmall,
-        color = ScholaTextSecondary,
+        color = PanelColors.MutedDeep,
         textAlign = TextAlign.Justify,
         modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp)
       )
@@ -484,7 +484,7 @@ private fun BonafideCertificatePage(
           text = "TO WHOMSOEVER IT MAY CONCERN",
           style = MaterialTheme.typography.labelSmall,
           fontWeight = FontWeight.Bold,
-          color = ScholaTextSecondary,
+          color = PanelColors.MutedDeep,
           letterSpacing = 1.sp,
           textAlign = TextAlign.Center,
           modifier = Modifier.fillMaxWidth()
@@ -494,7 +494,7 @@ private fun BonafideCertificatePage(
           Text(
             text = paragraph,
             style = MaterialTheme.typography.bodyMedium,
-            color = ScholaTextPrimary,
+            color = PanelColors.Ink,
             textAlign = TextAlign.Justify,
             lineHeight = 20.sp
           )
@@ -505,20 +505,20 @@ private fun BonafideCertificatePage(
           modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(10.dp))
-            .background(ScholaSurfaceWarm)
+            .background(PanelColors.HairlineSoft)
             .padding(horizontal = 12.dp, vertical = 10.dp)
         ) {
           Column(modifier = Modifier.weight(1f)) {
-            Text("STUDENT", style = MaterialTheme.typography.labelSmall, color = ScholaTextSecondary)
-            Text(student.name, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, color = ScholaTextPrimary)
+            Text("STUDENT", style = MaterialTheme.typography.labelSmall, color = PanelColors.MutedDeep)
+            Text(student.name, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, color = PanelColors.Ink)
           }
           Column(modifier = Modifier.weight(1f)) {
-            Text("CLASS", style = MaterialTheme.typography.labelSmall, color = ScholaTextSecondary)
-            Text(student.fullClass, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, color = ScholaTextPrimary)
+            Text("CLASS", style = MaterialTheme.typography.labelSmall, color = PanelColors.MutedDeep)
+            Text(student.fullClass, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, color = PanelColors.Ink)
           }
           Column(modifier = Modifier.weight(1f)) {
-            Text("SESSION", style = MaterialTheme.typography.labelSmall, color = ScholaTextSecondary)
-            Text(year, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, color = ScholaTextPrimary)
+            Text("SESSION", style = MaterialTheme.typography.labelSmall, color = PanelColors.MutedDeep)
+            Text(year, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, color = PanelColors.Ink)
           }
         }
       }
@@ -548,12 +548,12 @@ private fun CertificatePaper(
       .fillMaxWidth()
       .clip(RoundedCornerShape(18.dp))
       .background(Color.White)
-      .border(1.2.dp, RevenexNavy.copy(alpha = 0.7f), RoundedCornerShape(18.dp))
+      .border(1.2.dp, PanelColors.Ink.copy(alpha = 0.7f), RoundedCornerShape(18.dp))
   ) {
     Box(
       modifier = Modifier
         .fillMaxWidth()
-        .background(RevenexNavy),
+        .background(PanelColors.Ink),
       contentAlignment = Alignment.Center
     ) {
       Column(
@@ -584,7 +584,7 @@ private fun CertificatePaper(
       text = title,
       style = MaterialTheme.typography.titleMedium,
       fontWeight = FontWeight.Bold,
-      color = RevenexNavy,
+      color = PanelColors.Ink,
       letterSpacing = 2.sp,
       textAlign = TextAlign.Center,
       modifier = Modifier
@@ -598,7 +598,7 @@ private fun CertificatePaper(
         .width(64.dp)
         .height(3.dp)
         .clip(RoundedCornerShape(2.dp))
-        .background(ScholaGold)
+        .background(PanelColors.OnYellowSoft)
     )
     Spacer(modifier = Modifier.height(14.dp))
     content()
@@ -614,19 +614,19 @@ private fun CertRow(number: Int, label: String, value: String) {
       .padding(horizontal = 16.dp, vertical = 8.dp),
     verticalAlignment = Alignment.Top
   ) {
-    Text("$number.", style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold, color = ScholaTextSecondary, modifier = Modifier.width(24.dp))
-    Text(label, style = MaterialTheme.typography.bodySmall, color = ScholaTextSecondary, modifier = Modifier.weight(1f))
+    Text("$number.", style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold, color = PanelColors.MutedDeep, modifier = Modifier.width(24.dp))
+    Text(label, style = MaterialTheme.typography.bodySmall, color = PanelColors.MutedDeep, modifier = Modifier.weight(1f))
     Text(
       text = value,
       style = MaterialTheme.typography.bodyMedium,
       fontWeight = FontWeight.SemiBold,
-      color = ScholaTextPrimary,
+      color = PanelColors.Ink,
       textAlign = TextAlign.End,
       modifier = Modifier.weight(1f)
     )
   }
   HorizontalDivider(
-    color = ScholaBorder,
+    color = PanelColors.Hairline,
     thickness = 0.5.dp,
     modifier = Modifier.padding(horizontal = 16.dp)
   )
@@ -642,14 +642,14 @@ private fun CertificateFooter(issueDate: String) {
     verticalAlignment = Alignment.Bottom
   ) {
     Column {
-      Text("Place: New Delhi", style = MaterialTheme.typography.labelSmall, color = ScholaTextSecondary)
-      Text("Date: $issueDate", style = MaterialTheme.typography.labelSmall, color = ScholaTextSecondary)
+      Text("Place: New Delhi", style = MaterialTheme.typography.labelSmall, color = PanelColors.MutedDeep)
+      Text("Date: $issueDate", style = MaterialTheme.typography.labelSmall, color = PanelColors.MutedDeep)
     }
     Column(horizontalAlignment = Alignment.End) {
-      Text("Dr. Arvind Sharma", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = ScholaTextPrimary)
-      Text("Principal", style = MaterialTheme.typography.labelSmall, color = ScholaTextSecondary)
+      Text("Dr. Arvind Sharma", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = PanelColors.Ink)
+      Text("Principal", style = MaterialTheme.typography.labelSmall, color = PanelColors.MutedDeep)
       Spacer(modifier = Modifier.height(6.dp))
-      Text("(School Seal)", style = MaterialTheme.typography.labelSmall, color = ScholaTextSecondary)
+      Text("(School Seal)", style = MaterialTheme.typography.labelSmall, color = PanelColors.MutedDeep)
     }
   }
 }
@@ -660,7 +660,7 @@ private fun CertificateDownloadButton(onClick: () -> Unit) {
   Spacer(modifier = Modifier.height(18.dp))
   Button(
     onClick = onClick,
-    colors = ButtonDefaults.buttonColors(containerColor = ScholaTerracottaDark),
+    colors = ButtonDefaults.buttonColors(containerColor = PanelColors.Ink),
     shape = RoundedCornerShape(16.dp),
     modifier = Modifier
       .fillMaxWidth()
@@ -679,11 +679,11 @@ private fun ProfileHeaderCard(
   onPickPhoto: () -> Unit,
   onEditDetails: () -> Unit = {}
 ) {
-  val accent = ScholaTerracotta
+  val accent = PanelColors.Ink
   Card(
     modifier = Modifier.fillMaxWidth(),
     shape = RoundedCornerShape(16.dp),
-    colors = CardDefaults.cardColors(containerColor = ScholaTerracottaContainer),
+    colors = CardDefaults.cardColors(containerColor = PanelColors.YellowWash),
     border = BorderStroke(1.dp, accent.copy(alpha = 0.28f))
   ) {
     Box(modifier = Modifier.fillMaxWidth()) {
@@ -717,7 +717,7 @@ private fun ProfileHeaderCard(
               .align(Alignment.BottomEnd)
               .size(32.dp)
               .clip(CircleShape)
-              .background(ScholaTerracottaDark)
+              .background(PanelColors.Ink)
               .border(2.dp, Color.White, CircleShape),
             contentAlignment = Alignment.Center
           ) {
@@ -737,18 +737,18 @@ private fun ProfileHeaderCard(
             text = student.name,
             style = MaterialTheme.typography.headlineSmall,
             fontWeight = FontWeight.Bold,
-            color = ScholaTextPrimary
+            color = PanelColors.Ink
           )
           Spacer(modifier = Modifier.height(2.dp))
           Text(
             text = "Class ${student.fullClass} • Roll #${student.rollNumber}",
             style = MaterialTheme.typography.bodySmall,
-            color = ScholaTextSecondary
+            color = PanelColors.MutedDeep
           )
           Text(
             text = "Adm. No. ${student.admissionNumber}",
             style = MaterialTheme.typography.bodySmall,
-            color = ScholaOnTerracottaContainer,
+            color = PanelColors.OnYellowSoft,
             fontWeight = FontWeight.SemiBold
           )
           Spacer(modifier = Modifier.height(8.dp))
@@ -766,7 +766,7 @@ private fun ProfileHeaderCard(
         Icon(
           Icons.Filled.Edit,
           contentDescription = "Edit details",
-          tint = ScholaOnTerracottaContainer,
+          tint = PanelColors.OnYellowSoft,
           modifier = Modifier.size(18.dp)
         )
       }
@@ -803,7 +803,7 @@ private fun EditableProfileCard(
         Text(
           text = if (saved) "Saved" else "Unsaved changes",
           style = MaterialTheme.typography.labelSmall,
-          color = if (saved) StatusSuccessText else ScholaTerracotta,
+          color = if (saved) StatusSuccessText else PanelColors.Ink,
           fontWeight = FontWeight.Bold
         )
       }
@@ -880,7 +880,7 @@ private fun EditableProfileCard(
           saved = true
         },
         colors = ButtonDefaults.buttonColors(
-          containerColor = if (saved) StatusSuccessContainer else ScholaTerracotta,
+          containerColor = if (saved) StatusSuccessContainer else PanelColors.Ink,
           contentColor = if (saved) StatusSuccessText else Color.White
         ),
         enabled = !saved,
@@ -906,13 +906,13 @@ private fun ProfessionalReportView(
       .fillMaxWidth()
       .clip(RoundedCornerShape(18.dp))
       .background(Color.White)
-      .border(1.2.dp, RevenexNavy.copy(alpha = 0.7f), RoundedCornerShape(18.dp))
+      .border(1.2.dp, PanelColors.Ink.copy(alpha = 0.7f), RoundedCornerShape(18.dp))
   ) {
     // ── 1. School header band
     Box(
       modifier = Modifier
         .fillMaxWidth()
-        .background(RevenexNavy),
+        .background(PanelColors.Ink),
       contentAlignment = Alignment.Center
     ) {
       Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(vertical = 16.dp)) {
@@ -958,7 +958,7 @@ private fun ProfessionalReportView(
     Row(
       modifier = Modifier
         .fillMaxWidth()
-        .background(RevenexNavy)
+        .background(PanelColors.Ink)
         .padding(horizontal = 12.dp, vertical = 8.dp)
     ) {
       Text("SUBJECT", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, color = Color.White, modifier = Modifier.weight(2.2f))
@@ -971,13 +971,13 @@ private fun ProfessionalReportView(
       Row(
         modifier = Modifier
           .fillMaxWidth()
-          .background(if (index % 2 == 0) Color.White else ScholaSurfaceWarm)
+          .background(if (index % 2 == 0) Color.White else PanelColors.HairlineSoft)
           .padding(horizontal = 12.dp, vertical = 7.dp),
         verticalAlignment = Alignment.CenterVertically
       ) {
-        Text(score.subjectName, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, color = ScholaTextPrimary, modifier = Modifier.weight(2.2f))
-        Text("${score.maxMarks}", style = MaterialTheme.typography.bodyMedium, color = ScholaTextSecondary, modifier = Modifier.weight(0.7f), textAlign = TextAlign.Center)
-        Text("${score.obtainedMarks}", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold, color = RevenexBlue, modifier = Modifier.weight(1f), textAlign = TextAlign.Center)
+        Text(score.subjectName, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, color = PanelColors.Ink, modifier = Modifier.weight(2.2f))
+        Text("${score.maxMarks}", style = MaterialTheme.typography.bodyMedium, color = PanelColors.MutedDeep, modifier = Modifier.weight(0.7f), textAlign = TextAlign.Center)
+        Text("${score.obtainedMarks}", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold, color = PanelColors.Ink, modifier = Modifier.weight(1f), textAlign = TextAlign.Center)
         Surface(
           shape = RoundedCornerShape(5.dp),
           color = StatusSuccessContainer,
@@ -992,7 +992,7 @@ private fun ProfessionalReportView(
     Row(
       modifier = Modifier
         .fillMaxWidth()
-        .background(RevenexNavy)
+        .background(PanelColors.Ink)
         .padding(horizontal = 12.dp, vertical = 10.dp),
       horizontalArrangement = Arrangement.SpaceBetween,
       verticalAlignment = Alignment.CenterVertically
@@ -1017,12 +1017,12 @@ private fun ProfessionalReportView(
       horizontalArrangement = Arrangement.SpaceBetween
     ) {
       Column {
-        Text("CLASS RANK", style = MaterialTheme.typography.labelSmall, color = ScholaTextSecondary)
-        Text("#${report.rankInClass} / ${report.totalStudents}", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = ScholaTextPrimary)
+        Text("CLASS RANK", style = MaterialTheme.typography.labelSmall, color = PanelColors.MutedDeep)
+        Text("#${report.rankInClass} / ${report.totalStudents}", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = PanelColors.Ink)
       }
       Column(horizontalAlignment = Alignment.End) {
-        Text("OVERALL GRADE", style = MaterialTheme.typography.labelSmall, color = ScholaTextSecondary)
-        Text(report.overallGrade, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = ScholaTextPrimary)
+        Text("OVERALL GRADE", style = MaterialTheme.typography.labelSmall, color = PanelColors.MutedDeep)
+        Text(report.overallGrade, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = PanelColors.Ink)
       }
     }
 
@@ -1032,12 +1032,12 @@ private fun ProfessionalReportView(
         .fillMaxWidth()
         .padding(horizontal = 12.dp, vertical = 4.dp)
     ) {
-      Text("PRINCIPAL'S REMARKS", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, color = ScholaTextSecondary)
+      Text("PRINCIPAL'S REMARKS", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, color = PanelColors.MutedDeep)
       Spacer(modifier = Modifier.height(3.dp))
       Text(
         text = "\u201C${report.principalRemark}\u201D",
         style = MaterialTheme.typography.bodyMedium,
-        color = ScholaTextPrimary
+        color = PanelColors.Ink
       )
     }
 
@@ -1050,12 +1050,12 @@ private fun ProfessionalReportView(
       verticalAlignment = Alignment.Bottom
     ) {
       Column {
-        Text("Issue Date: ${report.issueDate}", style = MaterialTheme.typography.labelSmall, color = ScholaTextSecondary)
+        Text("Issue Date: ${report.issueDate}", style = MaterialTheme.typography.labelSmall, color = PanelColors.MutedDeep)
         Text("Digitally issued by Revenex", style = MaterialTheme.typography.labelSmall, color = StatusSuccessText, fontWeight = FontWeight.Bold)
       }
       Column(horizontalAlignment = Alignment.End) {
-        Text("Dr. Arvind Sharma", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = ScholaTextPrimary)
-        Text("Principal & Academic Director", style = MaterialTheme.typography.labelSmall, color = ScholaTextSecondary)
+        Text("Dr. Arvind Sharma", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = PanelColors.Ink)
+        Text("Principal & Academic Director", style = MaterialTheme.typography.labelSmall, color = PanelColors.MutedDeep)
       }
     }
   }
@@ -1066,8 +1066,8 @@ private fun ReportField(label: String, value: String, modifier: Modifier = Modif
   Column(
     modifier = modifier.padding(horizontal = 12.dp, vertical = 8.dp)
   ) {
-    Text(label.uppercase(Locale.US), style = MaterialTheme.typography.labelSmall, color = ScholaTextSecondary)
-    Text(value, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, color = ScholaTextPrimary)
+    Text(label.uppercase(Locale.US), style = MaterialTheme.typography.labelSmall, color = PanelColors.MutedDeep)
+    Text(value, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, color = PanelColors.Ink)
   }
 }
 
@@ -1079,7 +1079,7 @@ private fun RowScope.StudentInfoCell(label: String, value: String, weight: Float
       .padding(horizontal = 14.dp, vertical = 10.dp)
   ) {
     Text(label.uppercase(Locale.US), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-    Text(value, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, color = ScholaTextPrimary)
+    Text(value, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, color = PanelColors.Ink)
   }
 }
 
@@ -1088,11 +1088,11 @@ private fun InfoPill(label: String, value: String, modifier: Modifier = Modifier
   Column(
     modifier = modifier
       .clip(RoundedCornerShape(12.dp))
-      .background(ScholaSurfaceWarm)
+      .background(PanelColors.HairlineSoft)
       .padding(horizontal = 12.dp, vertical = 10.dp)
   ) {
     Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-    Text(value, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = ScholaTextPrimary)
+    Text(value, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = PanelColors.Ink)
   }
 }
 

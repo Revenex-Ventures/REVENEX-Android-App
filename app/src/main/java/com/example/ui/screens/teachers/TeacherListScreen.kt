@@ -56,14 +56,14 @@ fun TeacherListScreen(
   }
 
   Scaffold(
-    containerColor = GlassBgTransparent,
+    containerColor = Color.Transparent,
     floatingActionButton = {
       if (currentUser.role == UserRole.PRINCIPAL || currentUser.role == UserRole.ADMIN) {
         ExtendedFloatingActionButton(
           onClick = onShowAddTeacher,
           icon = { Icon(Icons.Default.School, contentDescription = null) },
           text = { Text("Add Faculty", fontWeight = FontWeight.Bold) },
-          containerColor = ScholaSlateNavy,
+          containerColor = PanelColors.Ink,
           contentColor = Color.White,
           modifier = Modifier.testTag("fab_add_faculty")
         )
@@ -96,17 +96,17 @@ fun TeacherListScreen(
           val isSelected = selectedDept == dept
           Surface(
             shape = RoundedCornerShape(Radius.pill),
-            color = if (isSelected) ScholaSlateNavy else ScholaSurface,
+            color = if (isSelected) PanelColors.Ink else PanelColors.CardWhite,
             modifier = Modifier
               .clip(RoundedCornerShape(Radius.pill))
-              .border(1.dp, if (isSelected) ScholaSlateNavy else ScholaBorder, RoundedCornerShape(Radius.pill))
+              .border(1.dp, if (isSelected) PanelColors.Ink else PanelColors.Hairline, RoundedCornerShape(Radius.pill))
               .clickable { selectedDept = dept }
           ) {
             Text(
               text = dept,
               style = MaterialTheme.typography.labelSmall,
               fontWeight = FontWeight.Bold,
-              color = if (isSelected) Color.White else ScholaTextPrimary,
+              color = if (isSelected) Color.White else PanelColors.Ink,
               modifier = Modifier.padding(horizontal = Spacing.s3, vertical = 6.dp)
             )
           }
@@ -134,25 +134,25 @@ fun TeacherListScreen(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier.weight(1f)
               ) {
-                Avatar(name = teacher.name, size = 42.dp, background = ScholaSlateNavy)
+                Avatar(name = teacher.name, size = 42.dp, background = PanelColors.Ink)
                 Spacer(modifier = Modifier.width(Spacing.s3))
                 Column {
                   Text(
                     text = teacher.name,
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
-                    color = ScholaTextPrimary
+                    color = PanelColors.Ink
                   )
                   Text(
                     text = "${teacher.department} • ${teacher.designation}",
                     style = MaterialTheme.typography.bodySmall,
-                    color = ScholaMuted,
+                    color = PanelColors.MutedSoft,
                     fontSize = 12.sp
                   )
                   Text(
                     text = "Subjects: ${teacher.subjects.joinToString(", ")}",
                     style = MaterialTheme.typography.labelSmall,
-                    color = ScholaOnTerracottaContainer,
+                    color = PanelColors.OnYellowSoft,
                     fontSize = 12.sp
                   )
                 }
@@ -164,7 +164,7 @@ fun TeacherListScreen(
                 Text(
                   text = "${teacher.experienceYears}y Exp.",
                   style = MaterialTheme.typography.labelSmall,
-                  color = ScholaMuted,
+                  color = PanelColors.MutedSoft,
                   fontSize = 12.sp
                 )
               }
