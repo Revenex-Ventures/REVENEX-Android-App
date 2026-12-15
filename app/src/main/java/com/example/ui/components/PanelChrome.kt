@@ -462,7 +462,7 @@ fun PanelScheduleCard(
             modifier = Modifier.weight(1f)
           )
           Text(
-            text = if (teacherView) slot.subject.uppercase() else "ROOM ${slot.roomNumber}".uppercase(),
+            text = if (teacherView) slot.subject.uppercase() else slot.roomNumber.uppercase(),
             color = PanelColors.MutedDeep.copy(alpha = 0.85f),
             fontSize = 7.sp,
             fontWeight = FontWeight.Bold,
@@ -474,7 +474,7 @@ fun PanelScheduleCard(
           text = if (teacherView) {
             "${slot.roomNumber} · $classStrength students"
           } else {
-            "${slot.teacherName} · ${slot.roomNumber}"
+            slot.teacherName
           },
           color = PanelColors.MutedDeep,
           fontSize = 10.5.sp,
