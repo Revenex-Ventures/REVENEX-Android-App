@@ -36,6 +36,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.ui.theme.PanelColors
 import com.example.ui.theme.PanelDims
+import com.example.ui.theme.PanelSubjects
+import java.util.Calendar
+import java.util.Locale
+import com.example.data.model.TimetableSlot
 
 /**
  * The chrome the approved role panels are built from: a full bleed hero, the
@@ -396,4 +400,145 @@ internal fun Color.blendToward(other: Color, fraction: Float): Color {
     blue = blue + (other.blue - blue) * f,
     alpha = alpha
   )
+}
+
+/** One period, on the day it belongs to. */
+@Composable
+fun PanelScheduleCard(
+  slot: TimetableSlot,
+  isToday: Boolean,
+  nowMinutes: Int,
+  teacherView: Boolean,
+  classStrength: Int,
+  registerMarked: Boolean
+) {
+  val tint = PanelSubjects.of(slot.subject)
+  val startMinute = panelMinutesOf(slot.startTime)
+  val endMinute = panelMinutesOf(slot.endTime)
+  val running = isToday && startMinute >= 0 && endMinute > startMinute &&
+    nowMinutes >= startMinute && nowMinutes < endMinute
+  val minutesLeft = endMinute - nowMinutes
+
+  Row(
+    modifier = Modifier
+      .fillMaxWidth()
+      .padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 8.dp)
+  ) {
+    Column(modifier = Modifier.width(46.dp).padding(top = 18.dp)) {
+      Text(
+        text = slot.startTime,
+        color = PanelColors.Muted,
+        fontSize = 9.sp,
+        fontWeight = FontWeight.Bold
+      )
+      Text(
+        text = slot.endTime,
+        color = PanelColors.MutedSoft,
+        fontSize = 9.sp,
+        fontWeight = FontWeight.Medium
+      )
+    }
+    Box(modifier = Modifier.weight(1f)) {
+      Column(
+        modifier = Modifier
+          .fillMaxWidth()
+          .clip(RoundedCornerShape(24.dp))
+          .background(tint.wash)
+          .padding(start = 16.dp, end = 16.dp, top = 15.dp, bottom = 15.dp)
+      ) {
+        Row(
+          modifier = Modifier.fillMaxWidth(),
+          horizontalArrangement = Arrangement.SpaceBetween,
+          verticalAlignment = Alignment.Top
+        ) {
+          Text(
+            text = if (teacherView) "Class ${slot.classGrade}-${slot.division}" else slot.subject,
+            color = PanelColors.Ink,
+            fontSize = 17.sp,
+            fontWeight = FontWeight.Bold,
+            letterSpacing = (-0.5).sp,
+            modifier = Modifier.weight(1f)
+          )
+          Text(
+            text = if (teacherView) slot.subject.uppercase() else "ROOM ${slot.roomNumber}".uppercase(),
+            color = PanelColors.MutedDeep.copy(alpha = 0.85f),
+            fontSize = 7.sp,
+            fontWeight = FontWeight.Bold,
+            letterSpacing = 0.9.sp
+          )
+        }
+        Spacer(modifier = Modifier.height(5.dp))
+        Text(
+          text = if (teacherView) {
+            "${slot.roomNumber} · $classStrength students"
+          } else {
+            "${slot.teacherName} · ${slot.roomNumber}"
+          },
+          color = PanelColors.MutedDeep,
+          fontSize = 10.5.sp,
+          fontWeight = FontWeight.SemiBold
+        )
+        if (teacherView && registerMarked) {
+          Spacer(modifier = Modifier.height(9.dp))
+          Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(
+              modifier = Modifier
+                .size(5.dp)
+                .clip(CircleShape)
+                .background(PanelColors.OnMint)
+            )
+            Spacer(modifier = Modifier.width(5.dp))
+            Text(
+              text = "Register marked",
+              color = PanelColors.OnMint,
+              fontSize = 10.sp,
+              fontWeight = FontWeight.Bold
+            )
+          }
+        }
+        if (running) {
+          Spacer(modifier = Modifier.height(9.dp))
+          PanelChip(
+            text = "$minutesLeft min left",
+            ground = PanelColors.Ink,
+            onGround = PanelColors.Cream
+          )
+        }
+      }
+      if (running) {
+        PanelNowTag(
+          modifier = Modifier
+            .align(Alignment.TopStart)
+            .offset(x = 11.dp, y = (-9).dp)
+        )
+      }
+    }
+  }
+}
+
+/** "08:30 AM" to minutes past midnight, or -1 when the string is not a clock. */
+fun panelMinutesOf(text: String): Int {
+  val trimmed = text.trim()
+  val meridiem = trimmed.takeLast(2).uppercase()
+  val clock = trimmed.dropLast(2).trim()
+  val parts = clock.split(":")
+  if (parts.size != 2) return -1
+  val hour = parts[0].toIntOrNull() ?: return -1
+  val minute = parts[1].toIntOrNull() ?: return -1
+  val adjusted = when {
+    meridiem == "PM" && hour != 12 -> hour + 12
+    meridiem == "AM" && hour == 12 -> 0
+    else -> hour
+  }
+  return adjusted * 60 + minute
+}
+
+/** Today's weekday name, as the repository spells it. */
+fun currentDayOfWeekName(): String =
+  Calendar.getInstance().getDisplayName(Calendar.DAY_OF_WEEK, Calendar.LONG, Locale.getDefault()) ?: ""
+
+/** Minutes past midnight right now, for the period that is running. */
+fun currentMinutesOfDay(): Int {
+  val cal = Calendar.getInstance()
+  return cal.get(Calendar.HOUR_OF_DAY) * 60 + cal.get(Calendar.MINUTE)
 }
