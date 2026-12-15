@@ -72,14 +72,14 @@ fun StudentDashboardScreen(
       contentAlignment = Alignment.Center
     ) {
       Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Icon(Icons.Default.School, contentDescription = null, tint = ScholaTextSecondary, modifier = Modifier.size(48.dp))
+        Icon(Icons.Default.School, contentDescription = null, tint = PanelColors.MutedDeep, modifier = Modifier.size(48.dp))
         Spacer(modifier = Modifier.height(Spacing.s4))
-        Text("No Student Profile Found", style = MaterialTheme.typography.titleMedium, color = ScholaTextPrimary)
+        Text("No Student Profile Found", style = MaterialTheme.typography.titleMedium, color = PanelColors.Ink)
         Spacer(modifier = Modifier.height(Spacing.s2))
         Text(
           "Your account is not linked to an active student record. Enrollment is managed by the school administrator.",
           style = MaterialTheme.typography.bodySmall,
-          color = ScholaTextSecondary,
+          color = PanelColors.MutedDeep,
           textAlign = androidx.compose.ui.text.style.TextAlign.Center
         )
       }

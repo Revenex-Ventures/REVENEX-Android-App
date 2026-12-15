@@ -71,14 +71,14 @@ fun StudentListScreen(
   val isSplitPane = windowSizeClass != WindowSizeClass.COMPACT_MOBILE
 
   Scaffold(
-    containerColor = GlassBgTransparent,
+    containerColor = Color.Transparent,
     floatingActionButton = {
       if (currentUser.role == UserRole.PRINCIPAL || currentUser.role == UserRole.ADMIN) {
         ExtendedFloatingActionButton(
           onClick = onShowAddStudent,
           icon = { Icon(Icons.Default.PersonAdd, contentDescription = null) },
           text = { Text("Add student", fontWeight = FontWeight.Bold) },
-          containerColor = ScholaTerracotta,
+          containerColor = PanelColors.Ink,
           contentColor = Color.White,
           modifier = Modifier.testTag("fab_admit_student")
         )
@@ -117,17 +117,17 @@ fun StudentListScreen(
               val isSelected = selectedCohortFilter == cohort
               Surface(
                 shape = RoundedCornerShape(Radius.pill),
-                color = if (isSelected) ScholaTerracotta else ScholaSurface,
+                color = if (isSelected) PanelColors.Ink else PanelColors.CardWhite,
                 modifier = Modifier
                   .clip(RoundedCornerShape(Radius.pill))
-                  .border(1.dp, if (isSelected) ScholaTerracotta else ScholaBorder, RoundedCornerShape(Radius.pill))
+                  .border(1.dp, if (isSelected) PanelColors.Ink else PanelColors.Hairline, RoundedCornerShape(Radius.pill))
                   .clickable { selectedCohortFilter = cohort }
               ) {
                 Text(
                   text = cohort,
                   style = MaterialTheme.typography.labelSmall,
                   fontWeight = FontWeight.Bold,
-                  color = if (isSelected) Color.White else ScholaTextPrimary,
+                  color = if (isSelected) Color.White else PanelColors.Ink,
                   modifier = Modifier.padding(horizontal = Spacing.s3, vertical = 6.dp)
                 )
               }
@@ -157,7 +157,7 @@ fun StudentListScreen(
           modifier = Modifier
             .width(1.dp)
             .fillMaxHeight()
-            .background(ScholaBorder)
+            .background(PanelColors.Hairline)
         )
 
         // Right Detail 360 Pane
@@ -207,17 +207,17 @@ fun StudentListScreen(
             val isSelected = selectedCohortFilter == cohort
             Surface(
               shape = RoundedCornerShape(Radius.pill),
-              color = if (isSelected) ScholaTerracotta else ScholaSurface,
+              color = if (isSelected) PanelColors.Ink else PanelColors.CardWhite,
               modifier = Modifier
                 .clip(RoundedCornerShape(Radius.pill))
-                .border(1.dp, if (isSelected) ScholaTerracotta else ScholaBorder, RoundedCornerShape(Radius.pill))
+                .border(1.dp, if (isSelected) PanelColors.Ink else PanelColors.Hairline, RoundedCornerShape(Radius.pill))
                 .clickable { selectedCohortFilter = cohort }
             ) {
               Text(
                 text = cohort,
                 style = MaterialTheme.typography.labelSmall,
                 fontWeight = FontWeight.Bold,
-                color = if (isSelected) Color.White else ScholaTextPrimary,
+                color = if (isSelected) Color.White else PanelColors.Ink,
                 modifier = Modifier.padding(horizontal = Spacing.s3, vertical = 6.dp)
               )
             }
@@ -254,7 +254,7 @@ fun StudentListScreen(
     if (activeStudent != null) {
       ModalBottomSheet(
         onDismissRequest = { showMobileDetailSheet = false },
-        containerColor = GlassBgTransparent,
+        containerColor = Color.Transparent,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
       ) {
         Box(modifier = Modifier.padding(Spacing.s4)) {
@@ -278,11 +278,11 @@ fun ScholarCardItem(
   val shape = RoundedCornerShape(Radius.lg)
   Surface(
     shape = shape,
-    color = if (isSelected) ScholaTerracottaContainer else ScholaSurface,
+    color = if (isSelected) PanelColors.YellowWash else PanelColors.CardWhite,
     modifier = Modifier
       .fillMaxWidth()
       .clip(shape)
-      .border(1.dp, if (isSelected) ScholaTerracotta else ScholaBorder, shape)
+      .border(1.dp, if (isSelected) PanelColors.Ink else PanelColors.Hairline, shape)
       .clickable(onClick = onClick)
       .testTag("student_row_${student.id}")
   ) {
@@ -304,12 +304,12 @@ fun ScholarCardItem(
             text = student.name,
             style = MaterialTheme.typography.titleSmall,
             fontWeight = FontWeight.Bold,
-            color = ScholaTextPrimary
+            color = PanelColors.Ink
           )
           Text(
             text = "Class ${student.fullClass} • Roll #${student.rollNumber} • ${student.admissionNumber}",
             style = MaterialTheme.typography.bodySmall,
-            color = ScholaMuted,
+            color = PanelColors.MutedSoft,
             fontSize = 12.sp
           )
           Spacer(modifier = Modifier.height(2.dp))
@@ -318,10 +318,10 @@ fun ScholarCardItem(
               text = "GPA: ${student.gpa}",
               style = MaterialTheme.typography.labelSmall,
               fontWeight = FontWeight.Bold,
-              color = ScholaOnTerracottaContainer
+              color = PanelColors.OnYellowSoft
             )
             Spacer(modifier = Modifier.width(6.dp))
-            Text("•", color = ScholaMuted, fontSize = 12.sp)
+            Text("•", color = PanelColors.MutedSoft, fontSize = 12.sp)
             Spacer(modifier = Modifier.width(6.dp))
             Text(
               text = "${student.attendancePercent}% Att.",
@@ -335,7 +335,7 @@ fun ScholarCardItem(
 
       Column(horizontalAlignment = Alignment.End) {
         if (student.feeSummaryAvailable) ScholaPillBadge(status = student.feeStatus.label)
-        else Text("Fees unavailable", style = MaterialTheme.typography.labelSmall, color = ScholaMuted)
+        else Text("Fees unavailable", style = MaterialTheme.typography.labelSmall, color = PanelColors.MutedSoft)
         if (student.feeSummaryAvailable && student.feePendingAmount > 0) {
           Spacer(modifier = Modifier.height(4.dp))
           Text(

@@ -74,14 +74,14 @@ fun ParentDashboardScreen(
       contentAlignment = Alignment.Center
     ) {
       Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Icon(Icons.Default.School, contentDescription = null, tint = ScholaTextSecondary, modifier = Modifier.size(48.dp))
+        Icon(Icons.Default.School, contentDescription = null, tint = PanelColors.MutedDeep, modifier = Modifier.size(48.dp))
         Spacer(modifier = Modifier.height(Spacing.s4))
-        Text("No Linked Student Found", style = MaterialTheme.typography.titleMedium, color = ScholaTextPrimary)
+        Text("No Linked Student Found", style = MaterialTheme.typography.titleMedium, color = PanelColors.Ink)
         Spacer(modifier = Modifier.height(Spacing.s2))
         Text(
           "No student record is linked to your parent account in this session. Parent-student relationships are established by school administrators.",
           style = MaterialTheme.typography.bodySmall,
-          color = ScholaTextSecondary,
+          color = PanelColors.MutedDeep,
           textAlign = androidx.compose.ui.text.style.TextAlign.Center
         )
       }
@@ -124,7 +124,7 @@ fun ParentDashboardScreen(
             .fillMaxWidth()
             .padding(16.dp)
             .clip(parentShape)
-            .background(ScholaSlateNavyDark, parentShape)
+            .background(PanelColors.Ink, parentShape)
             .border(
               width = 1.dp,
               brush = Brush.verticalGradient(
@@ -179,8 +179,8 @@ fun ParentDashboardScreen(
               }
               Surface(
                 shape = RoundedCornerShape(Radius.pill),
-                color = ScholaTerracotta.copy(alpha = 0.18f),
-                border = androidx.compose.foundation.BorderStroke(0.8.dp, ScholaTerracotta.copy(alpha = 0.4f))
+                color = PanelColors.Ink.copy(alpha = 0.18f),
+                border = androidx.compose.foundation.BorderStroke(0.8.dp, PanelColors.Ink.copy(alpha = 0.4f))
               ) {
                 Row(
                   modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp),
@@ -189,7 +189,7 @@ fun ParentDashboardScreen(
                   Icon(
                     imageVector = Icons.Default.FamilyRestroom,
                     contentDescription = null,
-                    tint = ScholaTerracottaLight,
+                    tint = PanelColors.MutedDeep,
                     modifier = Modifier.size(13.dp)
                   )
                   Spacer(modifier = Modifier.width(4.dp))
@@ -226,10 +226,10 @@ fun ParentDashboardScreen(
                 val isSelected = child.id == activeChild.id
                 Surface(
                   shape = RoundedCornerShape(14.dp),
-                  color = if (isSelected) ScholaTerracotta.copy(alpha = 0.25f) else Color.White.copy(alpha = 0.08f),
+                  color = if (isSelected) PanelColors.Ink.copy(alpha = 0.25f) else Color.White.copy(alpha = 0.08f),
                   border = androidx.compose.foundation.BorderStroke(
                     width = 1.dp,
-                    color = if (isSelected) ScholaTerracotta else Color.White.copy(alpha = 0.14f)
+                    color = if (isSelected) PanelColors.Ink else Color.White.copy(alpha = 0.14f)
                   ),
                   modifier = Modifier
                     .weight(1f)
@@ -245,7 +245,7 @@ fun ParentDashboardScreen(
                       modifier = Modifier
                         .size(32.dp)
                         .background(
-                          if (isSelected) ScholaTerracotta else Color.White.copy(alpha = 0.15f),
+                          if (isSelected) PanelColors.Ink else Color.White.copy(alpha = 0.15f),
                           CircleShape
                         ),
                       contentAlignment = Alignment.Center
@@ -268,7 +268,7 @@ fun ParentDashboardScreen(
                         text = "Class ${child.fullClass}",
                         style = MaterialTheme.typography.labelSmall,
                         fontSize = 12.sp,
-                        color = if (isSelected) ScholaTerracottaLight else Color.White.copy(alpha = 0.70f)
+                        color = if (isSelected) PanelColors.MutedDeep else Color.White.copy(alpha = 0.70f)
                       )
                     }
                   }
@@ -351,7 +351,7 @@ fun ParentDashboardScreen(
             }
             Button(
               onClick = { onShowPaymentDialog(activeChild.name, childPendingFee) },
-              colors = ButtonDefaults.buttonColors(containerColor = ScholaTerracotta),
+              colors = ButtonDefaults.buttonColors(containerColor = PanelColors.Ink),
               contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
               modifier = Modifier.testTag("pay_fees_quick_button")
             ) {
@@ -375,8 +375,8 @@ fun ParentDashboardScreen(
           QuickActionButton(
             title = "Fee Ledger",
             icon = Icons.Default.AccountBalanceWallet,
-            iconTint = ScholaSlateNavy,
-            backgroundColor = ScholaSlateContainer,
+            iconTint = PanelColors.Ink,
+            backgroundColor = PanelColors.HairlineSoft,
             modifier = Modifier.width(115.dp),
             onClick = { onNavigateTo(Screen.Fees.route) }
           )
@@ -385,8 +385,8 @@ fun ParentDashboardScreen(
           QuickActionButton(
             title = "Apply Leave",
             icon = Icons.Default.EventBusy,
-            iconTint = ScholaSlateNavy,
-            backgroundColor = ScholaSlateContainer,
+            iconTint = PanelColors.Ink,
+            backgroundColor = PanelColors.HairlineSoft,
             modifier = Modifier.width(115.dp),
             onClick = onShowApplyLeave
           )
@@ -395,8 +395,8 @@ fun ParentDashboardScreen(
           QuickActionButton(
             title = "Report Card",
             icon = Icons.Default.Grade,
-            iconTint = ScholaSlateNavy,
-            backgroundColor = ScholaSlateContainer,
+            iconTint = PanelColors.Ink,
+            backgroundColor = PanelColors.HairlineSoft,
             modifier = Modifier.width(115.dp),
             onClick = { onNavigateTo(Screen.ReportCard.route) }
           )
@@ -405,8 +405,8 @@ fun ParentDashboardScreen(
           QuickActionButton(
             title = "Bus Tracking",
             icon = Icons.Default.DirectionsBus,
-            iconTint = ScholaTerracotta,
-            backgroundColor = ScholaTerracottaContainer,
+            iconTint = PanelColors.Ink,
+            backgroundColor = PanelColors.YellowWash,
             modifier = Modifier.width(115.dp),
             onClick = { onNavigateTo(Screen.Transport.route) }
           )
@@ -440,8 +440,8 @@ fun ParentDashboardScreen(
           value = if(repository.dataMode.value==com.example.data.datasource.DataMode.SUPABASE_DEMO) "Not ranked" else "#${activeChild.rank}",
           sublabel = if(repository.dataMode.value==com.example.data.datasource.DataMode.SUPABASE_DEMO) "Class ${activeChild.fullClass}" else "Top 10% in Class ${activeChild.fullClass}",
           icon = Icons.Default.MilitaryTech,
-          iconTint = RevenexGold,
-          iconBackground = RevenexGoldContainer,
+          iconTint = PanelColors.OnYellowSoft,
+          iconBackground = PanelColors.YellowWash,
           trendText = if(repository.dataMode.value==com.example.data.datasource.DataMode.SUPABASE_DEMO) "GPA not calculated" else "GPA ${activeChild.gpa}",
           isPositiveTrend = true,
           modifier = Modifier.weight(1f)
@@ -511,11 +511,11 @@ fun ParentDashboardScreen(
         ) {
           Surface(
             shape = CircleShape,
-            color = RevenexPrimaryContainer,
+            color = PanelColors.YellowWash,
             modifier = Modifier.size(48.dp)
           ) {
             Box(contentAlignment = Alignment.Center) {
-              Icon(Icons.Default.School, contentDescription = null, tint = RevenexBlue)
+              Icon(Icons.Default.School, contentDescription = null, tint = PanelColors.Ink)
             }
           }
           Spacer(modifier = Modifier.width(14.dp))

@@ -70,7 +70,7 @@ fun AuthScreen(
   Box(
     modifier = Modifier
       .fillMaxSize()
-      .background(ScholaSlateNavyDark)
+      .background(PanelColors.Ink)
   ) {
     Column(
       modifier = Modifier
@@ -86,7 +86,7 @@ fun AuthScreen(
       // Header Brand Crest
       RevenexLogoCrest(
         modifier = Modifier.size(70.dp),
-        tint = RevenexGoldLight
+        tint = PanelColors.OnYellowSoft
       )
 
       Spacer(modifier = Modifier.height(12.dp))
@@ -123,7 +123,7 @@ fun AuthScreen(
             Icon(
               imageVector = if (dataMode == DataMode.DEMO) Icons.Default.Science else Icons.Default.CloudSync,
               contentDescription = null,
-              tint = RevenexGoldLight,
+              tint = PanelColors.OnYellowSoft,
               modifier = Modifier.size(18.dp)
             )
             Spacer(modifier = Modifier.width(8.dp))
@@ -150,7 +150,7 @@ fun AuthScreen(
             },
             colors = FilterChipDefaults.filterChipColors(
               labelColor = Color.White,
-              selectedContainerColor = RevenexGold,
+              selectedContainerColor = PanelColors.OnYellowSoft,
               selectedLabelColor = Color.White
             )
           )
@@ -295,7 +295,7 @@ fun AuthScreen(
             Icon(
               imageVector = Icons.Default.Info,
               contentDescription = null,
-              tint = RevenexGoldLight,
+              tint = PanelColors.OnYellowSoft,
               modifier = Modifier.size(18.dp)
             )
             Spacer(modifier = Modifier.width(8.dp))
@@ -368,7 +368,7 @@ private fun DemoModeLoginContent(
       val isSelected = selectedRole == role
       Surface(
         shape = RoundedCornerShape(12.dp),
-        color = if (isSelected) RevenexPrimaryContainer else MaterialTheme.colorScheme.surfaceVariant,
+        color = if (isSelected) PanelColors.YellowWash else MaterialTheme.colorScheme.surfaceVariant,
         modifier = Modifier
           .fillMaxWidth()
           .clip(RoundedCornerShape(12.dp))
@@ -387,7 +387,7 @@ private fun DemoModeLoginContent(
               else -> Icons.Default.FamilyRestroom
             },
             contentDescription = null,
-            tint = if (isSelected) RevenexBlue else MaterialTheme.colorScheme.onSurfaceVariant,
+            tint = if (isSelected) PanelColors.Ink else MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.size(20.dp)
           )
           Spacer(modifier = Modifier.width(10.dp))
@@ -401,7 +401,7 @@ private fun DemoModeLoginContent(
               },
               style = MaterialTheme.typography.titleSmall,
               fontWeight = FontWeight.Bold,
-              color = if (isSelected) RevenexBlue else MaterialTheme.colorScheme.onSurface
+              color = if (isSelected) PanelColors.Ink else MaterialTheme.colorScheme.onSurface
             )
             Text(
               text = when (role) {
@@ -419,7 +419,7 @@ private fun DemoModeLoginContent(
             Icon(
               imageVector = Icons.Default.CheckCircle,
               contentDescription = "Selected",
-              tint = RevenexBlue,
+              tint = PanelColors.Ink,
               modifier = Modifier.size(18.dp)
             )
           }
@@ -451,7 +451,7 @@ private fun DemoModeLoginContent(
         .height(50.dp)
         .testTag("submit_login_button"),
       shape = RoundedCornerShape(14.dp),
-      colors = ButtonDefaults.buttonColors(containerColor = RevenexBlue, contentColor = Color.White)
+      colors = ButtonDefaults.buttonColors(containerColor = PanelColors.Ink, contentColor = Color.White)
     ) {
       Icon(Icons.Default.Login, contentDescription = null)
       Spacer(modifier = Modifier.width(8.dp))
@@ -514,7 +514,7 @@ private fun ProductionModeLoginContent(
       val isActive = loginTab == tab
       Surface(
         shape = RoundedCornerShape(12.dp),
-        color = if (isActive) RevenexBlue else MaterialTheme.colorScheme.surfaceVariant,
+        color = if (isActive) PanelColors.Ink else MaterialTheme.colorScheme.surfaceVariant,
         modifier = Modifier
           .weight(1f)
           .clip(RoundedCornerShape(12.dp))
@@ -610,12 +610,12 @@ private fun ProductionModeLoginContent(
               .height(50.dp)
               .testTag("btn_student_signin"),
             shape = RoundedCornerShape(14.dp),
-            colors = ButtonDefaults.buttonColors(containerColor = ScholaTerracotta)
+            colors = ButtonDefaults.buttonColors(containerColor = PanelColors.Ink)
           ) {
             if (isLoggingIn) {
               CircularProgressIndicator(
                 modifier = Modifier.size(20.dp),
-                color = ScholaSlateNavyDark,
+                color = PanelColors.Ink,
                 strokeWidth = 2.dp
               )
               Spacer(modifier = Modifier.width(8.dp))
@@ -680,7 +680,7 @@ private fun ProductionModeLoginContent(
               .height(50.dp)
               .testTag("btn_principal_signin"),
             shape = RoundedCornerShape(14.dp),
-            colors = ButtonDefaults.buttonColors(containerColor = RevenexBlue, contentColor = Color.White)
+            colors = ButtonDefaults.buttonColors(containerColor = PanelColors.Ink, contentColor = Color.White)
           ) {
             if (isLoggingIn) {
               CircularProgressIndicator(
@@ -750,7 +750,7 @@ private fun ProductionModeLoginContent(
               .height(50.dp)
               .testTag("btn_teacher_signin"),
             shape = RoundedCornerShape(14.dp),
-            colors = ButtonDefaults.buttonColors(containerColor = RevenexBlue, contentColor = Color.White)
+            colors = ButtonDefaults.buttonColors(containerColor = PanelColors.Ink, contentColor = Color.White)
           ) {
             if (isLoggingIn) {
               CircularProgressIndicator(

@@ -66,7 +66,7 @@ fun GlobalSearchScreen(
             subtitle = "Scholar • Class ${it.fullClass} • Adm #${it.admissionNumber} • GPA: ${it.gpa}",
             category = "SCHOLAR",
             icon = Icons.Default.Person,
-            iconTint = ScholaTerracotta,
+            iconTint = PanelColors.Ink,
             targetRoute = Screen.StudentDetail.createRoute(it.id)
           )
         )
@@ -81,7 +81,7 @@ fun GlobalSearchScreen(
             subtitle = "Faculty • ${it.department} (${it.designation})",
             category = "FACULTY",
             icon = Icons.Default.School,
-            iconTint = ScholaSlateNavy,
+            iconTint = PanelColors.Ink,
             targetRoute = Screen.TeacherDetail.createRoute(it.id)
           )
         )
@@ -96,7 +96,7 @@ fun GlobalSearchScreen(
             subtitle = "Ledger • ${it.title} • ₹${it.paidAmount / 100L} paid / ₹${it.totalAmount / 100L}",
             category = "INVOICE",
             icon = Icons.Default.Receipt,
-            iconTint = ScholaGold,
+            iconTint = PanelColors.OnYellowSoft,
             targetRoute = Screen.Fees.route
           )
         )
@@ -111,7 +111,7 @@ fun GlobalSearchScreen(
             subtitle = "Circular • ${it.category.label} • ${it.publishedDate}",
             category = "BROADCAST",
             icon = Icons.Default.Campaign,
-            iconTint = ScholaSlateNavy,
+            iconTint = PanelColors.Ink,
             targetRoute = Screen.Notices.route
           )
         )
@@ -122,11 +122,11 @@ fun GlobalSearchScreen(
   }
 
   Scaffold(
-    containerColor = GlassBgTransparent,
+    containerColor = Color.Transparent,
     topBar = {
       Surface(
         modifier = Modifier.fillMaxWidth(),
-        color = GlassBgTransparent,
+        color = Color.Transparent,
         tonalElevation = Elev.e0
       ) {
         Row(
@@ -137,7 +137,7 @@ fun GlobalSearchScreen(
           verticalAlignment = Alignment.CenterVertically
         ) {
           IconButton(onClick = onBack) {
-            Icon(Icons.Default.ArrowBack, contentDescription = "Back", tint = ScholaTextPrimary)
+            Icon(Icons.Default.ArrowBack, contentDescription = "Back", tint = PanelColors.Ink)
           }
           ScholaInputField(
             value = query,
@@ -204,7 +204,7 @@ fun GlobalSearchScreen(
                   Text(item.title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
                   ScholaPillBadge(status = item.category)
                 }
-                Text(item.subtitle, style = MaterialTheme.typography.bodySmall, color = ScholaMuted)
+                Text(item.subtitle, style = MaterialTheme.typography.bodySmall, color = PanelColors.MutedSoft)
               }
             }
           }

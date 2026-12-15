@@ -47,13 +47,7 @@ import com.example.ui.components.SectionHeader
 import com.example.ui.components.StatusBadge
 import com.example.ui.components.WorkflowQuickPill
 import com.example.ui.navigation.Screen
-import com.example.ui.theme.GlassBgTransparent
-import com.example.ui.theme.ScholaGold
-import com.example.ui.theme.ScholaGoldContainer
-import com.example.ui.theme.ScholaSlateContainer
-import com.example.ui.theme.ScholaSlateNavy
-import com.example.ui.theme.ScholaTerracotta
-import com.example.ui.theme.ScholaTerracottaContainer
+import com.example.ui.theme.PanelColors
 import com.example.ui.theme.Spacing
 import com.example.ui.theme.StatusDangerBg
 import com.example.ui.theme.StatusDangerText
@@ -96,20 +90,20 @@ fun AdminDashboardScreen(
   val pendingInvoices = invoices.count { it.pendingAmount > 0L }
   val overdueInvoices = invoices.count { it.status.name == "OVERDUE" }
   val modules = listOf(
-    AdminModule("Admissions", "Student records and enrolment", Icons.Default.Groups, Screen.Students.route, ScholaTerracotta, ScholaTerracottaContainer),
-    AdminModule("Faculty", "Staff directory and workloads", Icons.Default.School, Screen.Teachers.route, ScholaSlateNavy, ScholaSlateContainer),
-    AdminModule("Academic setup", "Periods, classes and timetables", Icons.Default.CalendarMonth, Screen.Timetable.route, ScholaGold, ScholaGoldContainer),
+    AdminModule("Admissions", "Student records and enrolment", Icons.Default.Groups, Screen.Students.route, PanelColors.Ink, PanelColors.YellowWash),
+    AdminModule("Faculty", "Staff directory and workloads", Icons.Default.School, Screen.Teachers.route, PanelColors.Ink, PanelColors.HairlineSoft),
+    AdminModule("Academic setup", "Periods, classes and timetables", Icons.Default.CalendarMonth, Screen.Timetable.route, PanelColors.OnYellowSoft, PanelColors.YellowWash),
     AdminModule("Attendance", "Registers and exception review", Icons.Default.FactCheck, Screen.Attendance.route, StatusSuccessText, StatusSuccessBg),
     AdminModule("Finance", "Dues, receipts and reconciliation", Icons.Default.AccountBalanceWallet, Screen.Fees.route, StatusInfoText, StatusInfoBg),
-    AdminModule("Communication", "Notices and recipient delivery", Icons.Default.Campaign, Screen.Notices.route, ScholaTerracotta, ScholaTerracottaContainer),
-    AdminModule("Assets", "Library, transport and inventory", Icons.Default.Inventory, Screen.Inventory.route, ScholaSlateNavy, ScholaSlateContainer),
-    AdminModule("Reports", "Operational review and exports", Icons.Default.Analytics, Screen.Reports.route, ScholaGold, ScholaGoldContainer)
+    AdminModule("Communication", "Notices and recipient delivery", Icons.Default.Campaign, Screen.Notices.route, PanelColors.Ink, PanelColors.YellowWash),
+    AdminModule("Assets", "Library, transport and inventory", Icons.Default.Inventory, Screen.Inventory.route, PanelColors.Ink, PanelColors.HairlineSoft),
+    AdminModule("Reports", "Operational review and exports", Icons.Default.Analytics, Screen.Reports.route, PanelColors.OnYellowSoft, PanelColors.YellowWash)
   )
 
   LazyColumn(
     modifier = Modifier
       .fillMaxWidth()
-      .background(GlassBgTransparent)
+      .background(Color.Transparent)
       .testTag("admin_dashboard_list"),
     contentPadding = PaddingValues(start = Spacing.s4, end = Spacing.s4, top = Spacing.s2, bottom = Spacing.xl24),
     verticalArrangement = Arrangement.spacedBy(Spacing.s4)
@@ -125,9 +119,9 @@ fun AdminDashboardScreen(
           secondaryMetricLabel = "Invoices needing follow-up",
           actionButtonText = "Open module directory",
           onActionClick = { onNavigateTo(Screen.OperationsHub.route) },
-          badgeBgColor = ScholaTerracottaContainer,
-          badgeTextColor = ScholaTerracotta,
-          heroHighlightColor = ScholaTerracotta
+          badgeBgColor = PanelColors.YellowWash,
+          badgeTextColor = PanelColors.Ink,
+          heroHighlightColor = PanelColors.Ink
         )
       }
     }
@@ -155,8 +149,8 @@ fun AdminDashboardScreen(
               categoryLabel = "Faculty profiles",
               statCounter = teachers.size.toString(),
               icon = Icons.Default.School,
-              iconTint = ScholaSlateNavy,
-              iconContainerColor = ScholaSlateContainer,
+              iconTint = PanelColors.Ink,
+              iconContainerColor = PanelColors.HairlineSoft,
               deltaText = "Directory",
               modifier = Modifier.weight(1f),
               onClick = { onNavigateTo(Screen.Teachers.route) }
@@ -165,8 +159,8 @@ fun AdminDashboardScreen(
               categoryLabel = "Timetable slots",
               statCounter = timetable.size.toString(),
               icon = Icons.Default.CalendarMonth,
-              iconTint = ScholaGold,
-              iconContainerColor = ScholaGoldContainer,
+              iconTint = PanelColors.OnYellowSoft,
+              iconContainerColor = PanelColors.YellowWash,
               deltaText = "Configured",
               modifier = Modifier.weight(1f),
               onClick = { onNavigateTo(Screen.Timetable.route) }
@@ -226,14 +220,14 @@ fun AdminDashboardScreen(
           SectionHeader(title = "Access and change control")
           AppCard(modifier = Modifier.fillMaxWidth()) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-              Icon(Icons.Default.Security, contentDescription = null, tint = ScholaSlateNavy)
+              Icon(Icons.Default.Security, contentDescription = null, tint = PanelColors.Ink)
               Spacer(modifier = Modifier.width(Spacing.s3))
               Column(modifier = Modifier.weight(1f)) {
                 Text("Role grants are server controlled", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
                 Text(
                   "Firebase claims and backend authorization decide access. Every operational change should be recorded in the audit trail.",
                   style = MaterialTheme.typography.bodySmall,
-                  color = ScholaSlateNavy.copy(alpha = 0.72f)
+                  color = PanelColors.Ink.copy(alpha = 0.72f)
                 )
               }
               StatusBadge("Policy enforced")
@@ -256,7 +250,7 @@ fun AdminDashboardScreen(
               AppCard(modifier = Modifier.fillMaxWidth()) {
                 Text(log.actionSummary, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
                 Spacer(modifier = Modifier.height(Spacing.xs4))
-                Text(log.actorName, style = MaterialTheme.typography.bodySmall, color = ScholaSlateNavy.copy(alpha = 0.7f))
+                Text(log.actorName, style = MaterialTheme.typography.bodySmall, color = PanelColors.Ink.copy(alpha = 0.7f))
               }
               Spacer(modifier = Modifier.height(Spacing.s2))
             }

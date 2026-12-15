@@ -82,13 +82,13 @@ fun AttendanceScreen(
   } else 0.0
 
   Scaffold(
-    containerColor = GlassBgTransparent,
+    containerColor = Color.Transparent,
     bottomBar = {
       Surface(
-        color = ScholaSurface,
+        color = PanelColors.CardWhite,
         modifier = Modifier
           .fillMaxWidth()
-          .border(1.dp, ScholaBorder, RoundedCornerShape(topStart = Radius.lg, topEnd = Radius.lg))
+          .border(1.dp, PanelColors.Hairline, RoundedCornerShape(topStart = Radius.lg, topEnd = Radius.lg))
           .navigationBarsPadding()
       ) {
         Column(modifier = Modifier.padding(Spacing.s4)) {
@@ -142,7 +142,7 @@ fun AttendanceScreen(
                 onResult = { saved -> showSuccessNotification = saved }
               )
             },
-            containerColor = ScholaTerracotta,
+            containerColor = PanelColors.Ink,
             modifier = Modifier
               .fillMaxWidth()
               .testTag("submit_save_attendance")
@@ -166,8 +166,8 @@ fun AttendanceScreen(
           modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(Radius.hero))
-            .background(ScholaOnyx)
-            .border(1.dp, ScholaOnyxBorder, RoundedCornerShape(Radius.hero))
+            .background(PanelColors.Cream)
+            .border(1.dp, PanelColors.Hairline, RoundedCornerShape(Radius.hero))
             .padding(Spacing.cardPaddingLarge)
         ) {
           Column(modifier = Modifier.fillMaxWidth()) {
@@ -179,24 +179,24 @@ fun AttendanceScreen(
               Column {
                 Text(
                   text = "ROLL CALL MATRIX",
-                  color = ScholaOnyxMuted,
+                  color = PanelColors.MutedDeep,
                   style = MaterialTheme.typography.labelSmall,
                   letterSpacing = TypeTokens.trackingMicroLabel
                 )
                 Text(
                   text = selectedCohort,
-                  color = ScholaOnyxText,
+                  color = PanelColors.Ink,
                   style = MaterialTheme.typography.titleLarge,
                   fontWeight = FontWeight.Bold
                 )
               }
               Surface(
                 shape = RoundedCornerShape(Radius.pill),
-                color = ScholaGoldContainer
+                color = PanelColors.YellowWash
               ) {
                 Text(
                   text = "Live Sync",
-                  color = ScholaGoldText,
+                  color = PanelColors.OnYellowSoft,
                   style = MaterialTheme.typography.labelSmall,
                   fontWeight = FontWeight.Bold,
                   modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
@@ -212,10 +212,10 @@ fun AttendanceScreen(
                 val isSelected = selectedCohort == ch
                 Surface(
                   shape = RoundedCornerShape(Radius.pill),
-                  color = if (isSelected) ScholaTerracotta else ScholaOnyxSurface,
+                  color = if (isSelected) PanelColors.Ink else PanelColors.CardWhite,
                   modifier = Modifier
                     .clip(RoundedCornerShape(Radius.pill))
-                    .border(1.dp, if (isSelected) ScholaTerracotta else ScholaOnyxBorder, RoundedCornerShape(Radius.pill))
+                    .border(1.dp, if (isSelected) PanelColors.Ink else PanelColors.Hairline, RoundedCornerShape(Radius.pill))
                     .clickable {
                       selectedCohort = ch
                       showSuccessNotification = false
@@ -224,7 +224,7 @@ fun AttendanceScreen(
                   Text(
                     text = ch,
                     style = MaterialTheme.typography.labelSmall,
-                    color = if (isSelected) Color.White else ScholaOnyxMuted,
+                    color = if (isSelected) Color.White else PanelColors.MutedDeep,
                     fontWeight = FontWeight.Bold,
                     modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
                   )
@@ -240,10 +240,10 @@ fun AttendanceScreen(
                 val isSelected = selectedSessionSlot == slot
                 Surface(
                   shape = RoundedCornerShape(Radius.sm),
-                  color = if (isSelected) ScholaSlateNavy else ScholaOnyxSurface,
+                  color = if (isSelected) PanelColors.Ink else PanelColors.CardWhite,
                   modifier = Modifier
                     .clip(RoundedCornerShape(Radius.sm))
-                    .border(1.dp, if (isSelected) ScholaGold else ScholaOnyxBorder, RoundedCornerShape(Radius.sm))
+                    .border(1.dp, if (isSelected) PanelColors.OnYellowSoft else PanelColors.Hairline, RoundedCornerShape(Radius.sm))
                     .clickable {
                       selectedSessionSlot = slot
                       showSuccessNotification = false
@@ -252,7 +252,7 @@ fun AttendanceScreen(
                   Text(
                     text = slot,
                     style = MaterialTheme.typography.labelSmall,
-                    color = if (isSelected) ScholaGoldLight else ScholaOnyxMuted,
+                    color = if (isSelected) PanelColors.OnYellowSoft else PanelColors.MutedDeep,
                     fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
                     modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
                   )
@@ -285,9 +285,9 @@ fun AttendanceScreen(
             },
             contentPadding = PaddingValues(horizontal = 6.dp, vertical = 2.dp)
           ) {
-            Icon(Icons.Default.DoneAll, contentDescription = null, tint = ScholaTerracotta, modifier = Modifier.size(16.dp))
+            Icon(Icons.Default.DoneAll, contentDescription = null, tint = PanelColors.Ink, modifier = Modifier.size(16.dp))
             Spacer(modifier = Modifier.width(4.dp))
-            Text("Mark All", color = ScholaOnTerracottaContainer, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+            Text("Mark All", color = PanelColors.OnYellowSoft, fontWeight = FontWeight.Bold, fontSize = 12.sp)
           }
         }
       }
@@ -309,14 +309,14 @@ fun AttendanceScreen(
               Box(
                 modifier = Modifier
                   .size(36.dp)
-                  .background(ScholaSlateContainer, CircleShape),
+                  .background(PanelColors.HairlineSoft, CircleShape),
                 contentAlignment = Alignment.Center
               ) {
                 Text(
                   text = student.rollNumber.toString(),
                   style = MaterialTheme.typography.labelMedium,
                   fontWeight = FontWeight.Bold,
-                  color = ScholaSlateNavy
+                  color = PanelColors.Ink
                 )
               }
 
@@ -327,12 +327,12 @@ fun AttendanceScreen(
                   text = student.name,
                   style = MaterialTheme.typography.titleSmall,
                   fontWeight = FontWeight.Bold,
-                  color = ScholaTextPrimary
+                  color = PanelColors.Ink
                 )
                 Text(
                   text = "Roll #${student.rollNumber} • Adm #${student.admissionNumber}",
                   style = MaterialTheme.typography.bodySmall,
-                  color = ScholaMuted,
+                  color = PanelColors.MutedSoft,
                   fontSize = 12.sp
                 )
               }
@@ -352,16 +352,16 @@ fun AttendanceScreen(
                   AttendanceStatus.LATE -> StatusWarningBg to StatusWarningText
                   AttendanceStatus.ABSENT -> StatusDangerBg to StatusDangerText
                   AttendanceStatus.EXCUSED -> StatusNeutralBg to StatusNeutralText
-                  else -> ScholaSurface to ScholaMuted
+                  else -> PanelColors.CardWhite to PanelColors.MutedSoft
                 }
 
                 Surface(
                   shape = RoundedCornerShape(8.dp),
-                  color = if (isActive) bgColor else ScholaSurface,
+                  color = if (isActive) bgColor else PanelColors.CardWhite,
                   modifier = Modifier
                     .size(34.dp)
                     .clip(RoundedCornerShape(8.dp))
-                    .border(1.dp, if (isActive) textColor else ScholaBorder, RoundedCornerShape(8.dp))
+                    .border(1.dp, if (isActive) textColor else PanelColors.Hairline, RoundedCornerShape(8.dp))
                     .clickable { rollCallMap[student.id] = status }
                     .testTag("btn_${status.name.lowercase()}_${student.rollNumber}")
                 ) {
@@ -369,7 +369,7 @@ fun AttendanceScreen(
                     Text(
                       text = label,
                       fontWeight = FontWeight.Bold,
-                      color = if (isActive) textColor else ScholaMuted,
+                      color = if (isActive) textColor else PanelColors.MutedSoft,
                       fontSize = 12.sp
                     )
                   }

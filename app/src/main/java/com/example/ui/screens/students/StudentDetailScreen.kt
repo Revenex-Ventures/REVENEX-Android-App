@@ -47,7 +47,7 @@ fun StudentDetailScreen(
   }
 
   Scaffold(
-    containerColor = GlassBgTransparent,
+    containerColor = Color.Transparent,
     topBar = {
       TopAppBar(
         title = {
@@ -59,11 +59,11 @@ fun StudentDetailScreen(
         },
         navigationIcon = {
           IconButton(onClick = onBack) {
-            Icon(Icons.Default.ArrowBack, contentDescription = "Back", tint = ScholaTextPrimary)
+            Icon(Icons.Default.ArrowBack, contentDescription = "Back", tint = PanelColors.Ink)
           }
         },
         colors = TopAppBarDefaults.topAppBarColors(
-          containerColor = ScholaLinen
+          containerColor = PanelColors.Canvas
         )
       )
     }
@@ -118,8 +118,8 @@ fun Student360DetailPane(
         modifier = Modifier
           .fillMaxWidth()
           .clip(RoundedCornerShape(Radius.hero))
-          .background(ScholaOnyx)
-          .border(1.dp, ScholaOnyxBorder, RoundedCornerShape(Radius.hero))
+          .background(PanelColors.Cream)
+          .border(1.dp, PanelColors.Hairline, RoundedCornerShape(Radius.hero))
           .padding(Spacing.cardPaddingLarge)
       ) {
         Column(modifier = Modifier.fillMaxWidth()) {
@@ -129,19 +129,19 @@ fun Student360DetailPane(
             verticalAlignment = Alignment.CenterVertically
           ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-              Avatar(name = student.name, size = 48.dp, background = ScholaTerracotta)
+              Avatar(name = student.name, size = 48.dp, background = PanelColors.Ink)
               Spacer(modifier = Modifier.width(Spacing.s3))
               Column {
                 Text(
                   text = student.name,
                   style = MaterialTheme.typography.titleMedium,
                   fontWeight = FontWeight.Bold,
-                  color = ScholaOnyxText
+                  color = PanelColors.Ink
                 )
                 Text(
                   text = "Class ${student.fullClass} • Roll #${student.rollNumber} • Adm #${student.admissionNumber}",
                   style = MaterialTheme.typography.bodySmall,
-                  color = ScholaOnyxMuted,
+                  color = PanelColors.MutedDeep,
                   fontSize = 12.sp
                 )
               }
@@ -161,23 +161,23 @@ fun Student360DetailPane(
               value = student.attendancePercent.toFloat(),
               label = "Attendance",
               size = VitalRingSize.MEDIUM,
-              gradientStart = ScholaTerracotta,
-              trackColor = ScholaOnyxBorder,
-              textColor = ScholaOnyxText
+              gradientStart = PanelColors.Ink,
+              trackColor = PanelColors.Hairline,
+              textColor = PanelColors.Ink
             )
 
             Box(
               modifier = Modifier
                 .width(1.dp)
                 .height(48.dp)
-                .background(ScholaOnyxBorder)
+                .background(PanelColors.Hairline)
             )
 
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
               Text(
                 text = "CUMULATIVE GPA",
                 style = MaterialTheme.typography.labelSmall,
-                color = ScholaOnyxMuted,
+                color = PanelColors.MutedDeep,
                 letterSpacing = TypeTokens.trackingMicroLabel,
                 fontSize = 12.sp
               )
@@ -185,12 +185,12 @@ fun Student360DetailPane(
                 text = "${student.gpa} / 4.0",
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.Bold,
-                color = ScholaGold
+                color = PanelColors.OnYellowSoft
               )
               Text(
                 text = "Class Rank: #${student.rank}",
                 style = MaterialTheme.typography.bodySmall,
-                color = ScholaOnyxMuted,
+                color = PanelColors.MutedDeep,
                 fontSize = 12.sp
               )
             }
@@ -203,11 +203,11 @@ fun Student360DetailPane(
     item {
       Surface(
         shape = RoundedCornerShape(Radius.pill),
-        color = ScholaSurface,
+        color = PanelColors.CardWhite,
         modifier = Modifier
           .fillMaxWidth()
           .clip(RoundedCornerShape(Radius.pill))
-          .border(1.dp, ScholaBorder, RoundedCornerShape(Radius.pill))
+          .border(1.dp, PanelColors.Hairline, RoundedCornerShape(Radius.pill))
       ) {
         Row(
           modifier = Modifier
@@ -221,7 +221,7 @@ fun Student360DetailPane(
               modifier = Modifier
                 .weight(1f)
                 .clip(RoundedCornerShape(Radius.pill))
-                .background(if (isSelected) ScholaTerracotta else Color.Transparent)
+                .background(if (isSelected) PanelColors.Ink else Color.Transparent)
                 .clickable { selectedTab = index }
                 .padding(vertical = 8.dp),
               contentAlignment = Alignment.Center
@@ -230,7 +230,7 @@ fun Student360DetailPane(
                 text = title,
                 style = MaterialTheme.typography.labelSmall,
                 fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                color = if (isSelected) Color.White else ScholaTextSecondary,
+                color = if (isSelected) Color.White else PanelColors.MutedDeep,
                 fontSize = 12.sp
               )
             }
@@ -273,7 +273,7 @@ fun Student360DetailPane(
             Text(
               text = "Scholar presence is verified at ${student.attendancePercent}%. Examination eligibility requires minimum 75.0% verified presence.",
               style = MaterialTheme.typography.bodyMedium,
-              color = ScholaTextSecondary
+              color = PanelColors.MutedDeep
             )
             Spacer(modifier = Modifier.height(Spacing.s3))
             Row(horizontalArrangement = Arrangement.spacedBy(Spacing.s2)) {
@@ -298,7 +298,7 @@ fun Student360DetailPane(
                 Text(
                   text = "Invoice: ${studentInvoice?.invoiceNumber ?: if (cloudDemo) "Not available" else "INV-2026-0842"}",
                   style = MaterialTheme.typography.bodySmall,
-                  color = ScholaMuted
+                  color = PanelColors.MutedSoft
                 )
               }
               if (student.feeSummaryAvailable) ScholaPillBadge(status = student.feeStatus.label)
@@ -348,10 +348,10 @@ fun Student360DetailPane(
               ) {
                 Column {
                   Text(grd.assessmentTitle, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
-                  Text("${grd.subject} • ${grd.instructorName}", style = MaterialTheme.typography.bodySmall, color = ScholaMuted)
+                  Text("${grd.subject} • ${grd.instructorName}", style = MaterialTheme.typography.bodySmall, color = PanelColors.MutedSoft)
                 }
                 Column(horizontalAlignment = Alignment.End) {
-                  Text("${grd.score} / ${grd.maxScore}", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = ScholaOnTerracottaContainer)
+                  Text("${grd.score} / ${grd.maxScore}", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = PanelColors.OnYellowSoft)
                   ScholaPillBadge(status = grd.letterGrade)
                 }
               }
@@ -371,7 +371,7 @@ private fun InfoRow(label: String, value: String) {
       .padding(vertical = 4.dp),
     horizontalArrangement = Arrangement.SpaceBetween
   ) {
-    Text(label, modifier = Modifier.weight(0.4f).padding(end = Spacing.sm8), style = MaterialTheme.typography.bodyMedium, color = ScholaMuted)
-    Text(value, modifier = Modifier.weight(0.6f), textAlign = androidx.compose.ui.text.style.TextAlign.End, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, color = ScholaTextPrimary)
+    Text(label, modifier = Modifier.weight(0.4f).padding(end = Spacing.sm8), style = MaterialTheme.typography.bodyMedium, color = PanelColors.MutedSoft)
+    Text(value, modifier = Modifier.weight(0.6f), textAlign = androidx.compose.ui.text.style.TextAlign.End, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, color = PanelColors.Ink)
   }
 }

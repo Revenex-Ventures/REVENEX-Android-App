@@ -299,7 +299,7 @@ fun HomeworkScreen(
   LazyColumn(
     modifier = Modifier
       .fillMaxSize()
-      .background(GlassBgTransparent),
+      .background(Color.Transparent),
     contentPadding = PaddingValues(start = Spacing.s4, end = Spacing.s4, top = Spacing.s2, bottom = Spacing.xl24),
     verticalArrangement = Arrangement.spacedBy(Spacing.s3)
   ) {
@@ -311,7 +311,7 @@ fun HomeworkScreen(
       ) {
         Text("Active Homework Tasks", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
         if (currentUser.role == UserRole.TEACHER || currentUser.role == UserRole.PRINCIPAL || currentUser.role == UserRole.ADMIN) {
-          Button(onClick = onShowCreateAssignment, colors = ButtonDefaults.buttonColors(containerColor = ScholaTerracotta)) {
+          Button(onClick = onShowCreateAssignment, colors = ButtonDefaults.buttonColors(containerColor = PanelColors.Ink)) {
             Text("Assign", fontWeight = FontWeight.Bold)
           }
         }
@@ -330,9 +330,9 @@ fun HomeworkScreen(
           ) {
             Column(modifier = Modifier.weight(1f)) {
               Text(hw.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-              Text("${hw.subject} · Class ${hw.classGrade}-${hw.division} · Due ${hw.dueDate}", style = MaterialTheme.typography.bodySmall, color = ScholaMuted)
+              Text("${hw.subject} · Class ${hw.classGrade}-${hw.division} · Due ${hw.dueDate}", style = MaterialTheme.typography.bodySmall, color = PanelColors.MutedSoft)
               Spacer(modifier = Modifier.height(4.dp))
-              Text(hw.instructions, style = MaterialTheme.typography.bodyMedium, color = ScholaTextSecondary)
+              Text(hw.instructions, style = MaterialTheme.typography.bodyMedium, color = PanelColors.MutedDeep)
             }
             ScholaPillBadge(status = hw.submissionStatus)
           }
@@ -356,7 +356,7 @@ fun StudyMaterialScreen(repository: ErpDataRepository) {
   LazyColumn(
     modifier = Modifier
       .fillMaxSize()
-      .background(GlassBgTransparent),
+      .background(Color.Transparent),
     contentPadding = PaddingValues(start = Spacing.s4, end = Spacing.s4, top = Spacing.s2, bottom = Spacing.xl24),
     verticalArrangement = Arrangement.spacedBy(Spacing.s3)
   ) {
@@ -373,9 +373,9 @@ fun StudyMaterialScreen(repository: ErpDataRepository) {
         ) {
           Column(modifier = Modifier.weight(1f)) {
             Text(mat.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-            Text("${mat.subject} · ${mat.chapter} · By ${mat.teacherName}", style = MaterialTheme.typography.bodySmall, color = ScholaMuted)
+            Text("${mat.subject} · ${mat.chapter} · By ${mat.teacherName}", style = MaterialTheme.typography.bodySmall, color = PanelColors.MutedSoft)
           }
-          Surface(shape = RoundedCornerShape(Radius.pill), color = ScholaSlateContainer) {
+          Surface(shape = RoundedCornerShape(Radius.pill), color = PanelColors.HairlineSoft) {
             Text(mat.fileType, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp))
           }
         }
@@ -393,7 +393,7 @@ fun ExamsScreen(repository: ErpDataRepository) {
   LazyColumn(
     modifier = Modifier
       .fillMaxSize()
-      .background(GlassBgTransparent),
+      .background(Color.Transparent),
     contentPadding = PaddingValues(start = Spacing.s4, end = Spacing.s4, top = Spacing.s2, bottom = Spacing.xl24),
     verticalArrangement = Arrangement.spacedBy(Spacing.s3)
   ) {
@@ -414,11 +414,11 @@ fun ExamsScreen(repository: ErpDataRepository) {
           ) {
             Column {
               Text(subj.subjectName, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-              Text("Room: ${subj.room} · Max Marks: ${subj.maxMarks}", style = MaterialTheme.typography.bodySmall, color = ScholaMuted)
+              Text("Room: ${subj.room} · Max Marks: ${subj.maxMarks}", style = MaterialTheme.typography.bodySmall, color = PanelColors.MutedSoft)
             }
             Column(horizontalAlignment = Alignment.End) {
-              Text(subj.date, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, color = ScholaOnTerracottaContainer)
-              Text(subj.time, style = MaterialTheme.typography.labelSmall, color = ScholaMuted, fontSize = 12.sp)
+              Text(subj.date, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, color = PanelColors.OnYellowSoft)
+              Text(subj.time, style = MaterialTheme.typography.labelSmall, color = PanelColors.MutedSoft, fontSize = 12.sp)
             }
           }
         }

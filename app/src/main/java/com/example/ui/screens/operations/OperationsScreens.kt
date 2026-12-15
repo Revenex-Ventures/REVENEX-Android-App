@@ -61,20 +61,20 @@ fun OperationsHubScreen(
   val noStudents = setOf(UserRole.PRINCIPAL, UserRole.ADMIN, UserRole.TEACHER, UserRole.PARENT)
 
   val modules = listOf(
-    HubModule("My faculty profile", "Personal and professional details", Icons.Default.Person, ScholaSlateNavy, ScholaSlateContainer, Screen.TeacherProfile.route, setOf(UserRole.TEACHER)),
-    HubModule("Student Directory", "Admissions & 360 Profiles", Icons.Default.Groups, ScholaSlateNavy, ScholaSlateContainer, Screen.Students.route, adminOnly),
-    HubModule("Faculty & Staff", "Teacher Workloads & Departments", Icons.Default.School, ScholaSlateNavy, ScholaSlateContainer, Screen.Teachers.route, adminOnly),
-    HubModule("Daily Attendance", "Mark and Review Registers", Icons.Default.FactCheck, ScholaSlateNavy, ScholaSlateContainer, Screen.Attendance.route, allRoles),
-    HubModule("Fee Accounts", "Dues, Ledger & Receipts", Icons.Default.AccountBalanceWallet, ScholaSlateNavy, ScholaSlateContainer, Screen.Fees.route, setOf(UserRole.PRINCIPAL, UserRole.ADMIN, UserRole.PARENT, UserRole.STUDENT)),
-    HubModule("Leave Management", "Staff & Student Absences", Icons.Default.EventBusy, ScholaSlateNavy, ScholaSlateContainer, Screen.Leaves.route, noStudents),
-    HubModule("Transport & Bus", "Routes, Stops & Drivers", Icons.Default.DirectionsBus, ScholaSlateNavy, ScholaSlateContainer, Screen.Transport.route, allRoles),
-    HubModule("Digital Library", "Book Catalog, Issue & Return", Icons.Default.LocalLibrary, ScholaSlateNavy, ScholaSlateContainer, Screen.Library.route, allRoles),
-    HubModule("School Assets", "Smart Boards, Labs & IT", Icons.Default.Inventory, ScholaSlateNavy, ScholaSlateContainer, Screen.Inventory.route, adminOnly),
-    HubModule("Executive Reports", "KPI Charts & Export Analytics", Icons.Default.Analytics, ScholaSlateNavy, ScholaSlateContainer, Screen.Reports.route, adminOnly),
-    HubModule("Timetable", "Class Schedule & Periods", Icons.Default.CalendarMonth, ScholaSlateNavy, ScholaSlateContainer, Screen.Timetable.route, allRoles),
-    HubModule("Notices & Circulars", "School Announcements", Icons.Default.Campaign, ScholaSlateNavy, ScholaSlateContainer, Screen.Notices.route, allRoles),
-    HubModule("Study Material", "Notes, PDFs & Resources", Icons.Default.MenuBook, ScholaSlateNavy, ScholaSlateContainer, Screen.StudyMaterial.route, allRoles),
-    HubModule("AI Assistant", "Smart School Q&A & Search", Icons.Default.AutoAwesome, ScholaTerracotta, ScholaTerracottaContainer, Screen.AiAssistant.route, allRoles)
+    HubModule("My faculty profile", "Personal and professional details", Icons.Default.Person, PanelColors.Ink, PanelColors.HairlineSoft, Screen.TeacherProfile.route, setOf(UserRole.TEACHER)),
+    HubModule("Student Directory", "Admissions & 360 Profiles", Icons.Default.Groups, PanelColors.Ink, PanelColors.HairlineSoft, Screen.Students.route, adminOnly),
+    HubModule("Faculty & Staff", "Teacher Workloads & Departments", Icons.Default.School, PanelColors.Ink, PanelColors.HairlineSoft, Screen.Teachers.route, adminOnly),
+    HubModule("Daily Attendance", "Mark and Review Registers", Icons.Default.FactCheck, PanelColors.Ink, PanelColors.HairlineSoft, Screen.Attendance.route, allRoles),
+    HubModule("Fee Accounts", "Dues, Ledger & Receipts", Icons.Default.AccountBalanceWallet, PanelColors.Ink, PanelColors.HairlineSoft, Screen.Fees.route, setOf(UserRole.PRINCIPAL, UserRole.ADMIN, UserRole.PARENT, UserRole.STUDENT)),
+    HubModule("Leave Management", "Staff & Student Absences", Icons.Default.EventBusy, PanelColors.Ink, PanelColors.HairlineSoft, Screen.Leaves.route, noStudents),
+    HubModule("Transport & Bus", "Routes, Stops & Drivers", Icons.Default.DirectionsBus, PanelColors.Ink, PanelColors.HairlineSoft, Screen.Transport.route, allRoles),
+    HubModule("Digital Library", "Book Catalog, Issue & Return", Icons.Default.LocalLibrary, PanelColors.Ink, PanelColors.HairlineSoft, Screen.Library.route, allRoles),
+    HubModule("School Assets", "Smart Boards, Labs & IT", Icons.Default.Inventory, PanelColors.Ink, PanelColors.HairlineSoft, Screen.Inventory.route, adminOnly),
+    HubModule("Executive Reports", "KPI Charts & Export Analytics", Icons.Default.Analytics, PanelColors.Ink, PanelColors.HairlineSoft, Screen.Reports.route, adminOnly),
+    HubModule("Timetable", "Class Schedule & Periods", Icons.Default.CalendarMonth, PanelColors.Ink, PanelColors.HairlineSoft, Screen.Timetable.route, allRoles),
+    HubModule("Notices & Circulars", "School Announcements", Icons.Default.Campaign, PanelColors.Ink, PanelColors.HairlineSoft, Screen.Notices.route, allRoles),
+    HubModule("Study Material", "Notes, PDFs & Resources", Icons.Default.MenuBook, PanelColors.Ink, PanelColors.HairlineSoft, Screen.StudyMaterial.route, allRoles),
+    HubModule("AI Assistant", "Smart School Q&A & Search", Icons.Default.AutoAwesome, PanelColors.Ink, PanelColors.YellowWash, Screen.AiAssistant.route, allRoles)
   ).filter { it.allowedRoles.contains(currentUser.role) }
 
   val moduleColumns = if (androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp >= 840) 3 else if (androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp >= 600) 2 else 1
@@ -89,7 +89,7 @@ fun OperationsHubScreen(
       Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = RevenexNavy)
+        colors = CardDefaults.cardColors(containerColor = PanelColors.Ink)
       ) {
         Column(
           modifier = Modifier
@@ -196,7 +196,7 @@ fun LeaveManagementScreen(
         onClick = onShowApplyLeave,
         icon = { Icon(Icons.Default.EventBusy, contentDescription = null) },
         text = { Text("Apply Leave", fontWeight = FontWeight.Bold) },
-        containerColor = RevenexBlue,
+        containerColor = PanelColors.Ink,
         contentColor = Color.White,
         modifier = Modifier.testTag("fab_apply_leave")
       )
@@ -346,7 +346,7 @@ fun TransportScreen(
       Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = RevenexNavy)
+        colors = CardDefaults.cardColors(containerColor = PanelColors.Ink)
       ) {
         Column(
           modifier = Modifier
@@ -404,13 +404,13 @@ fun TransportScreen(
           ) {
             Surface(
               shape = RoundedCornerShape(6.dp),
-              color = RevenexPrimaryContainer
+              color = PanelColors.YellowWash
             ) {
               Text(
                 text = route.routeNumber,
                 style = MaterialTheme.typography.labelSmall,
                 fontWeight = FontWeight.Bold,
-                color = RevenexBlue,
+                color = PanelColors.Ink,
                 modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
               )
             }
@@ -452,7 +452,7 @@ fun TransportScreen(
               modifier = Modifier.padding(vertical = 2.dp),
               verticalAlignment = Alignment.CenterVertically
             ) {
-              Box(modifier = Modifier.size(6.dp).background(RevenexBlue, CircleShape))
+              Box(modifier = Modifier.size(6.dp).background(PanelColors.Ink, CircleShape))
               Spacer(modifier = Modifier.width(8.dp))
               Text(text = stop, style = MaterialTheme.typography.bodySmall)
             }
@@ -490,13 +490,13 @@ fun LibraryScreen(
           Box(
             modifier = Modifier
               .size(48.dp)
-              .background(ScholaSlateContainer, RoundedCornerShape(12.dp)),
+              .background(PanelColors.HairlineSoft, RoundedCornerShape(12.dp)),
             contentAlignment = Alignment.Center
           ) {
             Icon(
               imageVector = Icons.Default.Book,
               contentDescription = null,
-              tint = ScholaSlateNavy,
+              tint = PanelColors.Ink,
               modifier = Modifier.size(24.dp)
             )
           }

@@ -76,7 +76,7 @@ fun AddStudentDialog(
         .padding(vertical = 16.dp)
         .glassEffect(cornerRadius = 24.dp),
       shape = RoundedCornerShape(16.dp),
-      colors = CardDefaults.cardColors(containerColor = ScholaSurface)
+      colors = CardDefaults.cardColors(containerColor = PanelColors.CardWhite)
     ) {
       Column(
         modifier = Modifier
@@ -379,7 +379,7 @@ fun AddStudentDialog(
             .height(50.dp)
             .testTag("submit_add_student_button"),
           shape = RoundedCornerShape(14.dp),
-          colors = ButtonDefaults.buttonColors(containerColor = RevenexBlue, contentColor = Color.White),
+          colors = ButtonDefaults.buttonColors(containerColor = PanelColors.Ink, contentColor = Color.White),
           enabled = !saving && name.isNotBlank() && parentName.isNotBlank() && classGrade.isNotBlank()
         ) {
           Icon(Icons.Default.PersonAdd, contentDescription = null)
@@ -423,7 +423,7 @@ fun AddTeacherDialog(
         .padding(vertical = 16.dp)
         .glassEffect(cornerRadius = 24.dp),
       shape = RoundedCornerShape(16.dp),
-      colors = CardDefaults.cardColors(containerColor = ScholaSurface)
+      colors = CardDefaults.cardColors(containerColor = PanelColors.CardWhite)
     ) {
       Column(
         modifier = Modifier
@@ -665,7 +665,7 @@ fun AddTeacherDialog(
             .height(50.dp)
             .testTag("submit_add_teacher_button"),
           shape = RoundedCornerShape(14.dp),
-          colors = ButtonDefaults.buttonColors(containerColor = RevenexBlue, contentColor = Color.White),
+          colors = ButtonDefaults.buttonColors(containerColor = PanelColors.Ink, contentColor = Color.White),
           enabled = name.isNotBlank() && employeeId.isNotBlank()
         ) {
           Icon(Icons.Default.School, contentDescription = null)
@@ -700,7 +700,7 @@ fun CreateNoticeDialog(
         .padding(vertical = 16.dp)
         .glassEffect(cornerRadius = 24.dp),
       shape = RoundedCornerShape(16.dp),
-      colors = CardDefaults.cardColors(containerColor = ScholaSurface)
+      colors = CardDefaults.cardColors(containerColor = PanelColors.CardWhite)
     ) {
       Column(
         modifier = Modifier
@@ -888,7 +888,7 @@ fun CreateAssignmentDialog(
         .padding(vertical = 16.dp)
         .glassEffect(cornerRadius = 24.dp),
       shape = RoundedCornerShape(16.dp),
-      colors = CardDefaults.cardColors(containerColor = ScholaSurface)
+      colors = CardDefaults.cardColors(containerColor = PanelColors.CardWhite)
     ) {
       Column(
         modifier = Modifier
@@ -1122,7 +1122,7 @@ fun ApplyLeaveDialog(
         .padding(vertical = 16.dp)
         .glassEffect(cornerRadius = 24.dp),
       shape = RoundedCornerShape(16.dp),
-      colors = CardDefaults.cardColors(containerColor = ScholaSurface)
+      colors = CardDefaults.cardColors(containerColor = PanelColors.CardWhite)
     ) {
       Column(
         modifier = Modifier
@@ -1268,7 +1268,7 @@ fun FeePaymentDialog(
         .padding(vertical = 16.dp)
         .glassEffect(cornerRadius = 24.dp),
       shape = RoundedCornerShape(16.dp),
-      colors = CardDefaults.cardColors(containerColor = ScholaSurface)
+      colors = CardDefaults.cardColors(containerColor = PanelColors.CardWhite)
     ) {
       Column(
         modifier = Modifier
@@ -1331,7 +1331,7 @@ fun FeePaymentDialog(
 
           Surface(
             shape = RoundedCornerShape(12.dp),
-            color = RevenexPrimaryContainer,
+            color = PanelColors.YellowWash,
             modifier = Modifier.fillMaxWidth()
           ) {
             Row(
@@ -1343,13 +1343,13 @@ fun FeePaymentDialog(
                 Text(
                   text = "Total Payable Amount",
                   style = MaterialTheme.typography.labelMedium,
-                  color = RevenexOnPrimaryContainer
+                  color = PanelColors.OnYellowSoft
                 )
                 Text(
                   text = "₹${String.format(java.util.Locale.US, "%,.2f", amountDue / 100.0)}",
                   style = MaterialTheme.typography.headlineMedium,
                   fontWeight = FontWeight.Bold,
-                  color = RevenexOnPrimaryContainer
+                  color = PanelColors.OnYellowSoft
                 )
               }
               Surface(
@@ -1360,7 +1360,7 @@ fun FeePaymentDialog(
                   text = "Verified receipt",
                   style = MaterialTheme.typography.labelSmall,
                   fontWeight = FontWeight.Bold,
-                  color = RevenexBlue,
+                  color = PanelColors.Ink,
                   modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
                 )
               }
@@ -1397,7 +1397,7 @@ fun FeePaymentDialog(
                 .height(50.dp)
                 .testTag("submit_fee_payment_button"),
               shape = RoundedCornerShape(14.dp),
-              colors = ButtonDefaults.buttonColors(containerColor = RevenexBlue, contentColor = Color.White)
+              colors = ButtonDefaults.buttonColors(containerColor = PanelColors.Ink, contentColor = Color.White)
             ) {
               Icon(Icons.Default.Lock, contentDescription = null, modifier = Modifier.size(16.dp))
               Spacer(modifier = Modifier.width(8.dp))
@@ -1469,7 +1469,7 @@ fun FeePaymentDialog(
                 .fillMaxWidth()
                 .height(48.dp),
               shape = RoundedCornerShape(14.dp),
-              colors = ButtonDefaults.buttonColors(containerColor = RevenexBlue, contentColor = Color.White)
+              colors = ButtonDefaults.buttonColors(containerColor = PanelColors.Ink, contentColor = Color.White)
             ) {
               Text("Done & View Updated Ledger", fontWeight = FontWeight.Bold)
             }

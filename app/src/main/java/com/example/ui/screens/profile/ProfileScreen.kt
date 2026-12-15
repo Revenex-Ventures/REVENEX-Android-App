@@ -68,7 +68,7 @@ fun ProfileScreen(
           modifier = Modifier
             .fillMaxWidth()
             .padding(Spacing.screenPadding),
-          containerColor = RevenexInk,
+          containerColor = PanelColors.Ink,
           elevation = Elev.e2
         ) {
           Row(
@@ -78,14 +78,14 @@ fun ProfileScreen(
             Box(
               modifier = Modifier
                 .size(64.dp)
-                .background(ScholaOnyx, CircleShape),
+                .background(PanelColors.Cream, CircleShape),
               contentAlignment = Alignment.Center
             ) {
               Text(
                 text = currentUser.avatarInitials.ifBlank { "U" },
                 style = MaterialTheme.typography.headlineMedium,
                 fontWeight = FontWeight.Bold,
-                color = ScholaTextPrimary
+                color = PanelColors.Ink
               )
             }
             Spacer(modifier = Modifier.width(Spacing.s4))
@@ -131,13 +131,13 @@ fun ProfileScreen(
               Box(
                 modifier = Modifier
                   .size(40.dp)
-                  .background(RevenexPrimaryContainer, RoundedCornerShape(Radius.sm)),
+                  .background(PanelColors.YellowWash, RoundedCornerShape(Radius.sm)),
                 contentAlignment = Alignment.Center
               ) {
                 Icon(
                   imageVector = Icons.Default.Fingerprint,
                   contentDescription = null,
-                  tint = RevenexPrimary,
+                  tint = PanelColors.Ink,
                   modifier = Modifier.size(24.dp)
                 )
               }

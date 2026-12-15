@@ -34,7 +34,7 @@ data class PaletteAction(
   val title: String,
   val category: String,
   val icon: ImageVector,
-  val iconTint: Color = ScholaTerracotta,
+  val iconTint: Color = PanelColors.Ink,
   val route: String? = null,
   val onAction: (() -> Unit)? = null
 )
@@ -51,21 +51,21 @@ fun GlobalCommandPaletteModal(
 
   val defaultActions = remember {
     listOf(
-      PaletteAction("Executive Dashboard", "WORKSPACE", Icons.Default.Dashboard, ScholaTerracotta, Screen.Dashboard.route),
-      PaletteAction("Scholars Directory (Student 360)", "WORKSPACE", Icons.Default.People, ScholaTerracotta, Screen.Students.route),
-      PaletteAction("Attendance Matrix (Roll Call)", "WORKSPACE", Icons.Default.HowToReg, ScholaTerracottaLight, Screen.Attendance.route),
-      PaletteAction("Bursar & Financial Ledger", "WORKSPACE", Icons.Default.AccountBalanceWallet, ScholaTerracottaLight, Screen.Fees.route),
-      PaletteAction("Academic Timetable & Slots", "WORKSPACE", Icons.Default.CalendarMonth, ScholaTerracottaLight, Screen.Timetable.route),
-      PaletteAction("Student Profile & Reports", "WORKSPACE", Icons.Default.Person, ScholaTerracotta, Screen.ReportCard.route),
-      PaletteAction("Official Circulars & Broadcasts", "WORKSPACE", Icons.Default.Campaign, ScholaTerracottaLight, Screen.Notices.route),
-      PaletteAction("Operations & Leave Hub", "WORKSPACE", Icons.Default.Apps, ScholaTerracottaLight, Screen.OperationsHub.route),
+      PaletteAction("Executive Dashboard", "WORKSPACE", Icons.Default.Dashboard, PanelColors.Ink, Screen.Dashboard.route),
+      PaletteAction("Scholars Directory (Student 360)", "WORKSPACE", Icons.Default.People, PanelColors.Ink, Screen.Students.route),
+      PaletteAction("Attendance Matrix (Roll Call)", "WORKSPACE", Icons.Default.HowToReg, PanelColors.MutedDeep, Screen.Attendance.route),
+      PaletteAction("Bursar & Financial Ledger", "WORKSPACE", Icons.Default.AccountBalanceWallet, PanelColors.MutedDeep, Screen.Fees.route),
+      PaletteAction("Academic Timetable & Slots", "WORKSPACE", Icons.Default.CalendarMonth, PanelColors.MutedDeep, Screen.Timetable.route),
+      PaletteAction("Student Profile & Reports", "WORKSPACE", Icons.Default.Person, PanelColors.Ink, Screen.ReportCard.route),
+      PaletteAction("Official Circulars & Broadcasts", "WORKSPACE", Icons.Default.Campaign, PanelColors.MutedDeep, Screen.Notices.route),
+      PaletteAction("Operations & Leave Hub", "WORKSPACE", Icons.Default.Apps, PanelColors.MutedDeep, Screen.OperationsHub.route),
 
       // Quick Actions
-      PaletteAction("Take Morning Roll Call", "ACTION", Icons.Default.FactCheck, ScholaTerracotta, Screen.Attendance.route),
-      PaletteAction("Enroll New Scholar", "ACTION", Icons.Default.PersonAdd, ScholaTerracotta, onAction = { onTriggerAction("admit_student") }),
-      PaletteAction("Collect Tuition Payment", "ACTION", Icons.Default.Payment, ScholaTerracottaLight, Screen.Fees.route),
-      PaletteAction("Publish Institutional Notice", "ACTION", Icons.Default.EditNote, ScholaTerracottaLight, onAction = { onTriggerAction("create_notice") }),
-      PaletteAction("Assign STEM Homework", "ACTION", Icons.Default.Assignment, ScholaTerracotta, onAction = { onTriggerAction("create_assignment") })
+      PaletteAction("Take Morning Roll Call", "ACTION", Icons.Default.FactCheck, PanelColors.Ink, Screen.Attendance.route),
+      PaletteAction("Enroll New Scholar", "ACTION", Icons.Default.PersonAdd, PanelColors.Ink, onAction = { onTriggerAction("admit_student") }),
+      PaletteAction("Collect Tuition Payment", "ACTION", Icons.Default.Payment, PanelColors.MutedDeep, Screen.Fees.route),
+      PaletteAction("Publish Institutional Notice", "ACTION", Icons.Default.EditNote, PanelColors.MutedDeep, onAction = { onTriggerAction("create_notice") }),
+      PaletteAction("Assign STEM Homework", "ACTION", Icons.Default.Assignment, PanelColors.Ink, onAction = { onTriggerAction("create_assignment") })
     )
   }
 
@@ -102,8 +102,8 @@ fun GlobalCommandPaletteModal(
           .fillMaxWidth()
           .padding(top = 40.dp)
           .clip(RoundedCornerShape(Radius.hero))
-          .border(1.dp, ScholaBorder, RoundedCornerShape(Radius.hero)),
-        color = ScholaSurface,
+          .border(1.dp, PanelColors.Hairline, RoundedCornerShape(Radius.hero)),
+        color = PanelColors.CardWhite,
         shape = RoundedCornerShape(Radius.hero),
         tonalElevation = Elev.e3
       ) {
@@ -118,14 +118,14 @@ fun GlobalCommandPaletteModal(
             Icon(
               imageVector = Icons.Default.Search,
               contentDescription = "Search",
-              tint = ScholaTerracotta,
+              tint = PanelColors.Ink,
               modifier = Modifier.size(24.dp)
             )
             Spacer(modifier = Modifier.width(Spacing.s3))
             TextField(
               value = query,
               onValueChange = { query = it },
-              placeholder = { Text("Type a command, workspace, or scholar name...", color = ScholaMuted, fontSize = 15.sp) },
+              placeholder = { Text("Type a command, workspace, or scholar name...", color = PanelColors.MutedSoft, fontSize = 15.sp) },
               modifier = Modifier
                 .weight(1f)
                 .testTag("command_palette_search_field"),
@@ -139,14 +139,14 @@ fun GlobalCommandPaletteModal(
             )
             if (query.isNotEmpty()) {
               IconButton(onClick = { query = "" }) {
-                Icon(Icons.Default.Close, contentDescription = "Clear", tint = ScholaMuted, modifier = Modifier.size(18.dp))
+                Icon(Icons.Default.Close, contentDescription = "Clear", tint = PanelColors.MutedSoft, modifier = Modifier.size(18.dp))
               }
             }
             Surface(
               shape = RoundedCornerShape(Radius.sm),
-              color = ScholaSlateContainer
+              color = PanelColors.HairlineSoft
             ) {
-              Text("ESC", color = ScholaSlateNavy, fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp))
+              Text("ESC", color = PanelColors.Ink, fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp))
             }
           }
 
@@ -154,7 +154,7 @@ fun GlobalCommandPaletteModal(
             modifier = Modifier
               .fillMaxWidth()
               .height(1.dp)
-              .background(ScholaBorder)
+              .background(PanelColors.Hairline)
           )
 
           // Results / Shortcuts List
@@ -170,7 +170,7 @@ fun GlobalCommandPaletteModal(
                 Column(Modifier.fillMaxWidth().padding(Spacing.lg16)) {
                   Text("No matches found", style = MaterialTheme.typography.titleMedium)
                   Spacer(Modifier.height(Spacing.xs4))
-                  Text("Try a student name, admission ID, or workspace name.", style = MaterialTheme.typography.bodyMedium, color = ScholaTextSecondary)
+                  Text("Try a student name, admission ID, or workspace name.", style = MaterialTheme.typography.bodyMedium, color = PanelColors.MutedDeep)
                 }
               }
             }
@@ -179,7 +179,7 @@ fun GlobalCommandPaletteModal(
                 Text(
                   text = "SCHOLARS DIRECTORY",
                   style = MaterialTheme.typography.labelSmall,
-                  color = ScholaMuted,
+                  color = PanelColors.MutedSoft,
                   letterSpacing = TypeTokens.trackingMicroLabel,
                   modifier = Modifier.padding(horizontal = Spacing.s4, vertical = Spacing.s1)
                 )
@@ -199,7 +199,7 @@ fun GlobalCommandPaletteModal(
                   Spacer(modifier = Modifier.width(Spacing.s3))
                   Column(modifier = Modifier.weight(1f)) {
                     Text(st.name, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
-                    Text("Class ${st.fullClass} • Roll #${st.rollNumber} • Adm: ${st.admissionNumber}", style = MaterialTheme.typography.bodySmall, color = ScholaMuted)
+                    Text("Class ${st.fullClass} • Roll #${st.rollNumber} • Adm: ${st.admissionNumber}", style = MaterialTheme.typography.bodySmall, color = PanelColors.MutedSoft)
                   }
                   ScholaPillBadge(status = st.feeStatus.label)
                 }
@@ -211,7 +211,7 @@ fun GlobalCommandPaletteModal(
               Text(
                 text = if (query.isBlank()) "QUICK WORKSPACE COMMANDS" else "MATCHED COMMANDS",
                 style = MaterialTheme.typography.labelSmall,
-                color = ScholaMuted,
+                color = PanelColors.MutedSoft,
                 letterSpacing = TypeTokens.trackingMicroLabel,
                 modifier = Modifier.padding(horizontal = Spacing.s4, vertical = Spacing.s2)
               )
@@ -236,17 +236,17 @@ fun GlobalCommandPaletteModal(
                   modifier = Modifier
                     .size(34.dp)
                     .clip(RoundedCornerShape(Radius.sm))
-                    .background(ScholaTerracottaContainer),
+                    .background(PanelColors.YellowWash),
                   contentAlignment = Alignment.Center
                 ) {
-                  Icon(action.icon, contentDescription = null, tint = ScholaTerracotta, modifier = Modifier.size(18.dp))
+                  Icon(action.icon, contentDescription = null, tint = PanelColors.Ink, modifier = Modifier.size(18.dp))
                 }
                 Spacer(modifier = Modifier.width(Spacing.s3))
                 Column(modifier = Modifier.weight(1f)) {
                   Text(action.title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
-                  Text(action.category, style = MaterialTheme.typography.labelSmall, color = ScholaMuted, fontSize = 12.sp)
+                  Text(action.category, style = MaterialTheme.typography.labelSmall, color = PanelColors.MutedSoft, fontSize = 12.sp)
                 }
-                Icon(Icons.Default.KeyboardArrowRight, contentDescription = null, tint = ScholaMuted, modifier = Modifier.size(18.dp))
+                Icon(Icons.Default.KeyboardArrowRight, contentDescription = null, tint = PanelColors.MutedSoft, modifier = Modifier.size(18.dp))
               }
             }
           }

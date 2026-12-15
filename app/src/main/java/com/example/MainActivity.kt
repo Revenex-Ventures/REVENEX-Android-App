@@ -670,14 +670,14 @@ private fun LoadingScreen(onReady: () -> Unit) {
   Box(
     modifier = Modifier
       .fillMaxSize()
-      .background(ScholaLinen),
+      .background(PanelColors.Canvas),
     contentAlignment = Alignment.Center
   ) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
       CircularProgressIndicator(
         modifier = Modifier.size(44.dp),
-        color = ScholaTerracotta,
-        trackColor = ScholaOnyxBorder,
+        color = PanelColors.Ink,
+        trackColor = PanelColors.Hairline,
         strokeWidth = 4.dp
       )
       Spacer(modifier = Modifier.height(Spacing.s3))
@@ -685,7 +685,7 @@ private fun LoadingScreen(onReady: () -> Unit) {
         text = "Preparing your dashboard…",
         style = MaterialTheme.typography.titleMedium,
         fontWeight = FontWeight.Medium,
-        color = ScholaTextSecondary
+        color = PanelColors.MutedDeep
       )
     }
   }

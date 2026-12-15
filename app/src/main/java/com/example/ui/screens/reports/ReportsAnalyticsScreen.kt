@@ -47,7 +47,7 @@ fun ReportsAnalyticsScreen(
           .fillMaxWidth()
           .padding(16.dp),
         shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = RevenexNavy)
+        colors = CardDefaults.cardColors(containerColor = PanelColors.Ink)
       ) {
         Column(
           modifier = Modifier
@@ -97,8 +97,8 @@ fun ReportsAnalyticsScreen(
           value = if (totalDemanded > 0L) "${(totalCollected.toDouble() * 100 / totalDemanded).toInt()}%" else "—",
           sublabel = "₹${totalCollected / 100000L}k Collected",
           icon = Icons.Default.AccountBalanceWallet,
-          iconTint = ScholaSlateNavy,
-          iconBackground = ScholaSlateContainer,
+          iconTint = PanelColors.Ink,
+          iconBackground = PanelColors.HairlineSoft,
           trendText = "Current fee records",
           isPositiveTrend = true,
           modifier = Modifier.weight(1f)
@@ -108,8 +108,8 @@ fun ReportsAnalyticsScreen(
           value = "95.6%",
           sublabel = "Illustrative demo figure",
           icon = Icons.Default.FactCheck,
-          iconTint = RevenexBlue,
-          iconBackground = RevenexPrimaryContainer,
+          iconTint = PanelColors.Ink,
+          iconBackground = PanelColors.YellowWash,
           trendText = "98% Target",
           isPositiveTrend = true,
           modifier = Modifier.weight(1f)
@@ -136,7 +136,7 @@ fun ReportsAnalyticsScreen(
             "CS/AI" to 96.2f,
             "Hindi" to 86.8f
           ),
-          barColor = RevenexPrimary
+          barColor = PanelColors.Ink
         )
 
         SimpleBarChart(
