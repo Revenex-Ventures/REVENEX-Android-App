@@ -43,6 +43,8 @@ fun TimetableScreen(
   val currentUser by repository.currentUser.collectAsState()
   val timetable by repository.timetable.collectAsState()
   val gradebookEntries by repository.gradebookEntries.collectAsState()
+  val students by repository.students.collectAsState()
+  val classAttendance by repository.classAttendance.collectAsState()
 
   var selectedSubTab by remember { mutableStateOf(0) } // 0 = Timetable & Slots, 1 = Gradebook & GPA
 
@@ -193,13 +195,17 @@ fun TimetableScreen(
         }
       } else {
         items(daySlots, key = { it.id }) { slot ->
+          val grade = slot.classGrade
+          val division = slot.division
+          val strength = students.count { it.classGrade == grade && it.division == division }
+          val registerKey = "$grade-$division" + "_today"
           PanelScheduleCard(
             slot = slot,
             isToday = selectedDay.equals(todayName, ignoreCase = true),
             nowMinutes = nowMinutes,
-            teacherView = false,
-            classStrength = 0,
-            registerMarked = false
+            teacherView = isTeacher,
+            classStrength = strength,
+            registerMarked = classAttendance.containsKey(registerKey)
           )
         }
       }
