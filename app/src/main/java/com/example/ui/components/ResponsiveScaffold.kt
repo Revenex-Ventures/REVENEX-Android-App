@@ -64,6 +64,9 @@ fun ScholaResponsiveScaffold(
   onOpenNotifications: () -> Unit,
   onOpenProfile: () -> Unit,
   onLogout: () -> Unit,
+  // Her student home draws its own dock; the shell must not add its floating bar on top
+  // of it, or the two stack and the lower one's ring shows through the upper.
+  showBottomDock: Boolean = true,
   content: @Composable (PaddingValues) -> Unit
 ) {
   val windowSizeClass = rememberWindowSizeClass()
@@ -112,7 +115,7 @@ fun ScholaResponsiveScaffold(
           }
         },
         bottomBar = {
-          if (isTopLevelRoute && currentRoute != Screen.Auth.route) {
+          if (showBottomDock && isTopLevelRoute && currentRoute != Screen.Auth.route) {
             ScholaFloatingDock(
               items = navItems,
               currentRoute = currentRoute,

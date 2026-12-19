@@ -815,6 +815,12 @@ object SampleData {
     )
   )
 
+  /** Demo dates are relative to the day the app is opened, never a fixed August. */
+  private fun demoDay(daysFromToday: Int): String =
+    java.text.SimpleDateFormat("dd MMM yyyy", java.util.Locale.US).format(
+      java.util.Calendar.getInstance().apply { add(java.util.Calendar.DAY_OF_YEAR, daysFromToday) }.time
+    )
+
   val initialAssignments = listOf(
     HomeworkAssignment(
       id = "hw_101",
@@ -823,8 +829,8 @@ object SampleData {
       classGrade = "10",
       division = "A",
       teacherName = "Prof. Sunita Rao",
-      assignedDate = "26 Aug 2026",
-      dueDate = "30 Aug 2026",
+      assignedDate = demoDay(-6),
+      dueDate = demoDay(-2),
       instructions = "Solve questions 1 through 18 from Exercise 4.2. Show all derivation steps for the quadratic formula and write the final answers in standard form.",
       attachmentName = "Math_10A_HW_Ex4.2.pdf",
       maxPoints = 25,
@@ -833,13 +839,13 @@ object SampleData {
     ),
     HomeworkAssignment(
       id = "hw_102",
-      title = "Ray Optics: Convex & Concave Mirror Ray Diagrams",
+      title = "Ray Optics: Mirror ray diagrams",
       subject = "Physics",
       classGrade = "10",
       division = "A",
       teacherName = "Dr. Rajesh Mukhopadhyay",
-      assignedDate = "27 Aug 2026",
-      dueDate = "01 Sep 2026",
+      assignedDate = demoDay(-5),
+      dueDate = demoDay(-1),
       instructions = "Draw neat scaled ray diagrams on graph sheets for all 6 object positions of concave mirrors. Calculate focal length and magnification parameters.",
       attachmentName = "Optics_Diagram_Sheet.pdf",
       maxPoints = 20,
@@ -848,13 +854,13 @@ object SampleData {
     ),
     HomeworkAssignment(
       id = "hw_103",
-      title = "Critical Essay: Themes of 'The Merchant of Venice'",
+      title = "Critical essay, Merchant of Venice",
       subject = "English Literature",
       classGrade = "10",
       division = "A",
       teacherName = "Mrs. Meenakshi Sundaram",
-      assignedDate = "25 Aug 2026",
-      dueDate = "29 Aug 2026",
+      assignedDate = demoDay(-4),
+      dueDate = demoDay(3),
       instructions = "Draft a 600-word critical analysis on the court trial scene in Act IV. Explore the tension between strict statutory justice and human mercy.",
       attachmentName = "Merchant_Of_Venice_Prompt.docx",
       maxPoints = 30,
@@ -1027,8 +1033,33 @@ object SampleData {
     )
   )
 
+  // Every day the demo can be opened on has a school day: the four days below are the
+  // ones the reference screen was drawn from, and Friday, Saturday and Sunday are built
+  // from the same period times so the home is never empty on a real device.
+  private val periodTimes = listOf(
+    "08:40 AM" to "09:15 AM",
+    "09:15 AM" to "10:00 AM",
+    "10:15 AM" to "11:00 AM",
+    "11:00 AM" to "11:45 AM",
+    "12:15 PM" to "01:00 PM",
+    "01:00 PM" to "01:45 PM"
+  )
+
+  private fun generatedTimetable(days: List<Pair<String, List<Triple<String, String, String>>>>): List<TimetableSlot> {
+    var next = 25
+    return days.flatMap { (day, subjects) ->
+      subjects.mapIndexed { index, (subject, teacher, room) ->
+        TimetableSlot(
+          "tt_${next++}", day, index + 1,
+          periodTimes[index].first, periodTimes[index].second,
+          subject, teacher, room, "10", "A"
+        )
+      }
+    }
+  }
+
   val initialTimetable = listOf(
-    TimetableSlot("tt_1", "Monday", 1, "08:30 AM", "09:15 AM", "Mathematics", "Prof. Sunita Rao", "Room 204", "10", "A"),
+    TimetableSlot("tt_1", "Monday", 1, "08:40 AM", "09:15 AM", "Mathematics", "Prof. Sunita Rao", "Room 204", "10", "A"),
     TimetableSlot("tt_2", "Monday", 2, "09:15 AM", "10:00 AM", "Physics", "Dr. Rajesh Mukhopadhyay", "Physics Lab", "10", "A"),
     TimetableSlot("tt_3", "Monday", 3, "10:15 AM", "11:00 AM", "English Literature", "Mrs. Meenakshi Sundaram", "Room 204", "10", "A"),
     TimetableSlot("tt_4", "Monday", 4, "11:00 AM", "11:45 AM", "Social Studies", "Mr. Vikramaditya Singh", "Room 204", "10", "A"),
@@ -1055,6 +1086,33 @@ object SampleData {
     TimetableSlot("tt_22", "Thursday", 4, "11:00 AM", "11:45 AM", "Mathematics", "Prof. Sunita Rao", "Room 204", "10", "A"),
     TimetableSlot("tt_23", "Thursday", 5, "12:15 PM", "01:00 PM", "History & Civics", "Mr. Vikramaditya Singh", "Room 204", "10", "A"),
     TimetableSlot("tt_24", "Thursday", 6, "01:00 PM", "01:45 PM", "Physical Education", "Mr. Amit Deshmukh", "Main Sports Ground", "10", "A")
+  ) + generatedTimetable(
+    listOf(
+      "Friday" to listOf(
+        Triple("Mathematics", "Prof. Sunita Rao", "Room 204"),
+        Triple("Chemistry", "Dr. Shalini Rao", "Chem Lab"),
+        Triple("English Literature", "Mrs. Meenakshi Sundaram", "Room 204"),
+        Triple("Physics Lab", "Dr. Rajesh Mukhopadhyay", "Physics Lab"),
+        Triple("Computer Science", "Mrs. Priya Kulkarni", "Computer Lab 1"),
+        Triple("Library / Self Study", "Librarian Mrs. Joshi", "Central Library")
+      ),
+      "Saturday" to listOf(
+        Triple("English Language", "Mrs. Meenakshi Sundaram", "Room 204"),
+        Triple("Mathematics", "Prof. Sunita Rao", "Room 204"),
+        Triple("Social Studies", "Mr. Vikramaditya Singh", "Room 204"),
+        Triple("Biology", "Dr. Shalini Rao", "Bio Lab"),
+        Triple("Physical Education", "Mr. Amit Deshmukh", "Main Sports Ground"),
+        Triple("Art & Craft", "Mr. Amit Deshmukh", "Art Room")
+      ),
+      "Sunday" to listOf(
+        Triple("Mathematics", "Prof. Sunita Rao", "Room 204"),
+        Triple("Physics", "Dr. Rajesh Mukhopadhyay", "Physics Lab"),
+        Triple("English Literature", "Mrs. Meenakshi Sundaram", "Room 204"),
+        Triple("Chemistry", "Dr. Shalini Rao", "Chem Lab"),
+        Triple("History & Civics", "Mr. Vikramaditya Singh", "Room 204"),
+        Triple("Computer Science", "Mrs. Priya Kulkarni", "Computer Lab 1")
+      )
+    )
   )
 
   val initialEvents = listOf(

@@ -54,6 +54,7 @@ import com.example.ui.screens.dashboard.ParentDashboardScreen
 import com.example.ui.screens.dashboard.AdminDashboardScreen
 import com.example.ui.screens.dashboard.PrincipalDashboardScreen
 import com.example.ui.screens.dashboard.StudentDashboardScreen
+import com.example.ui.screens.dashboard.StudentHomeRoute
 import com.example.ui.screens.dashboard.TeacherDashboardScreen
 import com.example.ui.screens.fees.FeeManagementScreen
 import com.example.ui.screens.operations.*
@@ -251,7 +252,10 @@ fun ScholaErpApp(
       navController.navigate(Screen.Auth.route) {
         popUpTo(0) { inclusive = true }
       }
-    }
+    },
+    // The student home draws the dock from her file itself, so the shell must not add
+    // its own bar on that route.
+    showBottomDock = !(currentUser.role == UserRole.STUDENT && currentRoute == Screen.Dashboard.route)
   ) { paddingValues ->
     Column(Modifier.fillMaxSize().padding(paddingValues)) {
     if (dataMode == com.example.data.datasource.DataMode.SUPABASE_DEMO && backendState.message.isNotBlank()) {
@@ -346,13 +350,28 @@ fun ScholaErpApp(
             onShowCreateAssignment = { showCreateAssignmentDialog = true },
             onShowApplyLeave = { showApplyLeaveDialog = true }
           )
-          UserRole.STUDENT -> StudentDashboardScreen(
+          UserRole.STUDENT -> StudentHomeRoute(
             repository = repository,
             onNavigateTo = { navController.navigate(it) }
           )
-          UserRole.PARENT -> StudentDashboardScreen(
+          UserRole.PARENT -> ParentDashboardScreen(
             repository = repository,
-            onNavigateTo = { navController.navigate(it) }
+            onNavigateTo = { navController.navigate(it) },
+            onShowPaymentDialog = { name, amt ->
+              if(dataMode!=DataMode.SUPABASE_DEMO) {
+                repository.setDataMode(DataMode.SUPABASE_DEMO);navController.navigate(Screen.Auth.route)
+              } else {
+                val wardId = repository.students.value.firstOrNull { it.name.equals(name.trim(), true) }?.id
+                  ?: repository.students.value.firstOrNull { it.name.contains(name.substringBefore(" (").trim(), true) }?.id
+                val wardFees = repository.feeRecords.value.filter { it.studentId == wardId }
+                val fee = wardFees.firstOrNull { it.pendingAmount == amt }
+                  ?: wardFees.firstOrNull { it.pendingAmount > 0L }
+                if(fee==null) navController.navigate(Screen.Fees.route) else {
+                  onResetPayment();paymentModalFeeId=fee.id;paymentModalStudentName=name;paymentModalAmount=fee.pendingAmount;showFeePaymentModal=true
+                }
+              }
+            },
+            onShowApplyLeave = { showApplyLeaveDialog = true }
           )
         }
       }
@@ -462,6 +481,22 @@ fun ScholaErpApp(
       // Academics & Gradebook
       composable(Screen.Timetable.route) {
         TimetableScreen(repository = repository)
+      }
+
+      // The Attendance tab is in the dock for every role, and both screens for it already
+      // existed but were never wired to a route, so the tab did nothing. The principal and
+      // admin get the whole-school register; teachers, students and parents the class one.
+      composable(Screen.Attendance.route) {
+        // Staff only. The class register shows every pupil's name, admission number and
+        // attendance, and can submit the roll call, so a student or parent has no business
+        // here: they get nothing on this route rather than a read-only register.
+        when (currentUser.role) {
+          UserRole.PRINCIPAL, UserRole.ADMIN ->
+            PrincipalAttendanceScreen(repository = repository, onBack = { navController.popBackStack() })
+          UserRole.TEACHER ->
+            AttendanceScreen(repository = repository, onBack = { navController.popBackStack() })
+          else -> LaunchedEffect(Unit) { navController.popBackStack() }
+        }
       }
 
       composable(Screen.Homework.route) {
@@ -670,14 +705,14 @@ private fun LoadingScreen(onReady: () -> Unit) {
   Box(
     modifier = Modifier
       .fillMaxSize()
-      .background(ScholaLinen),
+      .background(PanelColors.Canvas),
     contentAlignment = Alignment.Center
   ) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
       CircularProgressIndicator(
         modifier = Modifier.size(44.dp),
-        color = ScholaTerracotta,
-        trackColor = ScholaOnyxBorder,
+        color = PanelColors.Ink,
+        trackColor = PanelColors.Hairline,
         strokeWidth = 4.dp
       )
       Spacer(modifier = Modifier.height(Spacing.s3))
@@ -685,7 +720,7 @@ private fun LoadingScreen(onReady: () -> Unit) {
         text = "Preparing your dashboard…",
         style = MaterialTheme.typography.titleMedium,
         fontWeight = FontWeight.Medium,
-        color = ScholaTextSecondary
+        color = PanelColors.MutedDeep
       )
     }
   }

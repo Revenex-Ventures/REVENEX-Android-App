@@ -24,6 +24,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.datasource.DataMode
+import com.example.data.datasource.SupabaseProvider
 import com.example.data.model.UserRole
 import com.example.data.repository.ErpDataRepository
 import com.example.ui.components.RevenexLogoCrest
@@ -46,6 +47,8 @@ fun AuthScreen(
   onLoginSuccess: () -> Unit
 ) {
   val dataMode by repository.dataMode.collectAsState()
+  // No supabase.local.properties in this build: no backend to switch to, so the toggle stays closed.
+  val supabaseConfigured = remember { SupabaseProvider.isConfigured }
   var isLoggingIn by remember { mutableStateOf(false) }
   var errorMessage by remember { mutableStateOf<String?>(null) }
 
@@ -135,16 +138,24 @@ fun AuthScreen(
             )
           }
           FilterChip(
-            enabled = !isLoggingIn,
+            enabled = !isLoggingIn && supabaseConfigured,
             selected = dataMode == DataMode.SUPABASE_DEMO,
             onClick = {
+              if (!supabaseConfigured) {
+                errorMessage = "Supabase is not configured in this build."
+                return@FilterChip
+              }
               val nextMode = if (dataMode == DataMode.DEMO) DataMode.SUPABASE_DEMO else DataMode.DEMO
               repository.setDataMode(nextMode)
               errorMessage = null
             },
             label = {
               Text(
-                text = if (dataMode == DataMode.DEMO) "Use Supabase Demo" else "Switch to Demo Mode",
+                text = when {
+                  !supabaseConfigured -> "Not configured"
+                  dataMode == DataMode.DEMO -> "Use Supabase Demo"
+                  else -> "Switch to Demo Mode"
+                },
                 fontSize = 12.sp
               )
             },
@@ -155,6 +166,16 @@ fun AuthScreen(
             )
           )
         }
+      }
+
+      if (!supabaseConfigured) {
+        Text(
+          text = "Supabase is not configured in this build, so only the demo data is available.",
+          style = MaterialTheme.typography.labelSmall,
+          color = Color.White.copy(alpha = 0.7f),
+          textAlign = TextAlign.Center,
+          modifier = Modifier.fillMaxWidth().padding(top = 6.dp)
+        )
       }
 
       Spacer(modifier = Modifier.height(16.dp))

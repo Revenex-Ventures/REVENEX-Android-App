@@ -611,7 +611,7 @@ fun ScholaFloatingDock(
           .size(46.dp)
           .align(Alignment.Center)
           .clip(CircleShape)
-          .background(InkBlack)
+          .background(com.example.ui.theme.PanelColors.Yellow)
           .border(1.dp, Color.White.copy(alpha = 0.16f), CircleShape),
         contentAlignment = Alignment.Center
       ) {
@@ -619,7 +619,7 @@ fun ScholaFloatingDock(
         Icon(
           imageVector = ridingItem.selectedIcon,
           contentDescription = ridingItem.label,
-          tint = ScholaTerracotta,
+          tint = InkBlack,
           modifier = Modifier
             .size(24.dp)
             .graphicsLayer { translationY = iconPop.value.dp.toPx() }
@@ -654,7 +654,8 @@ fun ScholaFloatingDock(
             Icon(
               imageVector = if (isSelected) item.selectedIcon else item.unselectedIcon,
               contentDescription = item.label,
-              tint = if (isSelected) Color.Transparent else Color.White.copy(alpha = 0.7f),
+              // Unselected items are cream, not greyed out: they still belong to the bar.
+              tint = if (isSelected) Color.Transparent else com.example.ui.theme.PanelColors.Cream,
               modifier = Modifier.size(24.dp)
             )
           }
@@ -662,7 +663,7 @@ fun ScholaFloatingDock(
             text = item.label,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
-            color = if (isSelected) Color.White else Color.White.copy(alpha = 0.7f),
+            color = if (isSelected) com.example.ui.theme.PanelColors.Yellow else com.example.ui.theme.PanelColors.Cream,
             fontSize = if (isSelected) 10.sp else 9.sp,
             fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
             modifier = Modifier.offset(y = (-16).dp)

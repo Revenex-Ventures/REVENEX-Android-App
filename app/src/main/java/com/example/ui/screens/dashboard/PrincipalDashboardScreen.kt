@@ -1,6 +1,10 @@
 package com.example.ui.screens.dashboard
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.Image
+import androidx.compose.ui.res.painterResource
+import com.example.R
+import java.text.SimpleDateFormat
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -29,6 +33,7 @@ import com.example.data.repository.ErpDataRepository
 import com.example.ui.components.*
 import com.example.ui.navigation.Screen
 import com.example.ui.theme.*
+import java.util.Calendar
 import java.util.Locale
 
 @Composable
@@ -46,6 +51,7 @@ fun PrincipalDashboardScreen(
   val auditLogs by repository.auditLogs.collectAsState()
   val classAttendanceMap by repository.classAttendance.collectAsState()
   val notices by repository.notices.collectAsState()
+  val leaveRequests by repository.leaveRequests.collectAsState()
   val examSchedules by repository.examSchedules.collectAsState()
 
   val totalStudents = students.size
@@ -61,218 +67,229 @@ fun PrincipalDashboardScreen(
   }
   val formattedAttendance = String.format(Locale.US, "%.1f", overallAttendance)
 
+  val pendingLeave = remember(leaveRequests) {
+    leaveRequests.firstOrNull { it.status == LeaveStatus.PENDING }
+  }
+  val largestUnpaid = remember(invoices) {
+    invoices.filter { it.pendingAmount > 0 }.maxByOrNull { it.pendingAmount }
+  }
+  val thingsToDo = listOfNotNull(pendingLeave, largestUnpaid).size
+  val collectedShare = if (totalBilled > 0) (totalCollected.toFloat() / totalBilled.toFloat()) else 0f
+  val markedClasses = remember(classAttendanceMap) { classAttendanceMap.values.toList() }
+  val todayRegister = markedClasses.firstOrNull()
+  val absentFromRegister = todayRegister?.studentList?.firstOrNull { it.status == AttendanceStatus.ABSENT }
+  val latestNotice = remember(notices) { notices.firstOrNull() }
+  val comingUp = remember(examSchedules) { examSchedules.take(2) }
+
+  val displayName = remember(currentUser.name) { currentUser.name.trim() }
+  val initials = remember(currentUser) {
+    currentUser.avatarInitials.ifBlank {
+      displayName.split(" ").filter { it.isNotBlank() }.take(2)
+        .map { it.first().uppercaseChar() }.joinToString("")
+    }
+  }
+  val greeting = remember {
+    val hour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
+    when {
+      hour < 12 -> "Morning"
+      hour < 17 -> "Afternoon"
+      else -> "Evening"
+    }
+  }
+  val todayLabel = remember { SimpleDateFormat("EEEE, d MMMM", Locale.US).format(java.util.Date()) }
+  val openInvoices = remember(invoices) { invoices.count { it.pendingAmount > 0 } }
+
   LazyColumn(
     modifier = Modifier
       .fillMaxSize()
-      .background(GlassBgTransparent)
+      .background(PanelColors.Canvas)
       .testTag("principal_dashboard_list"),
-    contentPadding = PaddingValues(start = Spacing.s4, end = Spacing.s4, top = Spacing.s2, bottom = Spacing.xl24)
+    contentPadding = PaddingValues(bottom = Spacing.xl24)
   ) {
-    // 1. OPERATIONS HERO CARD (Dark Onyx Surface, 22dp corners, 1px border)
+    // 0. WHO IS READING THIS
     item {
-      AnimatedFadeIn(delayMillis = 0) {
-        FeatureHeroCard(
-          cycleTitle = "Academic Cycle 2026-2027 • Executive Desk",
-          categoryBadge = "Q3 Operations Active",
-          primaryStatistic = "₹${String.format(Locale.US, "%,.1f", (totalCollected / 100000.0))}k",
-          statisticLabel = "Net Tuition Revenue Realized",
-          secondaryKeyMetric = "$formattedAttendance%",
-          secondaryMetricLabel = "Daily Roll Call Rate",
-          actionButtonText = "Review Institutional Ledger",
-          onActionClick = { onNavigateTo(Screen.Fees.route) },
-          badgeBgColor = ScholaTerracottaContainer,
-          badgeTextColor = ScholaOnTerracottaContainer,
-          heroHighlightColor = ScholaTerracotta,
-          modifier = Modifier.padding(bottom = Spacing.s4)
+      Row(
+        modifier = Modifier
+          .fillMaxWidth()
+          .padding(start = 20.dp, end = 20.dp, top = 14.dp, bottom = 16.dp),
+        verticalAlignment = Alignment.CenterVertically
+      ) {
+        Box(
+          modifier = Modifier
+            .size(38.dp)
+            .clip(RoundedCornerShape(13.dp))
+            .background(PanelColors.Ink),
+          contentAlignment = Alignment.Center
+        ) {
+          Text(
+            text = initials,
+            color = PanelColors.Cream,
+            fontSize = 13.sp,
+            fontWeight = FontWeight.Bold
+          )
+        }
+        Spacer(modifier = Modifier.width(11.dp))
+        Column {
+          Text(
+            text = "$greeting, $displayName",
+            color = PanelColors.Ink,
+            fontSize = 19.sp,
+            fontWeight = FontWeight.Bold,
+            letterSpacing = (-0.6).sp,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis
+          )
+          Text(
+            text = todayLabel,
+            color = PanelColors.Muted,
+            fontSize = 10.sp,
+            fontWeight = FontWeight.Medium
+          )
+        }
+      }
+    }
+
+    // 1. WHAT NEEDS HIS NAME TODAY, WITH HIM IN THE CARD
+    item {
+      Box(
+        modifier = Modifier
+          .fillMaxWidth()
+          .padding(horizontal = 20.dp)
+          .clip(RoundedCornerShape(30.dp))
+          .background(PanelColors.Yellow)
+      ) {
+        Image(
+          painter = painterResource(id = R.drawable.principal_hero),
+          contentDescription = null,
+          modifier = Modifier
+            .align(Alignment.BottomEnd)
+            .offset(x = 18.dp, y = 10.dp)
+            .width(135.dp)
         )
-      }
-    }
-
-    // 2. HORIZONTAL WORKFLOW PILLS
-    item {
-      AnimatedFadeIn(delayMillis = 100) {
-        Column(modifier = Modifier.padding(bottom = Spacing.s4)) {
-          SectionHeader(title = "Workflow Shortcuts")
-          LazyRow(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(Spacing.s2)
-          ) {
-            item {
-              WorkflowQuickPill(
-                title = "Command Palette",
-                icon = Icons.Default.Terminal,
-                onClick = { onNavigateTo(Screen.GlobalSearch.route) },
-                isHighlighted = true
+        Column(
+          modifier = Modifier
+            .fillMaxWidth()
+            .padding(start = 18.dp, end = 18.dp, top = 18.dp, bottom = 18.dp)
+        ) {
+          Row(verticalAlignment = Alignment.Top) {
+            Text(
+              text = "$thingsToDo",
+              color = PanelColors.Ink,
+              fontSize = 42.sp,
+              fontWeight = FontWeight.Bold,
+              letterSpacing = (-2).sp,
+              lineHeight = 40.sp
+            )
+            Column(modifier = Modifier.padding(start = 12.dp)) {
+              Text(
+                text = if (thingsToDo == 1) "thing needs you today" else "things need you today",
+                color = PanelColors.Ink,
+                fontSize = 17.sp,
+                fontWeight = FontWeight.Bold,
+                letterSpacing = (-0.5).sp,
+                lineHeight = 19.sp,
+                maxLines = 2
               )
-            }
-            item {
-              WorkflowQuickPill(
-                title = "Take Roll Call",
-                icon = Icons.Default.FactCheck,
-                onClick = { onNavigateTo(Screen.Attendance.route) }
-              )
-            }
-            item {
-              WorkflowQuickPill(
-                title = "Enroll Scholar",
-                icon = Icons.Default.PersonAdd,
-                onClick = onShowAddStudent
-              )
-            }
-            item {
-              WorkflowQuickPill(
-                title = "View Ledger",
-                icon = Icons.Default.AccountBalanceWallet,
-                onClick = { onNavigateTo(Screen.Fees.route) }
-              )
-            }
-            item {
-              WorkflowQuickPill(
-                title = "Broadcast Alert",
-                icon = Icons.Default.Campaign,
-                onClick = onShowCreateNotice
+              Spacer(modifier = Modifier.height(5.dp))
+              Text(
+                text = if (thingsToDo == 1) "1 RECORD, BOTH HERE" else "$thingsToDo RECORDS, BOTH HERE",
+                color = PanelColors.OnYellowSoft,
+                fontSize = 8.sp,
+                fontWeight = FontWeight.Bold,
+                letterSpacing = 1.sp
               )
             }
           }
-        }
-      }
-    }
-
-    // 3. 2x2 GRID OF COMPACT STAT TILES
-    item {
-      AnimatedFadeIn(delayMillis = 200) {
-        Column(modifier = Modifier.padding(bottom = Spacing.s4)) {
-          SectionHeader(title = "Operational Health Matrix")
-
-          // Row 1: Active Scholars & Daily Attendance
-          Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(Spacing.s3)
-          ) {
-            CompactStatTile(
-              categoryLabel = "Active Scholars",
-              statCounter = totalStudents.toString(),
-              icon = Icons.Default.Groups,
-              iconTint = ScholaTerracotta,
-              iconContainerColor = ScholaTerracottaContainer,
-              deltaText = "Demo dataset",
-              isPositiveDelta = true,
-              modifier = Modifier.weight(1f),
-              onClick = { onNavigateTo(Screen.Students.route) }
-            )
-
-            CompactStatTile(
-              categoryLabel = "Daily Attendance",
-              statCounter = "$formattedAttendance%",
-              icon = Icons.Default.HowToReg,
-              iconTint = Color(0xFF15803D),
-              iconContainerColor = StatusSuccessBg,
-              deltaText = "Recorded rate",
-              isPositiveDelta = true,
-              modifier = Modifier.weight(1f),
-              onClick = { onNavigateTo(Screen.Attendance.route) }
-            )
-          }
-
-          Spacer(modifier = Modifier.height(Spacing.s3))
-
-          // Row 2: Outstanding Receivables & Active Faculty
-          Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(Spacing.s3)
-          ) {
-            CompactStatTile(
-              categoryLabel = "Receivables Due",
-              statCounter = "₹${totalReceivables / 100000L}k",
-              icon = Icons.Default.ReceiptLong,
-              iconTint = StatusDangerText,
-              iconContainerColor = StatusDangerBg,
-              deltaText = "${overdueInvoices.size} Overdue",
-              isPositiveDelta = false,
-              modifier = Modifier.weight(1f),
-              onClick = { onNavigateTo(Screen.Fees.route) }
-            )
-
-            CompactStatTile(
-              categoryLabel = "Active Faculty",
-              statCounter = totalFaculty.toString(),
-              icon = Icons.Default.Groups,
-              iconTint = ScholaGold,
-              iconContainerColor = ScholaGoldContainer,
-              deltaText = "Demo dataset",
-              isPositiveDelta = true,
-              modifier = Modifier.weight(1f),
-              onClick = { onNavigateTo(Screen.Teachers.route) }
-            )
-          }
-        }
-      }
-    }
-
-    // 4. OVERDUE ALERTS CARD
-    if (overdueInvoices.isNotEmpty()) {
-      item {
-        AnimatedFadeIn(delayMillis = 250) {
-          Box(
-            modifier = Modifier
-              .fillMaxWidth()
-              .padding(bottom = Spacing.s4)
-              .clip(RoundedCornerShape(Radius.lg))
-              .background(StatusDangerBg)
-              .border(1.dp, StatusDangerText.copy(alpha = 0.3f), RoundedCornerShape(Radius.lg))
-              .padding(Spacing.cardPadding)
-          ) {
-            Row(
-              modifier = Modifier.fillMaxWidth(),
-              horizontalArrangement = Arrangement.SpaceBetween,
-              verticalAlignment = Alignment.CenterVertically
-            ) {
-              Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.weight(1f)
-              ) {
-                Box(
-                  modifier = Modifier
-                    .size(40.dp)
-                    .background(StatusDangerText, CircleShape),
-                  contentAlignment = Alignment.Center
-                ) {
-                  Icon(
-                    imageVector = Icons.Default.WarningAmber,
-                    contentDescription = null,
-                    tint = Color.White,
-                    modifier = Modifier.size(22.dp)
-                  )
-                }
-                Spacer(modifier = Modifier.width(Spacing.s3))
-                Column {
-                  Text(
-                    text = "${overdueInvoices.size} Accounts Overdue (>10 Days)",
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.Bold,
-                    color = StatusDangerText
-                  )
-                  Text(
-                    text = "₹${overdueInvoices.sumOf { it.pendingAmount } / 100000L}k outstanding tuition requiring bursar review.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = StatusDangerText.copy(alpha = 0.85f),
-                    fontSize = 12.sp
-                  )
-                }
-              }
-              Surface(
-                shape = RoundedCornerShape(Radius.pill),
-                color = StatusDangerText,
+          Spacer(modifier = Modifier.height(58.dp))
+          Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            if (pendingLeave != null) {
+              Column(
                 modifier = Modifier
-                  .clip(RoundedCornerShape(Radius.pill))
-                  .clickable { onNavigateTo(Screen.Fees.route) }
+                  .weight(1.3f)
+                  .clip(RoundedCornerShape(22.dp))
+                  .background(PanelColors.CardWhite)
+                  .padding(15.dp)
+              ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                  Text(
+                    text = "01",
+                    color = PanelColors.Ink,
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.Bold
+                  )
+                  Spacer(modifier = Modifier.width(7.dp))
+                  Text(
+                    text = "LEAVE REQUEST",
+                    color = PanelColors.MutedSoft,
+                    fontSize = 7.sp,
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = 0.9.sp
+                  )
+                }
+                Spacer(modifier = Modifier.height(7.dp))
+                Text(
+                  text = "${pendingLeave.applicantName}'s ${pendingLeave.leaveType.lowercase()} leave",
+                  color = PanelColors.Ink,
+                  fontSize = 14.sp,
+                  fontWeight = FontWeight.Bold,
+                  letterSpacing = (-0.4).sp,
+                  maxLines = 2,
+                  overflow = TextOverflow.Ellipsis
+                )
+                Spacer(modifier = Modifier.height(4.dp))
+                Text(
+                  text = "${pendingLeave.classOrDept} \u00b7 ${pendingLeave.startDate} to ${pendingLeave.endDate}, asked ${pendingLeave.appliedDate}",
+                  color = PanelColors.Muted,
+                  fontSize = 9.5.sp,
+                  fontWeight = FontWeight.Medium,
+                  maxLines = 2,
+                  overflow = TextOverflow.Ellipsis
+                )
+                Spacer(modifier = Modifier.height(11.dp))
+                PanelInkPill(
+                  text = "Approve leave",
+                  onClick = { onNavigateTo(Screen.Attendance.route) }
+                )
+              }
+            }
+            if (largestUnpaid != null) {
+              Column(
+                modifier = Modifier
+                  .weight(0.8f)
+                  .clip(RoundedCornerShape(22.dp))
+                  .background(PanelColors.YellowWash)
+                  .padding(15.dp)
               ) {
                 Text(
-                  text = "Review",
-                  color = Color.White,
-                  style = MaterialTheme.typography.labelSmall,
+                  text = "02",
+                  color = PanelColors.Ink,
+                  fontSize = 15.sp,
+                  fontWeight = FontWeight.Bold
+                )
+                Spacer(modifier = Modifier.height(28.dp))
+                Text(
+                  text = "UNPAID FEES",
+                  color = PanelColors.OnYellowSoft,
+                  fontSize = 7.sp,
                   fontWeight = FontWeight.Bold,
-                  modifier = Modifier.padding(horizontal = Spacing.s3, vertical = 6.dp)
+                  letterSpacing = 0.9.sp
+                )
+                Spacer(modifier = Modifier.height(4.dp))
+                Text(
+                  text = rupee(largestUnpaid.pendingAmount),
+                  color = PanelColors.Ink,
+                  fontSize = 15.sp,
+                  fontWeight = FontWeight.Bold,
+                  letterSpacing = (-0.4).sp
+                )
+                Spacer(modifier = Modifier.height(3.dp))
+                Text(
+                  text = largestUnpaid.studentName,
+                  color = PanelColors.Muted,
+                  fontSize = 9.sp,
+                  fontWeight = FontWeight.Medium,
+                  maxLines = 1,
+                  overflow = TextOverflow.Ellipsis
                 )
               }
             }
@@ -281,117 +298,215 @@ fun PrincipalDashboardScreen(
       }
     }
 
-    // 5. ATTENDANCE & ACADEMIC TREND CHARTS
+    // 2. THE MONEY
     item {
-      AnimatedFadeIn(delayMillis = 300) {
-        Column(modifier = Modifier.padding(bottom = Spacing.s4)) {
-          SectionHeader(
-            title = "Cohort Attendance Analytics",
-            actionText = "Full Matrix",
-            onActionClick = { onNavigateTo(Screen.Attendance.route) }
-          )
-          SimpleBarChart(
-            title = "Weekly Attendance Trend (Mon - Fri)",
-            data = listOf(
-              "Mon" to 96.8f,
-              "Tue" to 97.4f,
-              "Wed" to 96.2f,
-              "Thu" to 95.8f,
-              "Fri" to 97.1f
-            ),
-            barColor = ScholaTerracotta
-          )
+      Box(modifier = Modifier.padding(horizontal = 20.dp).padding(top = 14.dp)) {
+        PanelCard(ground = PanelColors.Coral) {
+          Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
+          ) {
+            Column(modifier = Modifier.weight(1f)) {
+              PanelSectionLabel(
+                label = "Fees still owed",
+                color = PanelColors.OnCoral.copy(alpha = 0.75f)
+              )
+              Spacer(modifier = Modifier.height(7.dp))
+              Text(
+                text = rupee(totalReceivables),
+                color = PanelColors.OnCoral,
+                fontSize = 27.sp,
+                fontWeight = FontWeight.Bold,
+                letterSpacing = (-1.1).sp,
+                lineHeight = 29.sp
+              )
+              Spacer(modifier = Modifier.height(5.dp))
+              Text(
+                text = buildString {
+                  append(if (openInvoices == 1) "1 invoice open" else "$openInvoices invoices open")
+                  if (overdueInvoices.isNotEmpty()) {
+                    append(" \u00b7 ")
+                    append(if (overdueInvoices.size == 1) "1 overdue" else "${overdueInvoices.size} overdue")
+                  }
+                },
+                color = PanelColors.OnCoral.copy(alpha = 0.8f),
+                fontSize = 10.sp,
+                fontWeight = FontWeight.SemiBold
+              )
+              Spacer(modifier = Modifier.height(12.dp))
+              PanelGhostPill(
+                text = "Send reminders",
+                ground = PanelColors.CardWhite,
+                onGround = PanelColors.OnCoral,
+                onClick = { onNavigateTo(Screen.Fees.route) }
+              )
+            }
+            PanelRing(
+              fraction = collectedShare,
+              trackColor = PanelColors.OnCoral.copy(alpha = 0.22f),
+              progressColor = PanelColors.OnCoral,
+              label = "${(collectedShare * 100).toInt()}%\nCOLLECTED",
+              labelColor = PanelColors.OnCoral
+            )
+          }
         }
       }
     }
 
-    // 6. RECENT AUDIT STREAM FEED
+    // 3. THE REGISTER, AND WHAT THE SCHOOL WAS TOLD
     item {
-      AnimatedFadeIn(delayMillis = 350) {
-        Column(modifier = Modifier.padding(bottom = Spacing.s4)) {
-          SectionHeader(
-            title = "Real-Time Institutional Audit Stream",
-            actionText = "Audit Hub",
-            onActionClick = { onNavigateTo(Screen.Notices.route) }
+      Box(modifier = Modifier.padding(horizontal = 20.dp).padding(top = 14.dp)) {
+        PanelCard(ground = PanelColors.Lavender) {
+          PanelSectionLabel(
+            label = "Today's register",
+            color = PanelColors.OnLavender.copy(alpha = 0.72f)
           )
-
-          Column(
-            modifier = Modifier.fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(Spacing.s2)
-          ) {
-            auditLogs.take(4).forEach { log ->
-              AppCard(modifier = Modifier.fillMaxWidth()) {
-                Row(
-                  modifier = Modifier.fillMaxWidth(),
-                  verticalAlignment = Alignment.CenterVertically
-                ) {
-                  Box(
-                    modifier = Modifier
-                      .size(38.dp)
-                      .clip(CircleShape)
-                      .background(
-                        when (log.actionType) {
-                          "ROLL_CALL" -> StatusSuccessBg
-                          "FEE_PAYMENT" -> ScholaTerracottaContainer
-                          "GRADEBOOK" -> Color(0xFFEDE9FE)
-                          else -> ScholaSlateContainer
-                        }
-                      ),
-                    contentAlignment = Alignment.Center
-                  ) {
-                    Icon(
-                      imageVector = when (log.actionType) {
-                        "ROLL_CALL" -> Icons.Default.CheckCircle
-                        "FEE_PAYMENT" -> Icons.Default.AttachMoney
-                        "GRADEBOOK" -> Icons.Default.Grade
-                        else -> Icons.Default.HistoryEdu
-                      },
-                      contentDescription = null,
-                      tint = when (log.actionType) {
-                        "ROLL_CALL" -> StatusSuccessText
-                        "FEE_PAYMENT" -> ScholaTerracotta
-                        "GRADEBOOK" -> ScholaTerracottaDark
-                        else -> ScholaSlateNavy
-                      },
-                      modifier = Modifier.size(20.dp)
-                    )
-                  }
-
-                  Spacer(modifier = Modifier.width(Spacing.s3))
-
-                  Column(modifier = Modifier.weight(1f)) {
-                    Row(
-                      modifier = Modifier.fillMaxWidth(),
-                      horizontalArrangement = Arrangement.SpaceBetween,
-                      verticalAlignment = Alignment.CenterVertically
-                    ) {
-                      Text(
-                        text = log.actionSummary,
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.Bold
-                      )
-                      Text(
-                        text = log.timestamp,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = ScholaMuted,
-                        fontSize = 12.sp
-                      )
-                    }
-                    Text(
-                      text = "${log.actorName} (${log.actorRole}) • ${log.details}",
-                      style = MaterialTheme.typography.bodySmall,
-                      color = ScholaTextSecondary,
-                      fontSize = 12.sp,
-                      maxLines = 2,
-                      overflow = TextOverflow.Ellipsis
-                    )
-                  }
+          Spacer(modifier = Modifier.height(7.dp))
+          Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+              text = if (todayRegister != null) "${todayRegister.presentCount}" else "0",
+              color = PanelColors.OnLavender,
+              fontSize = 30.sp,
+              fontWeight = FontWeight.Bold,
+              letterSpacing = (-1.2).sp,
+              lineHeight = 32.sp
+            )
+            Spacer(modifier = Modifier.width(10.dp))
+            Column {
+              if (todayRegister != null) {
+                Text(
+                  text = "of ${todayRegister.totalStudents} present, Class ${todayRegister.classGrade}-${todayRegister.division}",
+                  color = PanelColors.OnLavender,
+                  fontSize = 11.5.sp,
+                  fontWeight = FontWeight.Bold,
+                  maxLines = 1,
+                  overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                  text = if (markedClasses.size <= 1) {
+                    "No other class marked yet"
+                  } else {
+                    "${markedClasses.size} classes marked today"
+                  },
+                  color = PanelColors.OnLavender.copy(alpha = 0.7f),
+                  fontSize = 9.5.sp,
+                  fontWeight = FontWeight.Medium
+                )
+                if (absentFromRegister != null) {
+                  Text(
+                    text = "${absentFromRegister.studentName} absent",
+                    color = PanelColors.OnLavender.copy(alpha = 0.7f),
+                    fontSize = 9.5.sp,
+                    fontWeight = FontWeight.Medium,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                  )
                 }
+              } else {
+                Text(
+                  text = "No register marked today",
+                  color = PanelColors.OnLavender,
+                  fontSize = 11.5.sp,
+                  fontWeight = FontWeight.Bold
+                )
+              }
+            }
+          }
+          if (latestNotice != null) {
+            Spacer(modifier = Modifier.height(13.dp))
+            Row(
+              modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(18.dp))
+                .background(PanelColors.Mint)
+                .padding(12.dp),
+              verticalAlignment = Alignment.CenterVertically
+            ) {
+              Box(
+                modifier = Modifier
+                  .size(20.dp)
+                  .clip(RoundedCornerShape(7.dp))
+                  .background(PanelColors.OnMint),
+                contentAlignment = Alignment.Center
+              ) {
+                Text(
+                  text = "\u2713",
+                  color = PanelColors.Mint,
+                  fontSize = 10.sp,
+                  fontWeight = FontWeight.Bold
+                )
+              }
+              Spacer(modifier = Modifier.width(9.dp))
+              Column(modifier = Modifier.weight(1f)) {
+                Text(
+                  text = latestNotice.title,
+                  color = PanelColors.OnMint,
+                  fontSize = 11.5.sp,
+                  fontWeight = FontWeight.Bold,
+                  maxLines = 1,
+                  overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                  text = "posted ${latestNotice.publishedDate}",
+                  color = PanelColors.OnMintSoft.copy(alpha = 0.8f),
+                  fontSize = 9.sp,
+                  fontWeight = FontWeight.Medium
+                )
               }
             }
           }
         }
       }
     }
+
+    // 4. WHAT IS COMING
+    item {
+      Box(modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 4.dp)) {
+        PanelSectionLabel(
+          label = "Coming up",
+          trailing = if (comingUp.size == 1) "1 date" else "${comingUp.size} dates"
+        )
+      }
+    }
+    if (comingUp.isEmpty()) {
+      item {
+        Box(modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp)) {
+          PanelCard {
+            Text(
+              text = "Nothing scheduled.",
+              color = PanelColors.Muted,
+              fontSize = 11.sp,
+              fontWeight = FontWeight.Medium
+            )
+          }
+        }
+      }
+    } else {
+      items(comingUp, key = { it.id }) { exam ->
+        Box(modifier = Modifier.padding(horizontal = 20.dp, vertical = 6.dp)) {
+          PanelCard {
+            Text(
+              text = exam.title,
+              color = PanelColors.Ink,
+              fontSize = 13.sp,
+              fontWeight = FontWeight.Bold,
+              maxLines = 2,
+              overflow = TextOverflow.Ellipsis
+            )
+            Spacer(modifier = Modifier.height(3.dp))
+            Text(
+              text = "${exam.startDate} to ${exam.endDate} \u00b7 Class ${exam.classGrade}",
+              color = PanelColors.Muted,
+              fontSize = 9.5.sp,
+              fontWeight = FontWeight.Medium
+            )
+          }
+        }
+      }
+    }
   }
 }
+
+/** Rupee amounts are stored in paise, the same as the rest of the ledger. */
+private fun rupee(amount: Long): String =
+  "\u20b9" + String.format(Locale.US, "%,d", amount / 100)
