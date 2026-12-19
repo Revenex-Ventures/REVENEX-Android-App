@@ -155,7 +155,7 @@ fun PrincipalAttendanceScreen(
               Card(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(containerColor = PanelColors.CardWhite)
+                colors = CardDefaults.cardColors(containerColor = ScholaOnyxSurface)
               ) {
                 Column(
                   modifier = Modifier
@@ -167,12 +167,12 @@ fun PrincipalAttendanceScreen(
                     text = "Overall School Attendance Rate",
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
-                    color = PanelColors.Ink
+                    color = ScholaOnyxText
                   )
                   Text(
                     text = "Synced: $currentDate",
                     style = MaterialTheme.typography.bodySmall,
-                    color = PanelColors.MutedDeep
+                    color = ScholaOnyxMuted
                   )
 
                   Spacer(modifier = Modifier.height(20.dp))
@@ -184,8 +184,8 @@ fun PrincipalAttendanceScreen(
                       label = "Average Presence",
                       size = VitalRingSize.HERO,
                       gradientStart = if (schoolStats.pct >= 75.0) StatusSuccessText else StatusDangerText,
-                      trackColor = PanelColors.Hairline,
-                      textColor = PanelColors.Ink
+                      trackColor = ScholaOnyxBorder,
+                      textColor = ScholaOnyxText
                     )
                   }
 
@@ -197,18 +197,18 @@ fun PrincipalAttendanceScreen(
                     horizontalArrangement = Arrangement.SpaceEvenly
                   ) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                      Text("Present", style = MaterialTheme.typography.labelSmall, color = PanelColors.MutedDeep)
+                      Text("Present", style = MaterialTheme.typography.labelSmall, color = ScholaOnyxMuted)
                       Text("${schoolStats.present}", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = StatusSuccessText)
                     }
-                    Divider(modifier = Modifier.height(30.dp).width(1.dp), color = PanelColors.Hairline)
+                    Divider(modifier = Modifier.height(30.dp).width(1.dp), color = ScholaOnyxBorder)
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                      Text("Absent", style = MaterialTheme.typography.labelSmall, color = PanelColors.MutedDeep)
+                      Text("Absent", style = MaterialTheme.typography.labelSmall, color = ScholaOnyxMuted)
                       Text("${schoolStats.absent}", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = StatusErrorText)
                     }
-                    Divider(modifier = Modifier.height(30.dp).width(1.dp), color = PanelColors.Hairline)
+                    Divider(modifier = Modifier.height(30.dp).width(1.dp), color = ScholaOnyxBorder)
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                      Text("Late", style = MaterialTheme.typography.labelSmall, color = PanelColors.MutedDeep)
-                      Text("${schoolStats.late}", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = PanelColors.OnYellowSoft)
+                      Text("Late", style = MaterialTheme.typography.labelSmall, color = ScholaOnyxMuted)
+                      Text("${schoolStats.late}", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = RevenexGold)
                     }
                   }
                 }
@@ -243,13 +243,13 @@ fun PrincipalAttendanceScreen(
                   Box(
                     modifier = Modifier
                       .size(50.dp)
-                      .background(PanelColors.YellowWash, CircleShape),
+                      .background(RevenexPrimaryContainer, CircleShape),
                     contentAlignment = Alignment.Center
                   ) {
                     Text(
                       text = classSection,
                       fontWeight = FontWeight.Bold,
-                      color = PanelColors.Ink,
+                      color = RevenexBlue,
                       fontSize = 15.sp
                     )
                   }

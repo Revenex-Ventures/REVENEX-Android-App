@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
@@ -27,10 +26,6 @@ import com.example.data.repository.ErpDataRepository
 import com.example.ui.components.*
 import com.example.ui.theme.*
 import kotlinx.coroutines.delay
-import java.text.SimpleDateFormat
-import java.util.Calendar
-import java.util.Locale
-import java.util.TimeZone
 
 // ============================================================================
 // ACADEMIC SCHEDULE & GRADEBOOK WORKSPACE
@@ -43,19 +38,19 @@ fun TimetableScreen(
   val currentUser by repository.currentUser.collectAsState()
   val timetable by repository.timetable.collectAsState()
   val gradebookEntries by repository.gradebookEntries.collectAsState()
-  val students by repository.students.collectAsState()
-  val classAttendance by repository.classAttendance.collectAsState()
+  val dataMode by repository.dataMode.collectAsState()
 
   var selectedSubTab by remember { mutableStateOf(0) } // 0 = Timetable & Slots, 1 = Gradebook & GPA
+  var selectedDay by remember { mutableStateOf("Monday") }
+  val days = listOf("Monday", "Tuesday", "Wednesday", "Thursday", "Friday")
+
+  val filteredSlots = remember(timetable, selectedDay) {
+    timetable
+      .filter { it.dayOfWeek.equals(selectedDay, ignoreCase = true) }
+      .sortedBy { it.periodNumber }
+  }
 
   val todayName = remember { currentDayOfWeekName() }
-  val strip = remember { stripDatesAroundToday() }
-  var selectedIndex by remember {
-    mutableIntStateOf(strip.indexOfFirst { it.date.isToday }.coerceAtLeast(0))
-  }
-  val selectedDay = strip[selectedIndex].fullDay
-  val isTeacher = currentUser.role == UserRole.TEACHER
-
   var nowMinutes by remember { mutableIntStateOf(currentMinutesOfDay()) }
   LaunchedEffect(Unit) {
     while (true) {
@@ -64,189 +59,230 @@ fun TimetableScreen(
     }
   }
 
-  // The signed-in person's own schedule: a teacher's own periods, or the
-  // timetable of the class a student sits in. Nothing is shown that is not theirs.
-  val scopedSlots = remember(timetable, currentUser, isTeacher) {
-    if (isTeacher) {
-      timetable.filter { it.teacherName.equals(currentUser.name, ignoreCase = true) }
-    } else {
-      val grade = currentUser.associatedClass.substringBefore("-").trim()
-      val division = currentUser.associatedClass.substringAfter("-", "").trim()
-      timetable.filter {
-        (grade.isBlank() || it.classGrade == grade) && (division.isBlank() || it.division == division)
-      }
-    }
-  }
-
-  val daySlots = remember(scopedSlots, selectedDay) {
-    scopedSlots
-      .filter { it.dayOfWeek.equals(selectedDay, ignoreCase = true) }
-      .sortedBy { it.periodNumber }
-  }
-
-  val dates = remember(strip, scopedSlots) {
-    strip.map { day ->
-      day.date.copy(
-        hasClass = scopedSlots.any { it.dayOfWeek.equals(day.fullDay, ignoreCase = true) }
-      )
-    }
-  }
-
-  val bandGround = if (isTeacher) PanelColors.Plum else PanelColors.Lavender
-  val bandOn = if (isTeacher) PanelColors.Cream else PanelColors.OnLavender
-
   LazyColumn(
     modifier = Modifier
       .fillMaxSize()
-      .background(PanelColors.Canvas)
+      .background(GlassBgTransparent)
       .testTag("timetable_screen"),
-    contentPadding = PaddingValues(bottom = Spacing.xl24)
+    contentPadding = PaddingValues(start = Spacing.s4, end = Spacing.s4, top = Spacing.s2, bottom = Spacing.xl24),
+    verticalArrangement = Arrangement.spacedBy(Spacing.s3)
   ) {
+    // 1. HERO SURFACE (Dark Onyx, 22dp corners)
     item {
-      PanelScheduleBand(
-        dates = dates,
-        selectedIndex = selectedIndex,
-        onSelect = { selectedIndex = it },
-        ground = bandGround,
-        onGround = bandOn,
-        selectedGround = PanelColors.Yellow,
-        onSelected = PanelColors.OnYellow,
-        header = {
-          Text(
-            text = if (isTeacher) "YOUR TEACHING DAY" else "YOUR WEEK",
-            color = bandOn.copy(alpha = 0.62f),
-            fontSize = 8.sp,
-            fontWeight = FontWeight.Bold,
-            letterSpacing = 1.4.sp
-          )
-          Spacer(modifier = Modifier.height(7.dp))
-          Text(
-            text = strip[selectedIndex].monthTitle,
-            color = bandOn,
-            fontSize = 27.sp,
-            fontWeight = FontWeight.Bold,
-            letterSpacing = (-1).sp
-          )
-        }
-      )
-    }
-
-    // The gradebook keeps its own tab, in the panel's own language.
-    item {
-      Row(
+      Box(
         modifier = Modifier
           .fillMaxWidth()
-          .padding(start = 20.dp, end = 20.dp, top = 16.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp)
+          .clip(RoundedCornerShape(Radius.hero))
+          .background(ScholaOnyx)
+          .border(1.dp, ScholaOnyxBorder, RoundedCornerShape(Radius.hero))
+          .padding(Spacing.cardPaddingLarge)
       ) {
-        listOf("Timetable", "Gradebook").forEachIndexed { index, title ->
-          val isSelected = selectedSubTab == index
-          Box(
-            modifier = Modifier
-              .clip(RoundedCornerShape(999.dp))
-              .background(if (isSelected) PanelColors.Ink else PanelColors.CardWhite)
-              .clickable { selectedSubTab = index }
-              .padding(horizontal = 14.dp, vertical = 8.dp)
-          ) {
-            Text(
-              text = title,
-              color = if (isSelected) PanelColors.Cream else PanelColors.MutedDeep,
-              fontSize = 11.sp,
-              fontWeight = FontWeight.Bold
-            )
-          }
+        Column(modifier = Modifier.fillMaxWidth()) {
+          Text(
+            text = "ACADEMICS & EVALUATION",
+            color = ScholaOnyxMuted,
+            style = MaterialTheme.typography.labelSmall,
+            letterSpacing = TypeTokens.trackingMicroLabel
+          )
+          Text(
+            text = if (selectedSubTab == 0) "Lecture Schedule & Slots" else "Scholar Gradebook & GPA",
+            color = ScholaOnyxText,
+            style = MaterialTheme.typography.titleLarge,
+            fontWeight = FontWeight.Bold
+          )
+          Text(
+            text = "Term 2 Evaluative Cycle · Standard 45-Min Lecture Practicums",
+            color = ScholaOnyxMuted,
+            style = MaterialTheme.typography.bodySmall,
+            fontSize = 12.sp
+          )
         }
       }
     }
 
-    if (selectedSubTab == 0) {
-      item {
-        Box(
+    // 2. SEGMENTED SUB-TAB SWITCHER ("Timetable & Slots" â†” "Gradebook & GPA")
+    item {
+      Surface(
+        shape = RoundedCornerShape(Radius.pill),
+        color = ScholaSurface,
+        modifier = Modifier
+          .fillMaxWidth()
+          .clip(RoundedCornerShape(Radius.pill))
+          .border(1.dp, ScholaBorder, RoundedCornerShape(Radius.pill))
+      ) {
+        Row(
           modifier = Modifier
             .fillMaxWidth()
-            .padding(start = 20.dp, end = 20.dp, top = 18.dp, bottom = 4.dp)
+            .padding(4.dp),
+          horizontalArrangement = Arrangement.SpaceEvenly
         ) {
-          PanelSectionLabel(
-            label = if (selectedDay.equals(todayName, ignoreCase = true)) "Today · $selectedDay" else selectedDay,
-            trailing = if (daySlots.size == 1) "1 class" else "${daySlots.size} classes"
-          )
-        }
-      }
-
-      if (daySlots.isEmpty()) {
-        item {
-          Box(modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp)) {
-            PanelCard(ground = PanelColors.CardWhite) {
+          listOf("Timetable & Slots", "Gradebook & GPA").forEachIndexed { index, title ->
+            val isSelected = selectedSubTab == index
+            Box(
+              modifier = Modifier
+                .weight(1f)
+                .clip(RoundedCornerShape(Radius.pill))
+                .background(if (isSelected) ScholaTerracotta else Color.Transparent)
+                .clickable { selectedSubTab = index }
+                .padding(vertical = 10.dp),
+              contentAlignment = Alignment.Center
+            ) {
               Text(
-                text = "Nothing scheduled",
-                color = PanelColors.Ink,
-                fontSize = 15.sp,
-                fontWeight = FontWeight.Bold
-              )
-              Spacer(modifier = Modifier.height(4.dp))
-              Text(
-                text = "No periods are scheduled for $selectedDay.",
-                color = PanelColors.Muted,
-                fontSize = 11.sp,
-                fontWeight = FontWeight.Medium
+                text = title,
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                color = if (isSelected) Color.White else ScholaTextSecondary,
+                fontSize = 12.sp
               )
             }
           }
         }
-      } else {
-        items(daySlots, key = { it.id }) { slot ->
-          val grade = slot.classGrade
-          val division = slot.division
-          val strength = students.count { it.classGrade == grade && it.division == division }
-          val registerKey = "$grade-$division" + "_today"
-          PanelScheduleCard(
-            slot = slot,
-            isToday = selectedDay.equals(todayName, ignoreCase = true),
-            nowMinutes = nowMinutes,
-            teacherView = isTeacher,
-            classStrength = strength,
-            registerMarked = classAttendance.containsKey(registerKey)
+      }
+    }
+
+    // 3. SUB-TAB CONTENT
+    if (selectedSubTab == 0) {
+      // TAB 1: TIMETABLE & SLOTS — VERTICAL TIMELINE
+      item {
+        // Day selector chips (Monday - Friday)
+        LazyRow(
+          modifier = Modifier.fillMaxWidth(),
+          horizontalArrangement = Arrangement.spacedBy(Spacing.s2)
+        ) {
+          items(days) { day ->
+            val isSelected = selectedDay == day
+            Surface(
+              shape = RoundedCornerShape(Radius.pill),
+              color = if (isSelected) ScholaSlateNavy else ScholaSurface,
+              modifier = Modifier
+                .clip(RoundedCornerShape(Radius.pill))
+                .border(1.dp, if (isSelected) ScholaSlateNavy else ScholaBorder, RoundedCornerShape(Radius.pill))
+                .clickable { selectedDay = day }
+            ) {
+              Text(
+                text = day,
+                style = MaterialTheme.typography.labelSmall,
+                fontWeight = FontWeight.Bold,
+                color = if (isSelected) Color.White else ScholaTextPrimary,
+                modifier = Modifier.padding(horizontal = Spacing.s3, vertical = 6.dp)
+              )
+            }
+          }
+        }
+      }
+
+      if (filteredSlots.isEmpty()) {
+        item {
+          EmptyStateView(
+            title = "No Lectures Scheduled",
+            message = "No timetable slots found for $selectedDay."
           )
+        }
+      } else {
+        // Timeline card: clean flat container hosting a continuous live rail, with each period as its own card
+        item {
+          val isToday = selectedDay.equals(todayName, ignoreCase = true)
+
+          Box(
+            modifier = Modifier
+              .fillMaxWidth()
+              .clip(RoundedCornerShape(Radius.xl))
+              .background(ScholaSurface)
+              .border(0.8.dp, ScholaBorder, RoundedCornerShape(Radius.xl))
+          ) {
+            Column(modifier = Modifier.fillMaxWidth()) {
+              // â”€â”€ LIVE HEADER â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+              Row(
+                modifier = Modifier
+                  .fillMaxWidth()
+                  .padding(start = 14.dp, end = 16.dp, top = 14.dp, bottom = 12.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+              ) {
+                if (isToday) {
+                  ScheduleLiveClock(minutes = nowMinutes)
+                } else {
+                  Text(
+                    text = "SCHEDULE",
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = TypeTokens.trackingMicroLabel,
+                    color = ScholaTextSecondary
+                  )
+                }
+                Text(
+                  text = "${filteredSlots.size} LECTURES",
+                  style = MaterialTheme.typography.labelSmall,
+                  letterSpacing = TypeTokens.trackingMicroLabel,
+                  color = ScholaMuted
+                )
+              }
+
+              HorizontalDivider(color = ScholaBorder, thickness = 1.dp)
+
+              filteredSlots.forEachIndexed { index, slot ->
+                ScheduleTimelineRow(
+                  slot = slot,
+                  status = scheduleStatus(isToday, nowMinutes, slot),
+                  showDivider = index < filteredSlots.lastIndex,
+                  modifier = Modifier.fillMaxWidth()
+                )
+              }
+            }
+          }
         }
       }
     } else {
+      // TAB 2: GRADEBOOK & GPA
       item {
-        Box(
-          modifier = Modifier
-            .fillMaxWidth()
-            .padding(start = 20.dp, end = 20.dp, top = 18.dp, bottom = 4.dp)
-        ) {
-          PanelSectionLabel(label = "Published scores", trailing = "${gradebookEntries.size} entries")
-        }
+        SectionHeader(title = "Published Midterm & Practicum Scores (${gradebookEntries.size})")
       }
+
       items(gradebookEntries, key = { it.id }) { entry ->
-        Box(modifier = Modifier.padding(horizontal = 20.dp, vertical = 6.dp)) {
-          PanelCard(ground = PanelColors.CardWhite) {
-            Row(
-              modifier = Modifier.fillMaxWidth(),
-              horizontalArrangement = Arrangement.SpaceBetween,
-              verticalAlignment = Alignment.CenterVertically
-            ) {
-              Column(modifier = Modifier.weight(1f)) {
-                Text(
-                  text = entry.assessmentTitle,
-                  color = PanelColors.Ink,
-                  fontSize = 13.sp,
-                  fontWeight = FontWeight.Bold
-                )
-                Spacer(modifier = Modifier.height(3.dp))
-                Text(
-                  text = "${entry.studentName} · ${entry.cohort} · ${entry.subject}",
-                  color = PanelColors.Muted,
-                  fontSize = 10.sp,
-                  fontWeight = FontWeight.Medium
-                )
-              }
+        AppCard(modifier = Modifier.fillMaxWidth()) {
+          Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+          ) {
+            Column(modifier = Modifier.weight(1f)) {
               Text(
-                text = "${entry.score} / ${entry.maxScore}",
-                color = PanelColors.OnCoral,
-                fontSize = 14.sp,
-                fontWeight = FontWeight.Bold
+                text = entry.assessmentTitle,
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+                color = ScholaTextPrimary
+              )
+              Text(
+                text = "Scholar: ${entry.studentName} (${entry.cohort}) · ${entry.subject}",
+                style = MaterialTheme.typography.bodySmall,
+                color = ScholaTextSecondary,
+                fontSize = 12.sp
+              )
+              Text(
+                text = "Instructor: ${entry.instructorName} · Evaluated ${entry.date}",
+                style = MaterialTheme.typography.labelSmall,
+                color = ScholaMuted,
+                fontSize = 12.sp
+              )
+            }
+
+            Column(horizontalAlignment = Alignment.End) {
+              Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                  text = "${entry.score} / ${entry.maxScore}",
+                  style = MaterialTheme.typography.titleMedium,
+                  fontWeight = FontWeight.Bold,
+                  color = ScholaOnTerracottaContainer
+                )
+                Spacer(modifier = Modifier.width(6.dp))
+                ScholaPillBadge(status = entry.letterGrade)
+              }
+              Spacer(modifier = Modifier.height(2.dp))
+              Text(
+                text = if(dataMode==com.example.data.datasource.DataMode.SUPABASE_DEMO) "GPA not calculated" else "GPA: ${entry.gpaPoint}",
+                style = MaterialTheme.typography.labelSmall,
+                fontWeight = FontWeight.Bold,
+                color = ScholaGoldText
               )
             }
           }
@@ -255,37 +291,6 @@ fun TimetableScreen(
     }
   }
 }
-
-/** A date in the strip, with the full weekday name the repository filters on. */
-private data class StripDate(
-  val date: PanelDate,
-  val fullDay: String,
-  val monthTitle: String
-)
-
-private fun stripDatesAroundToday(): List<StripDate> {
-  val zone = TimeZone.getTimeZone("Asia/Kolkata")
-  val calendar = Calendar.getInstance(zone)
-  val full = SimpleDateFormat("EEEE", Locale.US).apply { timeZone = zone }
-  val short = SimpleDateFormat("EEE", Locale.US).apply { timeZone = zone }
-  val number = SimpleDateFormat("d", Locale.US).apply { timeZone = zone }
-  val month = SimpleDateFormat("MMMM yyyy", Locale.US).apply { timeZone = zone }
-  return (-2..2).map { offset ->
-    val day = (calendar.clone() as Calendar).apply { add(Calendar.DAY_OF_MONTH, offset) }
-    val date = day.time
-    StripDate(
-      date = PanelDate(
-        dayNumber = number.format(date),
-        weekday = short.format(date).uppercase(),
-        isToday = offset == 0
-      ),
-      fullDay = full.format(date),
-      monthTitle = month.format(date)
-    )
-  }
-}
-
-
 
 // Homework Screen
 @Composable
@@ -299,7 +304,7 @@ fun HomeworkScreen(
   LazyColumn(
     modifier = Modifier
       .fillMaxSize()
-      .background(Color.Transparent),
+      .background(GlassBgTransparent),
     contentPadding = PaddingValues(start = Spacing.s4, end = Spacing.s4, top = Spacing.s2, bottom = Spacing.xl24),
     verticalArrangement = Arrangement.spacedBy(Spacing.s3)
   ) {
@@ -311,7 +316,7 @@ fun HomeworkScreen(
       ) {
         Text("Active Homework Tasks", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
         if (currentUser.role == UserRole.TEACHER || currentUser.role == UserRole.PRINCIPAL || currentUser.role == UserRole.ADMIN) {
-          Button(onClick = onShowCreateAssignment, colors = ButtonDefaults.buttonColors(containerColor = PanelColors.Ink)) {
+          Button(onClick = onShowCreateAssignment, colors = ButtonDefaults.buttonColors(containerColor = ScholaTerracotta)) {
             Text("Assign", fontWeight = FontWeight.Bold)
           }
         }
@@ -330,9 +335,9 @@ fun HomeworkScreen(
           ) {
             Column(modifier = Modifier.weight(1f)) {
               Text(hw.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-              Text("${hw.subject} · Class ${hw.classGrade}-${hw.division} · Due ${hw.dueDate}", style = MaterialTheme.typography.bodySmall, color = PanelColors.MutedSoft)
+              Text("${hw.subject} · Class ${hw.classGrade}-${hw.division} · Due ${hw.dueDate}", style = MaterialTheme.typography.bodySmall, color = ScholaMuted)
               Spacer(modifier = Modifier.height(4.dp))
-              Text(hw.instructions, style = MaterialTheme.typography.bodyMedium, color = PanelColors.MutedDeep)
+              Text(hw.instructions, style = MaterialTheme.typography.bodyMedium, color = ScholaTextSecondary)
             }
             ScholaPillBadge(status = hw.submissionStatus)
           }
@@ -356,7 +361,7 @@ fun StudyMaterialScreen(repository: ErpDataRepository) {
   LazyColumn(
     modifier = Modifier
       .fillMaxSize()
-      .background(Color.Transparent),
+      .background(GlassBgTransparent),
     contentPadding = PaddingValues(start = Spacing.s4, end = Spacing.s4, top = Spacing.s2, bottom = Spacing.xl24),
     verticalArrangement = Arrangement.spacedBy(Spacing.s3)
   ) {
@@ -373,9 +378,9 @@ fun StudyMaterialScreen(repository: ErpDataRepository) {
         ) {
           Column(modifier = Modifier.weight(1f)) {
             Text(mat.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-            Text("${mat.subject} · ${mat.chapter} · By ${mat.teacherName}", style = MaterialTheme.typography.bodySmall, color = PanelColors.MutedSoft)
+            Text("${mat.subject} · ${mat.chapter} · By ${mat.teacherName}", style = MaterialTheme.typography.bodySmall, color = ScholaMuted)
           }
-          Surface(shape = RoundedCornerShape(Radius.pill), color = PanelColors.HairlineSoft) {
+          Surface(shape = RoundedCornerShape(Radius.pill), color = ScholaSlateContainer) {
             Text(mat.fileType, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp))
           }
         }
@@ -393,7 +398,7 @@ fun ExamsScreen(repository: ErpDataRepository) {
   LazyColumn(
     modifier = Modifier
       .fillMaxSize()
-      .background(Color.Transparent),
+      .background(GlassBgTransparent),
     contentPadding = PaddingValues(start = Spacing.s4, end = Spacing.s4, top = Spacing.s2, bottom = Spacing.xl24),
     verticalArrangement = Arrangement.spacedBy(Spacing.s3)
   ) {
@@ -414,11 +419,11 @@ fun ExamsScreen(repository: ErpDataRepository) {
           ) {
             Column {
               Text(subj.subjectName, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-              Text("Room: ${subj.room} · Max Marks: ${subj.maxMarks}", style = MaterialTheme.typography.bodySmall, color = PanelColors.MutedSoft)
+              Text("Room: ${subj.room} · Max Marks: ${subj.maxMarks}", style = MaterialTheme.typography.bodySmall, color = ScholaMuted)
             }
             Column(horizontalAlignment = Alignment.End) {
-              Text(subj.date, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, color = PanelColors.OnYellowSoft)
-              Text(subj.time, style = MaterialTheme.typography.labelSmall, color = PanelColors.MutedSoft, fontSize = 12.sp)
+              Text(subj.date, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, color = ScholaOnTerracottaContainer)
+              Text(subj.time, style = MaterialTheme.typography.labelSmall, color = ScholaMuted, fontSize = 12.sp)
             }
           }
         }

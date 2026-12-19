@@ -47,16 +47,16 @@ fun TeacherDetailScreen(
   val teacherClasses = timetable.filter { it.teacherName.contains(teacher.name.split(" ").lastOrNull() ?: "") }
 
   Scaffold(
-    containerColor = Color.Transparent,
+    containerColor = GlassBgTransparent,
     topBar = {
       TopAppBar(
         title = { Text("Faculty Profile", fontWeight = FontWeight.Bold) },
         navigationIcon = {
           IconButton(onClick = onBack) {
-            Icon(Icons.Default.ArrowBack, contentDescription = "Back", tint = PanelColors.Ink)
+            Icon(Icons.Default.ArrowBack, contentDescription = "Back", tint = ScholaTextPrimary)
           }
         },
-        colors = TopAppBarDefaults.topAppBarColors(containerColor = PanelColors.Canvas)
+        colors = TopAppBarDefaults.topAppBarColors(containerColor = ScholaLinen)
       )
     }
   ) { paddingValues ->
@@ -74,32 +74,32 @@ fun TeacherDetailScreen(
           modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(Radius.hero))
-            .background(PanelColors.Cream)
-            .border(1.dp, PanelColors.Hairline, RoundedCornerShape(Radius.hero))
+            .background(ScholaOnyx)
+            .border(1.dp, ScholaOnyxBorder, RoundedCornerShape(Radius.hero))
             .padding(Spacing.cardPaddingLarge)
         ) {
           Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically
           ) {
-            Avatar(name = teacher.name, size = 52.dp, background = PanelColors.Ink)
+            Avatar(name = teacher.name, size = 52.dp, background = ScholaSlateNavy)
             Spacer(modifier = Modifier.width(Spacing.s3))
             Column {
               Text(
                 text = teacher.name,
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.Bold,
-                color = PanelColors.Ink
+                color = ScholaOnyxText
               )
               Text(
                 text = "${teacher.department} • ${teacher.designation}",
                 style = MaterialTheme.typography.bodySmall,
-                color = PanelColors.MutedDeep
+                color = ScholaOnyxMuted
               )
               Text(
                 text = "Emp ID: ${teacher.employeeId} • ${teacher.qualification}",
                 style = MaterialTheme.typography.labelSmall,
-                color = PanelColors.OnYellowSoft,
+                color = ScholaGold,
                 fontSize = 12.sp
               )
             }
@@ -144,8 +144,8 @@ fun TeacherDetailScreen(
             ) {
               Column {
                 Text(slot.subject, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
-                Text("${slot.dayOfWeek} • Period ${slot.periodNumber} (${slot.startTime} - ${slot.endTime})", style = MaterialTheme.typography.bodySmall, color = PanelColors.OnYellowSoft)
-                Text("Class ${slot.classGrade}-${slot.division} • Room ${slot.roomNumber}", style = MaterialTheme.typography.labelSmall, color = PanelColors.MutedSoft)
+                Text("${slot.dayOfWeek} • Period ${slot.periodNumber} (${slot.startTime} - ${slot.endTime})", style = MaterialTheme.typography.bodySmall, color = ScholaOnTerracottaContainer)
+                Text("Class ${slot.classGrade}-${slot.division} • Room ${slot.roomNumber}", style = MaterialTheme.typography.labelSmall, color = ScholaMuted)
               }
               ScholaPillBadge(status = "Class ${slot.classGrade}-${slot.division}")
             }

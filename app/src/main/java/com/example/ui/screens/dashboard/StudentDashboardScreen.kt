@@ -72,14 +72,14 @@ fun StudentDashboardScreen(
       contentAlignment = Alignment.Center
     ) {
       Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Icon(Icons.Default.School, contentDescription = null, tint = PanelColors.MutedDeep, modifier = Modifier.size(48.dp))
+        Icon(Icons.Default.School, contentDescription = null, tint = ScholaTextSecondary, modifier = Modifier.size(48.dp))
         Spacer(modifier = Modifier.height(Spacing.s4))
-        Text("No Student Profile Found", style = MaterialTheme.typography.titleMedium, color = PanelColors.Ink)
+        Text("No Student Profile Found", style = MaterialTheme.typography.titleMedium, color = ScholaTextPrimary)
         Spacer(modifier = Modifier.height(Spacing.s2))
         Text(
           "Your account is not linked to an active student record. Enrollment is managed by the school administrator.",
           style = MaterialTheme.typography.bodySmall,
-          color = PanelColors.MutedDeep,
+          color = ScholaTextSecondary,
           textAlign = androidx.compose.ui.text.style.TextAlign.Center
         )
       }
@@ -101,6 +101,7 @@ fun StudentDashboardScreen(
       .sortedBy { it.periodNumber }
   }
 
+  val todayName = remember { currentDayOfWeekName() }
   var nowMinutes by remember { mutableIntStateOf(currentMinutesOfDay()) }
   LaunchedEffect(Unit) {
     while (true) {
@@ -115,6 +116,11 @@ fun StudentDashboardScreen(
 
   val listState = rememberLazyListState()
 
+  // Hoisted so the hero intro plays once per VISIT to this tab (cold start or
+  // switching back) but never replays while the hero item is scrolled out of
+  // view and re-created.
+  var heroIntroPlayed by remember { mutableStateOf(false) }
+
   LazyColumn(
     state = listState,
     modifier = Modifier
@@ -122,205 +128,291 @@ fun StudentDashboardScreen(
       .testTag("student_dashboard_list"),
     contentPadding = PaddingValues(bottom = 96.dp)
   ) {
-    // 0. THE LIVE DAY
+    // 0. GREETING
     item {
       val hour = remember { Calendar.getInstance().get(Calendar.HOUR_OF_DAY) }
       val greeting = remember(hour) {
         when {
-          hour < 12 -> "Good morning"
-          hour < 17 -> "Good afternoon"
-          else -> "Good evening"
+          hour < 12 -> "Good Morning"
+          hour < 17 -> "Good Afternoon"
+          else -> "Good Evening"
         }
       }
-      val firstName = currentStudent.name.trim().substringBefore(" ").ifBlank { currentStudent.name.trim() }
-      val running = todayClasses.firstOrNull {
-        val start = panelMinutesOf(it.startTime)
-        val end = panelMinutesOf(it.endTime)
-        nowMinutes >= start && nowMinutes < end
+      Column(
+        modifier = Modifier
+          .fillMaxWidth()
+          .padding(horizontal = Spacing.screenPadding)
+          .padding(top = Spacing.s4, bottom = Spacing.s1)
+      ) {
+        Text(
+          text = "$greeting, ${currentStudent.name.substringBefore(" ")}",
+          style = MaterialTheme.typography.headlineMedium,
+          fontWeight = FontWeight.Bold,
+          color = ScholaTextPrimary
+        )
+        Spacer(modifier = Modifier.height(Spacing.s1))
+        Text(
+          text = "Small steps every day become big results — keep going.",
+          style = MaterialTheme.typography.bodySmall,
+          color = ScholaMuted
+        )
       }
-      val next = todayClasses.firstOrNull { panelMinutesOf(it.startTime) > nowMinutes }
-      val focus = running ?: next
-      val dueSoon = activeAssignments.count { !it.isCompletedByStudent }
+    }
 
-      PanelHero(ground = PanelColors.Lavender, blobColor = PanelColors.LavenderBlob) {
-        Text(
-          text = if (focus != null) {
-            "PERIOD ${focus.periodNumber} OF ${todayClasses.size} \u00b7 CLASS ${focus.classGrade}-${focus.division}"
-          } else {
-            "TODAY \u00b7 ${todayDayOfWeek.uppercase()}"
-          },
-          color = PanelColors.OnLavender.copy(alpha = 0.6f),
-          fontSize = 8.sp,
-          fontWeight = FontWeight.Bold,
-          letterSpacing = 1.3.sp
-        )
-        Spacer(modifier = Modifier.height(8.dp))
-        Text(
-          text = "$greeting,",
-          color = PanelColors.OnLavender,
-          fontSize = 25.sp,
-          fontWeight = FontWeight.Bold,
-          letterSpacing = (-1).sp,
-          lineHeight = 26.sp
-        )
-        Text(
-          text = firstName,
-          color = PanelColors.OnLavender,
-          fontSize = 25.sp,
-          fontWeight = FontWeight.Bold,
-          letterSpacing = (-1).sp,
-          lineHeight = 28.sp,
-          maxLines = 2,
-          overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-          modifier = Modifier.padding(end = 12.dp)
-        )
-        if (focus != null) {
-          Spacer(modifier = Modifier.height(14.dp))
-          Row(verticalAlignment = Alignment.CenterVertically) {
+    // 1. HERO STUDENT IDENTITY & ATTENDANCE RING
+    item {
+      AnimatedAttendanceHero(
+        attendanceValue = currentStudent.attendancePercent.toFloat(),
+        label = "Academic Attendance",
+        avatarLabel = currentStudent.name,
+        avatarUrl = currentStudent.avatarUrl,
+        introHasPlayed = heroIntroPlayed,
+        onIntroPassed = { heroIntroPlayed = true },
+        modifier = Modifier
+          .fillMaxWidth()
+          .padding(Spacing.screenPadding),
+        nameContent = {
+          Column {
+            Row(
+              verticalAlignment = Alignment.CenterVertically,
+              modifier = Modifier
+                .clip(RoundedCornerShape(Radius.pill))
+                .background(Color.White.copy(alpha = 0.12f))
+                .padding(horizontal = 7.dp, vertical = 2.dp)
+            ) {
+              Box(
+                modifier = Modifier
+                  .size(5.dp)
+                  .background(Color(0xFF10B981), CircleShape)
+              )
+              Spacer(modifier = Modifier.width(4.dp))
+              Text(
+                text = "SCHOLAR DESK",
+                style = MaterialTheme.typography.labelSmall,
+                fontSize = 12.sp,
+                color = Color.White.copy(alpha = 0.9f),
+                letterSpacing = 1.1.sp,
+                fontWeight = FontWeight.Bold
+              )
+            }
+            Spacer(modifier = Modifier.height(3.dp))
             Text(
-              text = focus.subject,
-              color = PanelColors.OnLavender,
-              fontSize = 17.sp,
+              text = currentStudent.name,
+              style = MaterialTheme.typography.titleLarge,
               fontWeight = FontWeight.Bold,
-              letterSpacing = (-0.4).sp,
-              maxLines = 1,
-              overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-              modifier = Modifier.weight(1f, fill = false)
+              color = Color.White,
+              maxLines = 1
             )
-            if (running != null) {
-              Spacer(modifier = Modifier.width(8.dp))
-              PanelChip(text = "in class", ground = PanelColors.Mint, onGround = PanelColors.OnMint)
+            Spacer(modifier = Modifier.height(2.dp))
+            Row(
+              verticalAlignment = Alignment.CenterVertically,
+              horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+              Text(
+                text = "Adm. #${currentStudent.admissionNumber}",
+                style = MaterialTheme.typography.bodySmall,
+                fontSize = 12.sp,
+                color = Color.White.copy(alpha = 0.75f)
+              )
+              Text(
+                text = "•",
+                style = MaterialTheme.typography.bodySmall,
+                fontSize = 12.sp,
+                color = Color.White.copy(alpha = 0.4f)
+              )
+              Text(
+                text = "Roll #${currentStudent.rollNumber}",
+                style = MaterialTheme.typography.bodySmall,
+                fontSize = 12.sp,
+                color = ScholaTerracottaLight,
+                fontWeight = FontWeight.SemiBold
+              )
             }
           }
-          Spacer(modifier = Modifier.height(5.dp))
-          Text(
-            text = "${focus.roomNumber} \u00b7 ${focus.startTime} to ${focus.endTime} \u00b7 ${focus.teacherName}",
-            color = PanelColors.OnLavender.copy(alpha = 0.68f),
-            fontSize = 10.5.sp,
-            fontWeight = FontWeight.SemiBold,
-            maxLines = 2
-          )
-        }
-        Spacer(modifier = Modifier.height(16.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-          PanelInkPill(
-            text = "Attendance ${currentStudent.attendancePercent}%",
-            onClick = { onNavigateTo(Screen.Attendance.route) }
-          )
-          PanelGhostPill(
-            text = if (dueSoon == 1) "1 due" else "$dueSoon due",
-            ground = PanelColors.OnLavender.copy(alpha = 0.08f),
-            onGround = PanelColors.OnLavender.copy(alpha = 0.8f),
-            onClick = { onNavigateTo(Screen.Homework.route) }
-          )
-        }
-      }
-    }
-
-    // 1. TODAY'S OWN PERIODS
-    item {
-      Box(
-        modifier = Modifier
-          .fillMaxWidth()
-          .padding(start = 20.dp, end = 20.dp, top = 18.dp, bottom = 2.dp)
-      ) {
-        PanelSectionLabel(
-          label = "Today \u00b7 $todayDayOfWeek",
-          trailing = if (todayClasses.size == 1) "1 class" else "${todayClasses.size} classes"
-        )
-      }
-    }
-
-    if (todayClasses.isEmpty()) {
-      item {
-        Box(modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp)) {
-          PanelCard {
-            Text("Nothing scheduled", color = PanelColors.Ink, fontSize = 15.sp, fontWeight = FontWeight.Bold)
-            Spacer(modifier = Modifier.height(4.dp))
-            Text(
-              text = "No periods are scheduled for today.",
-              color = PanelColors.Muted,
-              fontSize = 11.sp,
-              fontWeight = FontWeight.Medium
-            )
-          }
-        }
-      }
-    } else {
-      items(todayClasses, key = { it.id }) { slot ->
-        PanelScheduleCard(
-          slot = slot,
-          isToday = true,
-          nowMinutes = nowMinutes,
-          teacherView = false,
-          classStrength = 0,
-          registerMarked = false
-        )
-      }
-    }
-
-    // 2. HOMEWORK SET FOR THIS CLASS
-    item {
-      Box(
-        modifier = Modifier
-          .fillMaxWidth()
-          .padding(start = 20.dp, end = 20.dp, top = 24.dp, bottom = 2.dp)
-      ) {
-        PanelSectionLabel(
-          label = "Homework",
-          trailing = if (activeAssignments.isEmpty()) "none" else "${activeAssignments.size} set"
-        )
-      }
-    }
-
-    if (activeAssignments.isEmpty()) {
-      item {
-        Box(modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp)) {
-          PanelCard {
-            Text(
-              text = "Nothing set for this class.",
-              color = PanelColors.Muted,
-              fontSize = 11.sp,
-              fontWeight = FontWeight.Medium
-            )
-          }
-        }
-      }
-    } else {
-      items(activeAssignments.take(3), key = { it.id }) { hw ->
-        Box(modifier = Modifier.padding(horizontal = 20.dp, vertical = 6.dp)) {
-          PanelCard(modifier = Modifier.clickable { onNavigateTo(Screen.Homework.route) }) {
+        },
+        trailingContent = {
+          Surface(
+            shape = RoundedCornerShape(Radius.pill),
+            color = ScholaTerracotta.copy(alpha = 0.18f),
+            border = androidx.compose.foundation.BorderStroke(0.8.dp, ScholaTerracotta.copy(alpha = 0.4f))
+          ) {
             Row(
-              modifier = Modifier.fillMaxWidth(),
-              horizontalArrangement = Arrangement.SpaceBetween,
+              modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp),
               verticalAlignment = Alignment.CenterVertically
             ) {
-              Column(modifier = Modifier.weight(1f)) {
-                Text(
-                  text = hw.title,
-                  color = PanelColors.Ink,
-                  fontSize = 13.sp,
-                  fontWeight = FontWeight.Bold,
-                  maxLines = 2,
-                  overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
-                )
-                Spacer(modifier = Modifier.height(3.dp))
-                Text(
-                  text = "${hw.subject} \u00b7 due ${hw.dueDate}",
-                  color = PanelColors.Muted,
-                  fontSize = 10.sp,
-                  fontWeight = FontWeight.Medium
+              Icon(
+                imageVector = Icons.Default.Verified,
+                contentDescription = null,
+                tint = ScholaTerracottaLight,
+                modifier = Modifier.size(12.dp)
+              )
+              Spacer(modifier = Modifier.width(4.dp))
+              Text(
+                text = "ACTIVE",
+                style = MaterialTheme.typography.labelSmall,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Bold,
+                letterSpacing = 0.8.sp,
+                color = Color.White
+              )
+            }
+          }
+        },
+        statsContent = {
+          HeroStatStrip(
+            stats = listOf(
+              HeroStat("CLASS", currentStudent.fullClass, ScholaTerracottaLight, Icons.Default.School, "SEC ${currentStudent.division}"),
+              HeroStat("CLASS RANK", if(cloudDemo) "Not ranked" else "#${currentStudent.rank}", Color(0xFFF59E0B), Icons.Default.EmojiEvents, if(cloudDemo) "Not calculated" else "TOP 5%"),
+              HeroStat("CUMULATIVE GPA", if(cloudDemo) "Unavailable" else "${currentStudent.gpa} / 10", Color(0xFF34D399), Icons.Default.TrendingUp, if(cloudDemo) "No GPA scheme configured" else "EXCELLENT")
+            )
+          )
+        }
+      )
+    }
+
+    // 3. TODAY'S CLASSES
+    item {
+      Spacer(modifier = Modifier.height(Spacing.s5))
+      SectionHeader(
+        title = "Today's Schedule ($todayDayOfWeek)",
+        actionText = "Full Schedule",
+        onActionClick = { onNavigateTo(Screen.Timetable.route) }
+      )
+
+      if (todayClasses.isEmpty()) {
+        AppCard(
+          modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = Spacing.screenPadding)
+        ) {
+          Text(
+            text = "No classes scheduled for today",
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+            modifier = Modifier.fillMaxWidth()
+          )
+        }
+      } else {
+        Box(
+          modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = Spacing.screenPadding)
+        ) {
+          // Continuous rail spanning the whole list (dots sit on top of it)
+          Box(
+            modifier = Modifier
+              .matchParentSize()
+              .drawBehind {
+                val trackX = 79.dp.toPx()
+                drawLine(
+                  color = ScholaBorder,
+                  start = Offset(trackX, 0f),
+                  end = Offset(trackX, size.height),
+                  strokeWidth = 2.dp.toPx(),
+                  cap = StrokeCap.Square
                 )
               }
-              Spacer(modifier = Modifier.width(10.dp))
-              if (hw.isCompletedByStudent) {
-                PanelChip(text = "done", ground = PanelColors.MintWash, onGround = PanelColors.OnMintSoft)
-              } else {
-                PanelChip(text = "pending", ground = PanelColors.YellowWash, onGround = PanelColors.OnYellowSoft)
+          )
+          Column(
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(Spacing.s2)
+          ) {
+            todayClasses.forEach { slot ->
+              ScheduleBlockRow(
+                slot = slot,
+                status = scheduleStatus(
+                  isToday = todayName.equals(todayDayOfWeek, ignoreCase = true),
+                  nowMinutes = nowMinutes,
+                  slot = slot
+                ),
+                modifier = Modifier.fillMaxWidth()
+              )
+            }
+          }
+        }
+      }
+    }
+
+    // 4. PENDING ASSIGNMENTS
+    item {
+      Spacer(modifier = Modifier.height(Spacing.s5))
+      SectionHeader(
+        title = "Homework & Projects",
+        actionText = "View All",
+        onActionClick = { onNavigateTo(Screen.Homework.route) }
+      )
+
+      if (activeAssignments.isEmpty()) {
+        AppCard(
+          modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = Spacing.screenPadding)
+        ) {
+          Text(
+            text = "No pending homework assignments",
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+            modifier = Modifier.fillMaxWidth()
+          )
+        }
+      } else {
+        Column(
+          modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = Spacing.screenPadding),
+          verticalArrangement = Arrangement.spacedBy(Spacing.s2)
+        ) {
+          activeAssignments.take(3).forEach { hw ->
+            AppCard(
+              modifier = Modifier.fillMaxWidth(),
+              onClick = { onNavigateTo(Screen.Homework.route) }
+            ) {
+              Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+              ) {
+                Column(modifier = Modifier.weight(1f)) {
+                  Text(
+                    text = hw.title,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold
+                  )
+                  Text(
+                    text = "${hw.subject} • Due: ${hw.dueDate}",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                  )
+                }
+
+                StatusBadge(status = "PENDING")
               }
             }
           }
         }
+      }
+    }
+  }
+}
+
+private data class HeroStat(
+  val label: String,
+  val value: String,
+  val tint: Color,
+  val icon: androidx.compose.ui.graphics.vector.ImageVector,
+  val badgeText: String? = null
+)
+
+@Composable
+private fun HeroStatStrip(stats: List<HeroStat>) {
+  Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.md12)) {
+    stats.forEach { stat ->
+      Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Spacing.xs4)) {
+        Text(stat.label.lowercase().replaceFirstChar { it.titlecase() }, color = Color.White.copy(alpha = .8f), style = MaterialTheme.typography.bodySmall)
+        Text(stat.value, color = Color.White, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+        stat.badgeText?.let { Text(it, color = ScholaTerracottaLight, style = MaterialTheme.typography.labelSmall) }
       }
     }
   }

@@ -24,6 +24,7 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -137,6 +138,32 @@ fun ParentDashboardScreen(
     // 0. THE HOUSEHOLD, AT A GLANCE
     item {
       PanelHero(ground = PanelColors.Lavender, blobColor = PanelColors.LavenderBlob) {
+        Row(
+          modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(26.dp))
+            .background(PanelColors.CardWhite)
+            .clickable { onNavigateTo(Screen.GlobalSearch.route) }
+            .padding(horizontal = 15.dp, vertical = 12.dp),
+          verticalAlignment = Alignment.CenterVertically
+        ) {
+          Icon(
+            Icons.Default.Search,
+            contentDescription = null,
+            tint = PanelColors.Muted,
+            modifier = Modifier.size(15.dp)
+          )
+          Spacer(modifier = Modifier.width(9.dp))
+          Text(
+            text = "Search fees, notices, teachers",
+            color = PanelColors.Muted,
+            fontSize = 11.5.sp,
+            fontWeight = FontWeight.Medium,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+          )
+        }
+        Spacer(modifier = Modifier.height(16.dp))
         Text(
           text = "$displayName · ${children.size} ${if (children.size == 1) "CHILD" else "CHILDREN"}".uppercase(),
           color = PanelColors.OnLavender.copy(alpha = 0.6f),
@@ -224,88 +251,45 @@ fun ParentDashboardScreen(
         )
       }
     }
-    items(openFees, key = { it.id }) { child ->
-      Box(modifier = Modifier.padding(horizontal = 20.dp, vertical = 6.dp)) {
-        Row(
-          modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(24.dp))
-            .background(PanelColors.CoralWash)
-            .clickable { onShowPaymentDialog(child.name, child.feePendingAmount) }
-            .padding(16.dp),
-          verticalAlignment = Alignment.CenterVertically
-        ) {
-          Column(modifier = Modifier.weight(1f)) {
-            Text(
-              text = "${child.name.substringBefore(" ").uppercase()} · FEES",
-              color = PanelColors.OnCoral.copy(alpha = 0.8f),
-              fontSize = 7.5.sp,
-              fontWeight = FontWeight.Bold,
-              letterSpacing = 0.9.sp
-            )
-            Spacer(modifier = Modifier.height(5.dp))
-            Text(
-              text = "${parentRupee(child.feePendingAmount)} outstanding",
-              color = PanelColors.OnCoral,
-              fontSize = 16.sp,
-              fontWeight = FontWeight.Bold,
-              letterSpacing = (-0.5).sp,
-              maxLines = 1,
-              overflow = TextOverflow.Ellipsis
-            )
-            Spacer(modifier = Modifier.height(3.dp))
-            Text(
-              text = "Tap to pay",
-              color = PanelColors.OnCoral.copy(alpha = 0.75f),
-              fontSize = 9.5.sp,
-              fontWeight = FontWeight.Medium
-            )
-          }
-          PanelInkPill(
-            text = "Pay now",
+    item {
+      LazyRow(
+        modifier = Modifier.fillMaxWidth(),
+        contentPadding = PaddingValues(horizontal = 20.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp)
+      ) {
+        items(openFees, key = { it.id }) { child ->
+          val due = feeRecords.firstOrNull { it.studentId == child.id && it.pendingAmount > 0L }?.dueDate
+          ParentNeedCard(
+            ground = PanelColors.CoralWash,
+            icon = Icons.Default.AccountBalanceWallet,
+            iconGround = PanelColors.Coral,
+            iconTint = PanelColors.OnCoral,
+            label = "${child.name.substringBefore(" ").uppercase()} · FEES",
+            labelColor = PanelColors.OnCoral.copy(alpha = 0.8f),
+            pill = due?.takeIf { it.isNotBlank() }?.let { "DUE ${it.uppercase()}" },
+            pillGround = PanelColors.Coral,
+            pillTint = PanelColors.OnCoral,
+            title = "${parentRupee(child.feePendingAmount)} outstanding for ${child.name.substringBefore(" ")}",
+            subtitle = null,
             onClick = { onShowPaymentDialog(child.name, child.feePendingAmount) }
           )
         }
-      }
-    }
-    if (pendingLeave != null) {
-      item {
-        Box(modifier = Modifier.padding(horizontal = 20.dp, vertical = 6.dp)) {
-          Row(
-            modifier = Modifier
-              .fillMaxWidth()
-              .clip(RoundedCornerShape(24.dp))
-              .background(PanelColors.YellowWash)
-              .padding(16.dp),
-            verticalAlignment = Alignment.CenterVertically
-          ) {
-            Column(modifier = Modifier.weight(1f)) {
-              Text(
-                text = "LEAVE · ${pendingLeave.applicantName.substringBefore(" ").uppercase()}",
-                color = PanelColors.OnYellowSoft,
-                fontSize = 7.5.sp,
-                fontWeight = FontWeight.Bold,
-                letterSpacing = 0.9.sp
-              )
-              Spacer(modifier = Modifier.height(5.dp))
-              Text(
-                text = "${pendingLeave.leaveType} leave awaiting approval",
-                color = PanelColors.Ink,
-                fontSize = 14.sp,
-                fontWeight = FontWeight.Bold,
-                letterSpacing = (-0.4).sp,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis
-              )
-              Spacer(modifier = Modifier.height(3.dp))
-              Text(
-                text = "${pendingLeave.startDate} to ${pendingLeave.endDate}",
-                color = PanelColors.Muted,
-                fontSize = 9.5.sp,
-                fontWeight = FontWeight.Medium
-              )
-            }
-            PanelChip(text = "pending", ground = PanelColors.Yellow, onGround = PanelColors.OnYellow)
+        if (pendingLeave != null) {
+          item(key = "pending_leave") {
+            ParentNeedCard(
+              ground = PanelColors.YellowWash,
+              icon = Icons.Default.EventBusy,
+              iconGround = PanelColors.Yellow,
+              iconTint = PanelColors.OnYellow,
+              label = "LEAVE · ${firstNameOf(pendingLeave.applicantName)}",
+              labelColor = PanelColors.OnYellowSoft,
+              pill = "PENDING",
+              pillGround = PanelColors.Yellow,
+              pillTint = PanelColors.OnYellow,
+              title = "${leaveTypeWord(pendingLeave.leaveType)} leave awaiting approval",
+              subtitle = "${pendingLeave.startDate} to ${pendingLeave.endDate}",
+              onClick = { onNavigateTo(Screen.Leaves.route) }
+            )
           }
         }
       }
@@ -324,31 +308,62 @@ fun ParentDashboardScreen(
         Box(modifier = Modifier.padding(horizontal = 20.dp, vertical = 6.dp)) {
           PanelCard {
             Row(verticalAlignment = Alignment.CenterVertically) {
-              Column(modifier = Modifier.weight(1f)) {
-                Text(
-                  text = "${settledLeave.applicantName.substringBefore(" ")}'s ${settledLeave.leaveType.lowercase()} leave",
-                  color = PanelColors.Ink,
-                  fontSize = 13.sp,
-                  fontWeight = FontWeight.Bold,
-                  maxLines = 1,
-                  overflow = TextOverflow.Ellipsis
-                )
-                Spacer(modifier = Modifier.height(3.dp))
-                Text(
-                  text = if (settledLeave.approverRemark.isNotBlank()) settledLeave.approverRemark else "${settledLeave.startDate} to ${settledLeave.endDate}",
-                  color = PanelColors.Muted,
-                  fontSize = 9.5.sp,
-                  fontWeight = FontWeight.Medium,
-                  maxLines = 2,
-                  overflow = TextOverflow.Ellipsis
+              Box(
+                modifier = Modifier
+                  .size(26.dp)
+                  .clip(RoundedCornerShape(9.dp))
+                  .background(PanelColors.MintWash),
+                contentAlignment = Alignment.Center
+              ) {
+                Icon(
+                  Icons.Default.Check,
+                  contentDescription = null,
+                  tint = PanelColors.OnMintSoft,
+                  modifier = Modifier.size(14.dp)
                 )
               }
+              Spacer(modifier = Modifier.width(8.dp))
+              Text(
+                text = "LEAVE · ${firstNameOf(settledLeave.applicantName)}",
+                color = PanelColors.Muted,
+                fontSize = 7.5.sp,
+                fontWeight = FontWeight.Bold,
+                letterSpacing = 0.9.sp,
+                maxLines = 1,
+                modifier = Modifier.weight(1f)
+              )
               PanelChip(text = "approved", ground = PanelColors.MintWash, onGround = PanelColors.OnMintSoft)
+              Spacer(modifier = Modifier.width(4.dp))
+              Icon(
+                Icons.Default.KeyboardArrowRight,
+                contentDescription = null,
+                tint = PanelColors.MutedSoft,
+                modifier = Modifier.size(16.dp)
+              )
             }
+            Spacer(modifier = Modifier.height(7.dp))
+            Text(
+              text = "${leaveTypeWord(settledLeave.leaveType)} leave approved",
+              color = PanelColors.Ink,
+              fontSize = 13.5.sp,
+              fontWeight = FontWeight.Bold,
+              maxLines = 1,
+              overflow = TextOverflow.Ellipsis
+            )
+            Spacer(modifier = Modifier.height(3.dp))
+            Text(
+              text = if (settledLeave.approverRemark.isNotBlank()) settledLeave.approverRemark else "${settledLeave.startDate} to ${settledLeave.endDate}",
+              color = PanelColors.Muted,
+              fontSize = 9.5.sp,
+              fontWeight = FontWeight.Medium,
+              maxLines = 2,
+              overflow = TextOverflow.Ellipsis
+            )
           }
         }
       }
     }
+
 
     // 3. SELF SERVICE
     item {
@@ -361,17 +376,17 @@ fun ParentDashboardScreen(
       }
       Column(modifier = Modifier.padding(horizontal = 20.dp, vertical = 6.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-          ParentTile("Fee ledger", PanelColors.CoralWash, PanelColors.OnCoral, Modifier.weight(1f)) {
+          ParentTile("Fee ledger", PanelColors.CoralWash, PanelColors.OnCoral, Icons.Default.AccountBalanceWallet, PanelColors.Coral, PanelColors.OnCoral, Modifier.weight(1f)) {
             onNavigateTo(Screen.Fees.route)
           }
-          ParentTile("Apply leave", PanelColors.LavenderWash, PanelColors.OnLavender, Modifier.weight(1f), onShowApplyLeave)
+          ParentTile("Apply leave", PanelColors.LavenderWash, PanelColors.OnLavender, Icons.Default.CalendarMonth, PanelColors.Lavender, PanelColors.OnLavender, Modifier.weight(1f), onShowApplyLeave)
         }
         Spacer(modifier = Modifier.height(10.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-          ParentTile("Report card", PanelColors.YellowWash, PanelColors.OnYellowSoft, Modifier.weight(1f)) {
+          ParentTile("Report card", PanelColors.YellowWash, PanelColors.OnYellowSoft, Icons.Default.FactCheck, PanelColors.Yellow, PanelColors.OnYellow, Modifier.weight(1f)) {
             onNavigateTo(Screen.ReportCard.route)
           }
-          ParentTile("Timetable", PanelColors.MintWash, PanelColors.OnMintSoft, Modifier.weight(1f)) {
+          ParentTile("Timetable", PanelColors.MintWash, PanelColors.OnMintSoft, Icons.Default.DateRange, PanelColors.Mint, PanelColors.OnMintSoft, Modifier.weight(1f)) {
             onNavigateTo(Screen.Timetable.route)
           }
         }
@@ -438,6 +453,9 @@ private fun ParentTile(
   label: String,
   ground: Color,
   onGround: Color,
+  icon: ImageVector,
+  iconGround: Color,
+  iconTint: Color,
   modifier: Modifier = Modifier,
   onClick: () -> Unit
 ) {
@@ -446,19 +464,132 @@ private fun ParentTile(
       .clip(RoundedCornerShape(20.dp))
       .background(ground)
       .clickable(onClick = onClick)
-      .padding(horizontal = 14.dp, vertical = 16.dp),
+      .padding(horizontal = 11.dp, vertical = 11.dp),
     verticalAlignment = Alignment.CenterVertically
   ) {
+    Box(
+      modifier = Modifier
+        .size(34.dp)
+        .clip(RoundedCornerShape(12.dp))
+        .background(iconGround),
+      contentAlignment = Alignment.Center
+    ) {
+      Icon(
+        icon,
+        contentDescription = null,
+        tint = iconTint,
+        modifier = Modifier.size(17.dp)
+      )
+    }
+    Spacer(modifier = Modifier.width(9.dp))
     Text(
       text = label,
       color = onGround,
-      fontSize = 12.sp,
+      fontSize = 11.5.sp,
       fontWeight = FontWeight.Bold,
       maxLines = 1,
-      overflow = TextOverflow.Ellipsis
+      overflow = TextOverflow.Ellipsis,
+      modifier = Modifier.weight(1f)
+    )
+    Icon(
+      Icons.Default.KeyboardArrowRight,
+      contentDescription = null,
+      tint = onGround.copy(alpha = 0.45f),
+      modifier = Modifier.size(15.dp)
     )
   }
 }
+
+/** One card of the needs deck: icon, label, pill, chevron, title. */
+@Composable
+private fun ParentNeedCard(
+  ground: Color,
+  icon: ImageVector,
+  iconGround: Color,
+  iconTint: Color,
+  label: String,
+  labelColor: Color,
+  pill: String?,
+  pillGround: Color,
+  pillTint: Color,
+  title: String,
+  subtitle: String?,
+  onClick: () -> Unit
+) {
+  Column(
+    modifier = Modifier
+      .width(300.dp)
+      .clip(RoundedCornerShape(24.dp))
+      .background(ground)
+      .clickable(onClick = onClick)
+      .padding(16.dp)
+  ) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+      Box(
+        modifier = Modifier
+          .size(24.dp)
+          .clip(RoundedCornerShape(8.dp))
+          .background(iconGround),
+        contentAlignment = Alignment.Center
+      ) {
+        Icon(icon, contentDescription = null, tint = iconTint, modifier = Modifier.size(13.dp))
+      }
+      Spacer(modifier = Modifier.width(8.dp))
+      Text(
+        text = label,
+        color = labelColor,
+        fontSize = 7.5.sp,
+        fontWeight = FontWeight.Bold,
+        letterSpacing = 0.9.sp,
+        maxLines = 1,
+        modifier = Modifier.weight(1f)
+      )
+      if (pill != null) {
+        PanelChip(text = pill, ground = pillGround, onGround = pillTint)
+        Spacer(modifier = Modifier.width(4.dp))
+      }
+      Icon(
+        Icons.Default.KeyboardArrowRight,
+        contentDescription = null,
+        tint = labelColor,
+        modifier = Modifier.size(16.dp)
+      )
+    }
+    Spacer(modifier = Modifier.height(9.dp))
+    Text(
+      text = title,
+      color = PanelColors.Ink,
+      fontSize = 15.sp,
+      fontWeight = FontWeight.Bold,
+      letterSpacing = (-0.5).sp,
+      maxLines = 2,
+      overflow = TextOverflow.Ellipsis
+    )
+    if (subtitle != null) {
+      Spacer(modifier = Modifier.height(4.dp))
+      Text(
+        text = subtitle,
+        color = PanelColors.Muted,
+        fontSize = 9.5.sp,
+        fontWeight = FontWeight.Medium,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis
+      )
+    }
+  }
+}
+
+/** "Mrs. Sharma" -> "SHARMA", "Aarav Patel" -> "AARAV". */
+private fun firstNameOf(full: String): String {
+  val honorifics = setOf("mr.", "mrs.", "ms.", "dr.", "miss", "master")
+  val parts = full.trim().substringBefore(" (").split(" ").filter { it.isNotBlank() }
+  val name = parts.firstOrNull { it.lowercase() !in honorifics } ?: parts.firstOrNull() ?: full.trim()
+  return name.uppercase()
+}
+
+/** Leave types already end in "Leave"; adding the word again reads wrong. */
+private fun leaveTypeWord(type: String): String =
+  type.replace(Regex("(?i)\\s*leave\\s*$"), "").trim().ifBlank { "Leave" }
 
 /** Fees are stored in paise, the same as the rest of the ledger. */
 private fun parentRupee(amount: Long): String =

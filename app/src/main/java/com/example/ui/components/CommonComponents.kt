@@ -54,7 +54,7 @@ fun ScholaTopAppBar(
     modifier = modifier
       .fillMaxWidth()
       .glassEffect(cornerRadius = 0.dp, borderAlpha = 0f, dark = true),
-    color = Color.Transparent,
+    color = GlassBgTransparent,
     tonalElevation = Elev.e0
   ) {
     Column(modifier = Modifier.fillMaxWidth()) {
@@ -75,13 +75,13 @@ fun ScholaTopAppBar(
           modifier = Modifier
             .size(36.dp)
             .clip(RoundedCornerShape(Radius.sm))
-            .background(PanelColors.Ink),
+            .background(ScholaSlateNavyDark),
           contentAlignment = Alignment.Center
         ) {
           Icon(
             imageVector = Icons.Default.AccountBalance,
             contentDescription = "REVENEX crest",
-            tint = PanelColors.MutedDeep,
+            tint = ScholaTerracottaLight,
             modifier = Modifier.size(20.dp)
           )
         }
@@ -100,7 +100,7 @@ fun ScholaTopAppBar(
             Spacer(modifier = Modifier.width(6.dp))
             Surface(
               shape = RoundedCornerShape(Radius.pill),
-              color = PanelColors.Ink
+              color = ScholaTerracotta
             ) {
               Text(
                 text = "DEMO",
@@ -216,7 +216,7 @@ fun ScholaTopAppBar(
         modifier = Modifier
           .fillMaxWidth()
           .height(1.dp)
-          .background(PanelColors.Hairline)
+          .background(ScholaBorder)
       )
     }
   }
@@ -276,7 +276,7 @@ fun WorkflowQuickPill(
       Icon(
         imageVector = icon,
         contentDescription = null,
-        tint = if (isHighlighted) PanelColors.Ink else PanelColors.Ink,
+        tint = if (isHighlighted) ScholaTerracotta else ScholaSlateNavy,
         modifier = Modifier.size(16.dp)
       )
       Spacer(modifier = Modifier.width(Spacing.s2))
@@ -286,7 +286,7 @@ fun WorkflowQuickPill(
         overflow = TextOverflow.Ellipsis,
         style = MaterialTheme.typography.labelMedium,
         fontWeight = FontWeight.Medium,
-        color = if (isHighlighted) PanelColors.Ink else PanelColors.Ink
+        color = if (isHighlighted) ScholaTerracotta else ScholaTextPrimary
       )
     }
   }
@@ -313,7 +313,7 @@ fun SectionHeader(
       text = title,
       style = MaterialTheme.typography.titleMedium,
       fontWeight = FontWeight.Bold,
-      color = PanelColors.Ink
+      color = ScholaTextPrimary
     )
     if (actionText != null && onActionClick != null) {
       TextButton(
@@ -323,7 +323,7 @@ fun SectionHeader(
         Text(
           text = actionText,
           style = MaterialTheme.typography.labelMedium,
-          color = PanelColors.OnYellowSoft,
+          color = ScholaOnTerracottaContainer,
           fontWeight = FontWeight.Bold
         )
       }
@@ -350,8 +350,8 @@ fun StatusBadge(
 fun QuickActionButton(
   title: String,
   icon: ImageVector,
-  iconTint: Color = PanelColors.Ink,
-  backgroundColor: Color = PanelColors.YellowWash,
+  iconTint: Color = ScholaTerracotta,
+  backgroundColor: Color = ScholaTerracottaContainer,
   modifier: Modifier = Modifier,
   onClick: () -> Unit
 ) {
@@ -369,8 +369,8 @@ fun StatCard(
   value: String,
   sublabel: String,
   icon: ImageVector,
-  iconTint: Color = PanelColors.Ink,
-  iconBackground: Color = PanelColors.YellowWash,
+  iconTint: Color = ScholaTerracotta,
+  iconBackground: Color = ScholaTerracottaContainer,
   modifier: Modifier = Modifier,
   trendText: String? = null,
   isPositiveTrend: Boolean = true,
@@ -397,7 +397,7 @@ fun SimpleBarChart(
   title: String,
   data: List<Pair<String, Float>>,
   modifier: Modifier = Modifier,
-  barColor: Color = PanelColors.Ink,
+  barColor: Color = ScholaTerracotta,
   onBarClick: ((String) -> Unit)? = null
 ) {
   val progress = remember { Animatable(0f) }
@@ -410,7 +410,7 @@ fun SimpleBarChart(
       text = title,
       style = MaterialTheme.typography.titleSmall,
       fontWeight = FontWeight.Bold,
-      color = PanelColors.Ink
+      color = ScholaTextPrimary
     )
     Spacer(modifier = Modifier.height(Spacing.s3))
 
@@ -434,7 +434,7 @@ fun SimpleBarChart(
             text = "${value.toInt()}%",
             style = MaterialTheme.typography.labelSmall,
             fontWeight = FontWeight.Bold,
-            color = PanelColors.MutedSoft,
+            color = ScholaMuted,
             fontSize = 9.sp
           )
           Spacer(modifier = Modifier.height(2.dp))
@@ -449,7 +449,7 @@ fun SimpleBarChart(
           Text(
             text = label,
             style = MaterialTheme.typography.labelSmall,
-            color = PanelColors.MutedDeep,
+            color = ScholaTextSecondary,
             fontSize = 10.sp,
             maxLines = 1
           )
@@ -479,20 +479,20 @@ fun FeeCollectionDonutChart(
     Column(modifier = Modifier.weight(1f)) {
       Text(
         text = "COLLECTION REALIZATION",
-        color = PanelColors.MutedDeep,
+        color = ScholaOnyxMuted,
         style = MaterialTheme.typography.labelSmall,
         letterSpacing = TypeTokens.trackingMicroLabel
       )
       Spacer(modifier = Modifier.height(2.dp))
       Text(
         text = "${(fraction * 100).toInt()}% Realized",
-        color = PanelColors.Ink,
+        color = ScholaTextPrimary,
         style = MaterialTheme.typography.titleLarge,
         fontWeight = FontWeight.Bold
       )
       Text(
         text = "$${collectedAmount / 100000L}k of $${totalAmount / 100000L}k target collected",
-        color = PanelColors.MutedDeep,
+        color = ScholaOnyxMuted,
         style = MaterialTheme.typography.bodySmall
       )
     }
@@ -501,13 +501,13 @@ fun FeeCollectionDonutChart(
       CircularProgressIndicator(
         progress = { animFraction.value },
         modifier = Modifier.size(64.dp),
-        color = PanelColors.Ink,
-        trackColor = PanelColors.Hairline,
+        color = ScholaTerracotta,
+        trackColor = ScholaOnyxBorder,
         strokeWidth = 6.dp
       )
       Text(
         text = "${(fraction * 100).toInt()}%",
-        color = PanelColors.Ink,
+        color = ScholaTextPrimary,
         style = MaterialTheme.typography.labelSmall,
         fontWeight = FontWeight.Bold
       )
@@ -538,13 +538,13 @@ fun EmptyStateView(
     Box(
       modifier = Modifier
         .size(56.dp)
-        .background(PanelColors.Hairline, CircleShape),
+        .background(ScholaBorder, CircleShape),
       contentAlignment = Alignment.Center
     ) {
       Icon(
         imageVector = icon,
         contentDescription = null,
-        tint = PanelColors.Ink,
+        tint = ScholaTerracotta,
         modifier = Modifier.size(28.dp)
       )
     }
@@ -553,7 +553,7 @@ fun EmptyStateView(
       text = title,
       style = MaterialTheme.typography.titleMedium,
       fontWeight = FontWeight.Bold,
-      color = PanelColors.Ink,
+      color = ScholaTextPrimary,
       textAlign = TextAlign.Center
     )
     if (description.isNotBlank()) {
@@ -561,7 +561,7 @@ fun EmptyStateView(
       Text(
         text = description,
         style = MaterialTheme.typography.bodyMedium,
-        color = PanelColors.MutedSoft,
+        color = ScholaMuted,
         textAlign = TextAlign.Center
       )
     }
@@ -606,7 +606,7 @@ fun SuccessCheckmarkView(
       text = message,
       style = MaterialTheme.typography.titleMedium,
       fontWeight = FontWeight.Bold,
-      color = PanelColors.Ink,
+      color = ScholaTextPrimary,
       textAlign = TextAlign.Center
     )
   }

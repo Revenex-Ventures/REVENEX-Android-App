@@ -81,6 +81,9 @@ android {
 // Keep large native test files off system TEMP. The shared Gradle artifact cache
 // also avoids Robolectric's Android 16 native-loader bug with spaces in jar paths.
 tasks.withType<org.gradle.api.tasks.testing.Test>().configureEach {
+  // Robolectric renders Compose with native graphics; the default 512m test
+  // heap is not enough for a full-screen capture.
+  maxHeapSize = "900m"
   val testTemp = layout.buildDirectory.dir("tmp/$name/robolectric").get().asFile
   val testArtifacts = gradle.gradleUserHomeDir.resolve("caches/robolectric-m2")
   systemProperty("java.io.tmpdir", testTemp.absolutePath)

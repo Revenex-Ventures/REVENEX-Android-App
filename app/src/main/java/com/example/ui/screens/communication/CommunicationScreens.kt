@@ -53,7 +53,7 @@ fun NoticesScreen(
   LazyColumn(
     modifier = Modifier
       .fillMaxSize()
-      .background(Color.Transparent)
+      .background(GlassBgTransparent)
       .testTag("notices_screen"),
     contentPadding = PaddingValues(start = Spacing.s4, end = Spacing.s4, top = Spacing.s2, bottom = Spacing.xl24),
     verticalArrangement = Arrangement.spacedBy(Spacing.s3)
@@ -64,8 +64,8 @@ fun NoticesScreen(
         modifier = Modifier
           .fillMaxWidth()
           .clip(RoundedCornerShape(Radius.hero))
-          .background(PanelColors.Cream)
-          .border(1.dp, PanelColors.Hairline, RoundedCornerShape(Radius.hero))
+          .background(ScholaOnyx)
+          .border(1.dp, ScholaOnyxBorder, RoundedCornerShape(Radius.hero))
           .padding(Spacing.cardPaddingLarge)
       ) {
         Column(modifier = Modifier.fillMaxWidth()) {
@@ -77,13 +77,13 @@ fun NoticesScreen(
             Column {
               Text(
                 text = "COMMUNICATION & GOVERNANCE",
-                color = PanelColors.MutedDeep,
+                color = ScholaOnyxMuted,
                 style = MaterialTheme.typography.labelSmall,
                 letterSpacing = TypeTokens.trackingMicroLabel
               )
               Text(
                 text = if (selectedSubTab == 0) "System Audit Trail" else "Parent Broadcasts & Circulars",
-                color = PanelColors.Ink,
+                color = ScholaOnyxText,
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.Bold
               )
@@ -91,7 +91,7 @@ fun NoticesScreen(
             if (currentUser.role == UserRole.PRINCIPAL || currentUser.role == UserRole.ADMIN) {
               Button(
                 onClick = onShowCreateNotice,
-                colors = ButtonDefaults.buttonColors(containerColor = PanelColors.Ink),
+                colors = ButtonDefaults.buttonColors(containerColor = ScholaTerracotta),
                 contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
               ) {
                 Icon(Icons.Default.Campaign, contentDescription = null, modifier = Modifier.size(16.dp))
@@ -108,11 +108,11 @@ fun NoticesScreen(
     item {
       Surface(
         shape = RoundedCornerShape(Radius.pill),
-        color = PanelColors.CardWhite,
+        color = ScholaSurface,
         modifier = Modifier
           .fillMaxWidth()
           .clip(RoundedCornerShape(Radius.pill))
-          .border(1.dp, PanelColors.Hairline, RoundedCornerShape(Radius.pill))
+          .border(1.dp, ScholaBorder, RoundedCornerShape(Radius.pill))
       ) {
         Row(
           modifier = Modifier
@@ -126,7 +126,7 @@ fun NoticesScreen(
               modifier = Modifier
                 .weight(1f)
                 .clip(RoundedCornerShape(Radius.pill))
-                .background(if (isSelected) PanelColors.Ink else Color.Transparent)
+                .background(if (isSelected) ScholaTerracotta else Color.Transparent)
                 .clickable { selectedSubTab = index }
                 .padding(vertical = 10.dp),
               contentAlignment = Alignment.Center
@@ -135,7 +135,7 @@ fun NoticesScreen(
                 text = title,
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                color = if (isSelected) Color.White else PanelColors.MutedDeep,
+                color = if (isSelected) Color.White else ScholaTextSecondary,
                 fontSize = 12.sp
               )
             }
@@ -156,17 +156,17 @@ fun NoticesScreen(
             val isSelected = auditFilter == flt
             Surface(
               shape = RoundedCornerShape(Radius.pill),
-              color = if (isSelected) PanelColors.Ink else PanelColors.CardWhite,
+              color = if (isSelected) ScholaSlateNavy else ScholaSurface,
               modifier = Modifier
                 .clip(RoundedCornerShape(Radius.pill))
-                .border(1.dp, if (isSelected) PanelColors.Ink else PanelColors.Hairline, RoundedCornerShape(Radius.pill))
+                .border(1.dp, if (isSelected) ScholaSlateNavy else ScholaBorder, RoundedCornerShape(Radius.pill))
                 .clickable { auditFilter = flt }
             ) {
               Text(
                 text = flt.replace("_", " "),
                 style = MaterialTheme.typography.labelSmall,
                 fontWeight = FontWeight.Bold,
-                color = if (isSelected) Color.White else PanelColors.Ink,
+                color = if (isSelected) Color.White else ScholaTextPrimary,
                 modifier = Modifier.padding(horizontal = Spacing.s3, vertical = 6.dp)
               )
             }
@@ -192,9 +192,9 @@ fun NoticesScreen(
                   .background(
                     when (log.actionType) {
                       "ROLL_CALL" -> StatusSuccessBg
-                      "FEE_PAYMENT" -> PanelColors.YellowWash
+                      "FEE_PAYMENT" -> ScholaTerracottaContainer
                       "GRADEBOOK" -> Color(0xFFEDE9FE)
-                      else -> PanelColors.HairlineSoft
+                      else -> ScholaSlateContainer
                     }
                   ),
                 contentAlignment = Alignment.Center
@@ -210,9 +210,9 @@ fun NoticesScreen(
                   contentDescription = null,
                   tint = when (log.actionType) {
                     "ROLL_CALL" -> StatusSuccessText
-                    "FEE_PAYMENT" -> PanelColors.Ink
-                    "GRADEBOOK" -> PanelColors.Ink
-                    else -> PanelColors.Ink
+                    "FEE_PAYMENT" -> ScholaTerracotta
+                    "GRADEBOOK" -> ScholaTerracottaDark
+                    else -> ScholaSlateNavy
                   },
                   modifier = Modifier.size(20.dp)
                 )
@@ -227,17 +227,17 @@ fun NoticesScreen(
                   verticalAlignment = Alignment.CenterVertically
                 ) {
                   Text(log.actionSummary, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
-                  Text(log.timestamp, style = MaterialTheme.typography.labelSmall, color = PanelColors.MutedSoft, fontSize = 12.sp)
+                  Text(log.timestamp, style = MaterialTheme.typography.labelSmall, color = ScholaMuted, fontSize = 12.sp)
                 }
                 Spacer(modifier = Modifier.height(2.dp))
                 Text(
                   text = "${log.actorName} (${log.actorRole}) • Target: ${log.targetScholar}",
                   style = MaterialTheme.typography.labelSmall,
-                  color = PanelColors.OnYellowSoft,
+                  color = ScholaOnTerracottaContainer,
                   fontWeight = FontWeight.Bold
                 )
                 Spacer(modifier = Modifier.height(2.dp))
-                Text(log.details, style = MaterialTheme.typography.bodySmall, color = PanelColors.MutedDeep)
+                Text(log.details, style = MaterialTheme.typography.bodySmall, color = ScholaTextSecondary)
               }
             }
           }
@@ -257,17 +257,17 @@ fun NoticesScreen(
             verticalAlignment = Alignment.CenterVertically
           ) {
             ScholaPillBadge(status = notice.category.label)
-            Text(notice.publishedDate, style = MaterialTheme.typography.labelSmall, color = PanelColors.MutedSoft)
+            Text(notice.publishedDate, style = MaterialTheme.typography.labelSmall, color = ScholaMuted)
           }
           Spacer(modifier = Modifier.height(Spacing.s2))
           Text(notice.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
           Spacer(modifier = Modifier.height(4.dp))
-          Text(notice.content, style = MaterialTheme.typography.bodyMedium, color = PanelColors.MutedDeep)
+          Text(notice.content, style = MaterialTheme.typography.bodyMedium, color = ScholaTextSecondary)
           Spacer(modifier = Modifier.height(Spacing.s2))
           Text(
             text = "Issued by ${notice.authorName} (${notice.authorRole}) • Target: ${notice.targetAudience}",
             style = MaterialTheme.typography.labelSmall,
-            color = PanelColors.MutedSoft,
+            color = ScholaMuted,
             fontSize = 12.sp
           )
         }
@@ -286,7 +286,7 @@ fun NotificationsScreen(
   val notifications by repository.notifications.collectAsState()
 
   Scaffold(
-    containerColor = Color.Transparent,
+    containerColor = GlassBgTransparent,
     topBar = {
       TopAppBar(
         title = { Text("Notifications", fontWeight = FontWeight.Bold) },
@@ -295,7 +295,7 @@ fun NotificationsScreen(
             Icon(Icons.Default.ArrowBack, contentDescription = "Back")
           }
         },
-        colors = TopAppBarDefaults.topAppBarColors(containerColor = PanelColors.Canvas)
+        colors = TopAppBarDefaults.topAppBarColors(containerColor = ScholaLinen)
       )
     }
   ) { paddingValues ->
@@ -309,7 +309,7 @@ fun NotificationsScreen(
       item {
         AppCard(modifier = Modifier.fillMaxWidth()) {
           Text("In-app school inbox",style=MaterialTheme.typography.titleSmall,fontWeight=FontWeight.Bold)
-          Text("Updates sync while the Supabase demo is open. Device push notifications are not enabled in this demo.",style=MaterialTheme.typography.bodySmall,color=PanelColors.MutedDeep)
+          Text("Updates sync while the Supabase demo is open. Device push notifications are not enabled in this demo.",style=MaterialTheme.typography.bodySmall,color=ScholaTextSecondary)
         }
       }
       if (notifications.isEmpty()) {
@@ -328,7 +328,7 @@ fun NotificationsScreen(
               modifier = Modifier
                 .size(36.dp)
                 .clip(CircleShape)
-                .background(if (!notif.isRead) PanelColors.YellowWash else PanelColors.Hairline),
+                .background(if (!notif.isRead) ScholaTerracottaContainer else ScholaBorder),
               contentAlignment = Alignment.Center
             ) {
               Icon(
@@ -339,7 +339,7 @@ fun NotificationsScreen(
                   else -> Icons.Default.Notifications
                 },
                 contentDescription = null,
-                tint = if (!notif.isRead) PanelColors.Ink else PanelColors.MutedSoft,
+                tint = if (!notif.isRead) ScholaTerracotta else ScholaMuted,
                 modifier = Modifier.size(18.dp)
               )
             }
@@ -353,12 +353,12 @@ fun NotificationsScreen(
               ) {
                 Text(notif.title, modifier = Modifier.weight(1f), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
                 if (!notif.isRead) {
-                  Box(modifier = Modifier.size(8.dp).background(PanelColors.Ink, CircleShape))
+                  Box(modifier = Modifier.size(8.dp).background(ScholaTerracotta, CircleShape))
                 }
               }
-              Text(notif.message, style = MaterialTheme.typography.bodySmall, color = PanelColors.MutedDeep)
+              Text(notif.message, style = MaterialTheme.typography.bodySmall, color = ScholaTextSecondary)
               Spacer(modifier = Modifier.height(2.dp))
-              Text(notif.timestamp, style = MaterialTheme.typography.labelSmall, color = PanelColors.MutedSoft, fontSize = 12.sp)
+              Text(notif.timestamp, style = MaterialTheme.typography.labelSmall, color = ScholaMuted, fontSize = 12.sp)
             }
           }
         }

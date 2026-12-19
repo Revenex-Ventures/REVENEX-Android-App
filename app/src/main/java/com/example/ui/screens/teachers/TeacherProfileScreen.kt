@@ -126,7 +126,7 @@ private fun TeacherHeaderCard(
   teacher: Teacher,
   onPickPhoto: () -> Unit
 ) {
-  val accent = PanelColors.Ink
+  val accent = ScholaSlateNavy
   Card(
     modifier = Modifier.fillMaxWidth(),
     shape = RoundedCornerShape(16.dp),
@@ -163,7 +163,7 @@ private fun TeacherHeaderCard(
             .align(Alignment.BottomEnd)
             .size(32.dp)
             .clip(CircleShape)
-            .background(PanelColors.Ink)
+            .background(ScholaTerracottaDark)
             .border(2.dp, Color.White, CircleShape),
           contentAlignment = Alignment.Center
         ) {
@@ -183,12 +183,12 @@ private fun TeacherHeaderCard(
           text = teacher.name,
           style = MaterialTheme.typography.headlineSmall,
           fontWeight = FontWeight.Bold,
-          color = PanelColors.Ink
+          color = ScholaTextPrimary
         )
         Text(
           text = teacher.designation,
           style = MaterialTheme.typography.bodySmall,
-          color = PanelColors.MutedDeep
+          color = ScholaTextSecondary
         )
         Text(
           text = "Employee ID ${teacher.employeeId}",
@@ -235,7 +235,7 @@ private fun EditableFacultyCard(
     modifier = Modifier.fillMaxWidth(),
     shape = RoundedCornerShape(16.dp),
     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-    border = BorderStroke(1.dp, PanelColors.Hairline)
+    border = BorderStroke(1.dp, ScholaBorder)
   ) {
     Column(modifier = Modifier.fillMaxWidth().padding(18.dp)) {
       Row(
@@ -257,7 +257,7 @@ private fun EditableFacultyCard(
               else -> "View only"
             },
             style = MaterialTheme.typography.labelSmall,
-            color = if (saved) StatusSuccessText else PanelColors.Ink,
+            color = if (saved) StatusSuccessText else ScholaTerracotta,
             fontWeight = FontWeight.Bold
           )
           if (!editing) {
@@ -382,7 +382,7 @@ private fun EditableFacultyCard(
             },
             enabled = !saved,
             colors = ButtonDefaults.buttonColors(
-              containerColor = if (saved) StatusSuccessContainer else PanelColors.Ink,
+              containerColor = if (saved) StatusSuccessContainer else ScholaTerracottaDark,
               contentColor = if (saved) StatusSuccessText else Color.White
             ),
             modifier = Modifier.weight(1f)
@@ -408,15 +408,15 @@ private fun FacultyRecordCard(teacher: Teacher) {
   Card(
     modifier = Modifier.fillMaxWidth(),
     shape = RoundedCornerShape(16.dp),
-    colors = CardDefaults.cardColors(containerColor = PanelColors.HairlineSoft),
-    border = BorderStroke(1.dp, PanelColors.Hairline)
+    colors = CardDefaults.cardColors(containerColor = ScholaSurfaceWarm),
+    border = BorderStroke(1.dp, ScholaBorder)
   ) {
     Column(modifier = Modifier.fillMaxWidth().padding(18.dp)) {
       Text(
         text = "Faculty Record",
         style = MaterialTheme.typography.titleMedium,
         fontWeight = FontWeight.Bold,
-        color = PanelColors.Ink
+        color = ScholaTextPrimary
       )
       Spacer(modifier = Modifier.height(12.dp))
       LabeledValue("Employee ID", teacher.employeeId)
@@ -440,13 +440,13 @@ private fun LabeledValue(label: String, value: String) {
     Text(
       text = label,
       style = MaterialTheme.typography.labelSmall,
-      color = PanelColors.MutedDeep
+      color = ScholaTextSecondary
     )
     Text(
       text = value.ifBlank { "—" },
       style = MaterialTheme.typography.bodyMedium,
       fontWeight = FontWeight.Medium,
-      color = PanelColors.Ink,
+      color = ScholaTextPrimary,
       modifier = Modifier.fillMaxWidth(),
       textAlign = TextAlign.Start
     )

@@ -534,16 +534,6 @@ fun panelMinutesOf(text: String): Int {
   return adjusted * 60 + minute
 }
 
-/** Today's weekday name, as the repository spells it. */
-fun currentDayOfWeekName(): String =
-  Calendar.getInstance().getDisplayName(Calendar.DAY_OF_WEEK, Calendar.LONG, Locale.getDefault()) ?: ""
-
-/** Minutes past midnight right now, for the period that is running. */
-fun currentMinutesOfDay(): Int {
-  val cal = Calendar.getInstance()
-  return cal.get(Calendar.HOUR_OF_DAY) * 60 + cal.get(Calendar.MINUTE)
-}
-
 /** A percentage ring: the share of something already collected or done. */
 @Composable
 fun PanelRing(

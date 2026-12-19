@@ -80,7 +80,7 @@ fun Modifier.glassEffect(
   dark: Boolean = false
 ): Modifier = this.then(Modifier)
   .background(
-    color = if (dark) PanelColors.Ink.copy(alpha = 0.88f) else Color.White.copy(alpha = 0.62f),
+    color = if (dark) InkBlack.copy(alpha = 0.88f) else Color.White.copy(alpha = 0.62f),
     shape = RoundedCornerShape(cornerRadius)
   )
   .border(
@@ -92,8 +92,8 @@ fun Modifier.glassEffect(
     elevation = 10.dp,
     shape = RoundedCornerShape(cornerRadius),
     clip = false,
-    ambientColor = PanelColors.Ink.copy(alpha = 0.10f),
-    spotColor = PanelColors.Ink.copy(alpha = 0.08f)
+    ambientColor = InkBlack.copy(alpha = 0.10f),
+    spotColor = InkBlack.copy(alpha = 0.08f)
   )
 
 @Composable
@@ -106,16 +106,16 @@ fun GlassBackground(
     Box(
       modifier = Modifier
         .fillMaxSize()
-        .background(PanelColors.Canvas)
+        .background(ScholaLinen)
     )
     content()
   }
 }
 
-val PanelCanvasBrush = Brush.linearGradient(
+val ScholaBgBrush = Brush.linearGradient(
   colors = listOf(
-    PanelColors.Ink.copy(alpha = 0.05f),
-    PanelColors.OnYellowSoft.copy(alpha = 0.04f),
+    ScholaTerracotta.copy(alpha = 0.05f),
+    ScholaGoldLight.copy(alpha = 0.04f),
     Color.White
   )
 )
@@ -133,9 +133,9 @@ fun FeatureHeroCard(
   actionButtonText: String,
   onActionClick: () -> Unit,
   modifier: Modifier = Modifier,
-  badgeBgColor: Color = PanelColors.HairlineSoft,
-  badgeTextColor: Color = PanelColors.Ink,
-  heroHighlightColor: Color = PanelColors.Ink,
+  badgeBgColor: Color = ScholaSlateContainer,
+  badgeTextColor: Color = ScholaSlateNavy,
+  heroHighlightColor: Color = ScholaTerracotta,
   secondaryMetricLabel: String = "DAILY ATTENDANCE RATE"
 ) {
   val shape = RoundedCornerShape(Radius.hero)
@@ -143,15 +143,15 @@ fun FeatureHeroCard(
     modifier = modifier
       .fillMaxWidth()
       .clip(shape)
-      .background(PanelColors.Ink, shape)
+      .background(ScholaSlateNavyDark, shape)
       .drawBehind {
         // 1. Charcoal-to-ink rich gradient base
         drawRect(
           brush = Brush.linearGradient(
             colors = listOf(
               Color(0xFF261D18),
-              PanelColors.Ink,
-              PanelColors.Ink
+              ScholaSlateNavy,
+              InkBlack
             ),
             start = Offset(0f, 0f),
             end = Offset(size.width, size.height)
@@ -163,8 +163,8 @@ fun FeatureHeroCard(
         val glowRadius = gw * 0.9f
         drawCircle(
           brush = Brush.radialGradient(
-            0f to PanelColors.Ink.copy(alpha = 0.12f),
-            0.5f to PanelColors.Ink.copy(alpha = 0.03f),
+            0f to ScholaTerracotta.copy(alpha = 0.12f),
+            0.5f to ScholaTerracotta.copy(alpha = 0.03f),
             1f to Color.Transparent,
             center = glowCenter,
             radius = glowRadius
@@ -176,8 +176,8 @@ fun FeatureHeroCard(
         drawRoundRect(
           brush = Brush.horizontalGradient(
             colors = listOf(
-              PanelColors.Ink,
-              PanelColors.MutedDeep.copy(alpha = 0.6f),
+              ScholaTerracotta,
+              ScholaTerracottaLight.copy(alpha = 0.6f),
               Color.Transparent
             )
           ),
@@ -226,7 +226,7 @@ fun FeatureHeroCard(
           Box(
             modifier = Modifier
               .size(6.dp)
-              .background(PanelColors.Ink, CircleShape)
+              .background(ScholaTerracotta, CircleShape)
           )
           Spacer(modifier = Modifier.width(Spacing.s2))
           Text(
@@ -329,7 +329,7 @@ fun FeatureHeroCard(
             Spacer(modifier = Modifier.height(2.dp))
             Text(
               text = secondaryKeyMetric,
-              color = PanelColors.MutedDeep,
+              color = ScholaTerracottaLight,
               style = MaterialTheme.typography.titleLarge,
               fontWeight = FontWeight.Bold
             )
@@ -350,7 +350,7 @@ fun FeatureHeroCard(
             Brush.horizontalGradient(
               listOf(
                 Color(0xFF1F1E24),
-                PanelColors.Ink
+                ScholaSlateNavyDark
               )
             )
           )
@@ -384,13 +384,13 @@ fun FeatureHeroCard(
           Box(
             modifier = Modifier
               .size(24.dp)
-              .background(PanelColors.Ink.copy(alpha = 0.20f), CircleShape),
+              .background(ScholaTerracotta.copy(alpha = 0.20f), CircleShape),
             contentAlignment = Alignment.Center
           ) {
             Icon(
               imageVector = Icons.Default.ArrowForward,
               contentDescription = null,
-              tint = PanelColors.MutedDeep,
+              tint = ScholaTerracottaLight,
               modifier = Modifier.size(14.dp)
             )
           }
@@ -408,8 +408,8 @@ fun CompactStatTile(
   categoryLabel: String,
   statCounter: String,
   icon: ImageVector,
-  iconTint: Color = PanelColors.Ink,
-  iconContainerColor: Color = PanelColors.Cream,
+  iconTint: Color = ScholaSlateNavy,
+  iconContainerColor: Color = ScholaOnyx,
   deltaText: String? = null,
   isPositiveDelta: Boolean = true,
   modifier: Modifier = Modifier,
@@ -482,7 +482,7 @@ fun CompactStatTile(
       Text(
         text = categoryLabel.uppercase(Locale.getDefault()),
         style = MaterialTheme.typography.labelSmall,
-        color = PanelColors.MutedSoft,
+        color = ScholaMuted,
         letterSpacing = TypeTokens.trackingMicroLabel,
         maxLines = 1,
         overflow = TextOverflow.Ellipsis
@@ -495,7 +495,7 @@ fun CompactStatTile(
         text = statCounter,
         style = MaterialTheme.typography.headlineLarge,
         fontWeight = FontWeight.Bold,
-        color = PanelColors.Ink
+        color = ScholaTextPrimary
       )
     }
   }
@@ -588,7 +588,7 @@ fun ScholaFloatingDock(
         .fillMaxWidth()
         .fillMaxHeight()
         .shadow(Elev.e3, barShape, clip = false)
-        .background(PanelColors.Ink, barShape)
+        .background(InkBlack, barShape)
     )
 
     Box(
@@ -603,7 +603,7 @@ fun ScholaFloatingDock(
         modifier = Modifier
           .fillMaxSize()
           .clip(CircleShape)
-          .background(PanelColors.Canvas)
+          .background(ScholaLinen)
           .border(1.dp, Color.White.copy(alpha = 0.35f), CircleShape)
       )
       Box(
@@ -611,7 +611,7 @@ fun ScholaFloatingDock(
           .size(46.dp)
           .align(Alignment.Center)
           .clip(CircleShape)
-          .background(PanelColors.Ink)
+          .background(com.example.ui.theme.PanelColors.Yellow)
           .border(1.dp, Color.White.copy(alpha = 0.16f), CircleShape),
         contentAlignment = Alignment.Center
       ) {
@@ -619,7 +619,7 @@ fun ScholaFloatingDock(
         Icon(
           imageVector = ridingItem.selectedIcon,
           contentDescription = ridingItem.label,
-          tint = PanelColors.Ink,
+          tint = InkBlack,
           modifier = Modifier
             .size(24.dp)
             .graphicsLayer { translationY = iconPop.value.dp.toPx() }
@@ -654,7 +654,8 @@ fun ScholaFloatingDock(
             Icon(
               imageVector = if (isSelected) item.selectedIcon else item.unselectedIcon,
               contentDescription = item.label,
-              tint = if (isSelected) Color.Transparent else Color.White.copy(alpha = 0.7f),
+              // Unselected items are cream, not greyed out: they still belong to the bar.
+              tint = if (isSelected) Color.Transparent else com.example.ui.theme.PanelColors.Cream,
               modifier = Modifier.size(24.dp)
             )
           }
@@ -662,7 +663,7 @@ fun ScholaFloatingDock(
             text = item.label,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
-            color = if (isSelected) Color.White else Color.White.copy(alpha = 0.7f),
+            color = if (isSelected) com.example.ui.theme.PanelColors.Yellow else com.example.ui.theme.PanelColors.Cream,
             fontSize = if (isSelected) 10.sp else 9.sp,
             fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
             modifier = Modifier.offset(y = (-16).dp)
@@ -757,15 +758,15 @@ fun ScholaInputField(
     modifier = modifier.fillMaxWidth(),
     label = if (label.isNotEmpty()) { { Text(label) } } else null,
     placeholder = if (placeholder.isNotEmpty()) {
-      { Text(placeholder, color = PanelColors.MutedSoft) }
+      { Text(placeholder, color = ScholaMuted) }
     } else null,
     leadingIcon = leadingIcon?.let {
-      { Icon(it, contentDescription = null, tint = PanelColors.MutedSoft, modifier = Modifier.size(20.dp)) }
+      { Icon(it, contentDescription = null, tint = ScholaMuted, modifier = Modifier.size(20.dp)) }
     },
     trailingIcon = {
       if (value.isNotEmpty() && onClear != null) {
         IconButton(onClick = onClear) {
-          Icon(Icons.Default.Clear, contentDescription = "Clear input", tint = PanelColors.MutedSoft, modifier = Modifier.size(18.dp))
+          Icon(Icons.Default.Clear, contentDescription = "Clear input", tint = ScholaMuted, modifier = Modifier.size(18.dp))
         }
       }
     },
@@ -774,14 +775,14 @@ fun ScholaInputField(
     keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
     shape = shape,
     colors = OutlinedTextFieldDefaults.colors(
-      focusedContainerColor = PanelColors.CardWhite,
-      unfocusedContainerColor = PanelColors.CardWhite,
-      focusedBorderColor = PanelColors.Ink,
-      unfocusedBorderColor = PanelColors.Hairline,
-      focusedLabelColor = PanelColors.Ink,
-      unfocusedLabelColor = PanelColors.MutedSoft,
-      focusedTextColor = PanelColors.Ink,
-      unfocusedTextColor = PanelColors.Ink
+      focusedContainerColor = ScholaSurface,
+      unfocusedContainerColor = ScholaSurface,
+      focusedBorderColor = ScholaTerracotta,
+      unfocusedBorderColor = ScholaBorder,
+      focusedLabelColor = ScholaTerracotta,
+      unfocusedLabelColor = ScholaMuted,
+      focusedTextColor = ScholaTextPrimary,
+      unfocusedTextColor = ScholaTextPrimary
     )
   )
 }
@@ -803,7 +804,7 @@ fun ScholaPillBadge(
       StatusDangerBg to StatusDangerText
     "EXCUSED", "SCHEDULED", "ON LEAVE", "NEUTRAL", "CIRCULAR", "UPCOMING", "INFO" ->
       StatusNeutralBg to StatusNeutralText
-    else -> PanelColors.HairlineSoft to PanelColors.Ink
+    else -> ScholaSlateContainer to ScholaSlateNavy
   }
 
   Surface(
@@ -841,7 +842,7 @@ fun AttendanceBead(
   avatarLabel: String,
   modifier: Modifier = Modifier,
   avatarUrl: String = "",
-  tint: Color = PanelColors.Ink
+  tint: Color = ScholaTerracotta
 ) {
   val size = VitalRingSize.INLINE.dpSize
   val strokeDp = VitalRingSize.INLINE.strokeDp
@@ -877,7 +878,7 @@ fun AttendanceBead(
         .align(Alignment.Center)
         .size(40.dp),
       background = Color.White,
-      textColor = PanelColors.Ink,
+      textColor = ScholaSlateNavyDark,
       imagePath = avatarUrl.ifBlank { null }
     )
     Box(
@@ -885,7 +886,7 @@ fun AttendanceBead(
         .align(Alignment.BottomCenter)
         .padding(bottom = 3.dp)
         .clip(RoundedCornerShape(9.dp))
-        .background(PanelColors.Ink)
+        .background(ScholaSlateNavyDark)
         .border(1.dp, Color.White.copy(alpha = 0.4f), RoundedCornerShape(9.dp))
         .padding(horizontal = 7.dp, vertical = 2.dp)
         .graphicsLayer { scaleX = badgeScale; scaleY = badgeScale }
@@ -905,10 +906,10 @@ fun VitalRing(
   value: Float, // 0..100
   label: String = "ATTENDANCE",
   size: VitalRingSize = VitalRingSize.MEDIUM,
-  gradientStart: Color = PanelColors.Ink,
-  gradientEnd: Color = PanelColors.MutedDeep,
-  trackColor: Color = PanelColors.Hairline,
-  textColor: Color = PanelColors.Ink,
+  gradientStart: Color = ScholaTerracotta,
+  gradientEnd: Color = ScholaTerracottaLight,
+  trackColor: Color = ScholaOnyxBorder,
+  textColor: Color = ScholaTextPrimary,
   labelAlpha: Float = 1f,
   animate: Boolean = true,
   modifier: Modifier = Modifier
@@ -960,8 +961,8 @@ fun SimpleProgressRing(
   modifier: Modifier = Modifier,
   size: Dp = 48.dp,
   strokeWidth: Dp = 5.dp,
-  color: Color = PanelColors.Ink,
-  trackColor: Color = PanelColors.Hairline
+  color: Color = ScholaTerracotta,
+  trackColor: Color = ScholaBorder
 ) {
   val animProgress = remember { Animatable(0f) }
   LaunchedEffect(progress) {
@@ -986,7 +987,7 @@ fun AnimatedAttendanceHero(
   attendanceValue: Float,
   label: String,
   modifier: Modifier = Modifier,
-  containerColor: Color = PanelColors.Ink,
+  containerColor: Color = ScholaSlateNavyDark,
   avatarLabel: String = "",
   avatarUrl: String = "",
   introHasPlayed: Boolean = false,
@@ -1110,9 +1111,9 @@ fun AnimatedAttendanceHero(
         // box/patch.
         drawRect(
           brush = Brush.verticalGradient(
-            0f to PanelColors.Ink,
-            0.7f to PanelColors.Ink,
-            1f to PanelColors.Ink
+            0f to ScholaSlateNavy,
+            0.7f to ScholaSlateNavyDark,
+            1f to InkBlack
           )
         )
         val gw = size.width
@@ -1122,9 +1123,9 @@ fun AnimatedAttendanceHero(
         drawRect(
           brush = Brush.verticalGradient(
             0f to Color.Transparent,
-            0.55f to PanelColors.Ink.copy(alpha = 0.03f),
-            0.85f to PanelColors.Ink.copy(alpha = 0.07f),
-            1f to PanelColors.Ink.copy(alpha = 0.085f)
+            0.55f to ScholaTerracotta.copy(alpha = 0.03f),
+            0.85f to ScholaTerracotta.copy(alpha = 0.07f),
+            1f to ScholaTerracotta.copy(alpha = 0.085f)
           )
         )
         // 3. Top glass frost — lifts the upper edge so the card sits above the
@@ -1142,7 +1143,7 @@ fun AnimatedAttendanceHero(
         if (stageAlpha > 0.001f) {
           val stageCenter = Offset(size.width * 0.5f, size.height * 0.5f)
           drawCircle(
-            color = PanelColors.Ink.copy(alpha = 0.16f * stageAlpha),
+            color = ScholaTerracotta.copy(alpha = 0.16f * stageAlpha),
             radius = size.width * 0.20f,
             center = stageCenter,
             style = Stroke(width = 1.5f * density)
@@ -1160,8 +1161,8 @@ fun AnimatedAttendanceHero(
         drawRoundRect(
           brush = Brush.horizontalGradient(
             colors = listOf(
-              PanelColors.Ink.copy(alpha = 1f * crown),
-              PanelColors.Ink.copy(alpha = 0.35f * crown),
+              ScholaTerracotta.copy(alpha = 1f * crown),
+              ScholaTerracotta.copy(alpha = 0.35f * crown),
               Color.Transparent
             )
           ),
@@ -1231,8 +1232,8 @@ fun AnimatedAttendanceHero(
                   drawCircle(
                     brush = Brush.radialGradient(
                       colors = listOf(
-                        PanelColors.Ink.copy(alpha = 0.26f),
-                        PanelColors.Ink.copy(alpha = 0.05f),
+                        ScholaTerracotta.copy(alpha = 0.26f),
+                        ScholaTerracotta.copy(alpha = 0.05f),
                         Color.Transparent
                       ),
                       center = center,
@@ -1290,7 +1291,7 @@ fun AnimatedAttendanceHero(
             .clip(RoundedCornerShape(Radius.pill))
             .background(
               Brush.horizontalGradient(
-                listOf(PanelColors.Ink, PanelColors.MutedDeep)
+                listOf(ScholaTerracotta, ScholaTerracottaLight)
               )
             )
         )
@@ -1355,7 +1356,7 @@ fun CountUpNumber(
   value: String,
   modifier: Modifier = Modifier,
   style: TextStyle = MaterialTheme.typography.titleLarge,
-  color: Color = PanelColors.Ink
+  color: Color = ScholaTextPrimary
 ) {
   val parsed = remember(value) {
     value.replace(",", "").toDoubleOrNull()?.toFloat()
@@ -1392,7 +1393,7 @@ fun CountUpCurrency(
   amountPaise: Long,
   modifier: Modifier = Modifier,
   style: TextStyle = MaterialTheme.typography.titleLarge,
-  color: Color = PanelColors.Ink,
+  color: Color = ScholaTextPrimary,
   currencySymbol: String = "$"
 ) {
   val dollars = amountPaise / 100.0
@@ -1418,8 +1419,8 @@ fun CountUpCurrency(
 fun RevenexLogoCrest(
   modifier: Modifier = Modifier,
   size: Dp = 64.dp,
-  tint: Color = PanelColors.MutedDeep,
-  backgroundColor: Color = PanelColors.Ink
+  tint: Color = ScholaTerracottaLight,
+  backgroundColor: Color = ScholaSlateNavyDark
 ) {
   Box(
     modifier = modifier
@@ -1441,8 +1442,8 @@ fun RevenexLogoCrest(
 fun ScholaLogoCrest(
   modifier: Modifier = Modifier,
   size: Dp = 64.dp,
-  tint: Color = PanelColors.OnYellowSoft,
-  backgroundColor: Color = PanelColors.Ink
+  tint: Color = ScholaGold,
+  backgroundColor: Color = ScholaSlateNavy
 ) {
   RevenexLogoCrest(modifier = modifier, size = size, tint = tint, backgroundColor = backgroundColor)
 }
@@ -1457,7 +1458,7 @@ fun AppButton(
   onClick: () -> Unit,
   modifier: Modifier = Modifier,
   enabled: Boolean = true,
-  containerColor: Color = PanelColors.Ink,
+  containerColor: Color = ScholaSlateNavyDark,
   contentColor: Color = Color.White,
   minHeight: Dp = 48.dp,
   leadingIcon: ImageVector? = null,
@@ -1477,7 +1478,7 @@ fun AppButton(
     modifier = modifier
       .scale(scale)
       .clip(RoundedCornerShape(Radius.pill))
-      .background(if (enabled) containerColor else PanelColors.HairlineSoft)
+      .background(if (enabled) containerColor else ScholaSlateContainer)
       .pointerInput(enabled) {
         detectTapGestures(
           onPress = {
@@ -1500,12 +1501,12 @@ fun AppButton(
       verticalAlignment = Alignment.CenterVertically
     ) {
       if (leadingIcon != null) {
-        Icon(leadingIcon, contentDescription = null, tint = if (enabled) contentColor else PanelColors.MutedSoft, modifier = Modifier.size(18.dp))
+        Icon(leadingIcon, contentDescription = null, tint = if (enabled) contentColor else ScholaMuted, modifier = Modifier.size(18.dp))
         Spacer(modifier = Modifier.width(Spacing.s2))
       }
       Text(
         text = text,
-        color = if (enabled) contentColor else PanelColors.MutedSoft,
+        color = if (enabled) contentColor else ScholaMuted,
         fontSize = fontSize,
         fontWeight = fontWeight
       )
@@ -1517,7 +1518,7 @@ fun AppButton(
 fun AppCard(
   modifier: Modifier = Modifier,
   onClick: (() -> Unit)? = null,
-  containerColor: Color = PanelColors.CardWhite,
+  containerColor: Color = ScholaSurface,
   elevation: Dp = Elev.e0,
   shape: RoundedCornerShape = RoundedCornerShape(Radius.xl),
   dark: Boolean = false,
@@ -1589,12 +1590,12 @@ fun InfoCard(
     ) {
       Row(verticalAlignment = Alignment.CenterVertically) {
         if (icon != null) {
-          Icon(icon, contentDescription = null, tint = PanelColors.Ink, modifier = Modifier.size(20.dp))
+          Icon(icon, contentDescription = null, tint = ScholaTerracotta, modifier = Modifier.size(20.dp))
           Spacer(modifier = Modifier.width(Spacing.s2))
         }
-        Text(title, style = MaterialTheme.typography.bodyMedium, color = PanelColors.MutedSoft)
+        Text(title, style = MaterialTheme.typography.bodyMedium, color = ScholaMuted)
       }
-      Text(value, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = PanelColors.Ink)
+      Text(value, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = ScholaTextPrimary)
     }
   }
 }
@@ -1604,7 +1605,7 @@ fun Avatar(
   name: String,
   modifier: Modifier = Modifier,
   size: Dp = 44.dp,
-  background: Color = PanelColors.Ink,
+  background: Color = ScholaSlateNavyDark,
   textColor: Color = Color.White,
   imagePath: String? = null
 ) {
@@ -1656,8 +1657,8 @@ fun Avatar(
 @Composable
 fun SkeletonShimmer(
   modifier: Modifier = Modifier,
-  baseColor: Color = PanelColors.Hairline,
-  highlightColor: Color = PanelColors.HairlineSoft,
+  baseColor: Color = ScholaBorder,
+  highlightColor: Color = ScholaSurfaceWarm,
   cornerRadius: Dp = Radius.md
 ) {
   val transition = rememberInfiniteTransition(label = "skeleton")
@@ -1709,7 +1710,7 @@ fun AnimatedEmptyState(
   modifier: Modifier = Modifier,
   retryText: String? = null,
   onRetry: (() -> Unit)? = null,
-  accent: Color = PanelColors.Ink
+  accent: Color = ScholaTerracotta
 ) {
   Column(
     modifier = modifier
@@ -1737,7 +1738,7 @@ fun AnimatedEmptyState(
     Text(
       text = description,
       style = MaterialTheme.typography.bodyMedium,
-      color = PanelColors.MutedSoft,
+      color = ScholaMuted,
       textAlign = TextAlign.Center
     )
     if (retryText != null && onRetry != null) {
@@ -1752,7 +1753,7 @@ fun AnimatedEmptyState(
 fun Badge(
   text: String,
   modifier: Modifier = Modifier,
-  color: Color = PanelColors.Ink
+  color: Color = ScholaTerracotta
 ) {
   ScholaPillBadge(status = text, modifier = modifier)
 }

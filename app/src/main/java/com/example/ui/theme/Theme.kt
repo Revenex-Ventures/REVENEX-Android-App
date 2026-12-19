@@ -7,58 +7,58 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 
-private val PanelLightColorScheme = lightColorScheme(
-  primary = PanelColors.Ink,
-  onPrimary = PanelColors.Cream,
-  primaryContainer = PanelColors.YellowWash,
-  onPrimaryContainer = PanelColors.OnYellowSoft,
-  secondary = PanelColors.Lavender,
-  onSecondary = PanelColors.OnLavender,
-  secondaryContainer = PanelColors.LavenderWash,
-  onSecondaryContainer = PanelColors.OnLavender,
-  tertiary = PanelColors.Mint,
-  onTertiary = PanelColors.OnMint,
-  tertiaryContainer = PanelColors.MintWash,
-  onTertiaryContainer = PanelColors.OnMintSoft,
-  background = PanelColors.Canvas,
-  onBackground = PanelColors.Ink,
-  surface = PanelColors.CardWhite,
-  onSurface = PanelColors.Ink,
-  surfaceVariant = PanelColors.HairlineSoft,
-  onSurfaceVariant = PanelColors.MutedDeep,
-  outline = PanelColors.Hairline,
-  outlineVariant = PanelColors.HairlineSoft,
+private val ScholaLightColorScheme = lightColorScheme(
+  primary = ScholaTerracotta,
+  onPrimary = ScholaSlateNavyDark,
+  primaryContainer = ScholaTerracottaContainer,
+  onPrimaryContainer = ScholaOnTerracottaContainer,
+  secondary = ScholaTerracottaLight,
+  onSecondary = ScholaSlateNavyDark,
+  secondaryContainer = ScholaSlateContainer,
+  onSecondaryContainer = ScholaTextPrimary,
+  tertiary = Color(0xFF78350F),
+  onTertiary = Color.White,
+  tertiaryContainer = ScholaGoldContainer,
+  onTertiaryContainer = ScholaGoldText,
+  background = ScholaLinen,
+  onBackground = ScholaTextPrimary,
+  surface = ScholaSurface,
+  onSurface = ScholaTextPrimary,
+  surfaceVariant = ScholaSurfaceWarm,
+  onSurfaceVariant = ScholaTextSecondary,
+  outline = ScholaBorder,
+  outlineVariant = ScholaBorder,
   error = StatusDangerText,
   onError = Color.White,
   errorContainer = StatusDangerBg,
   onErrorContainer = StatusDangerText
 )
 
-private val PanelDarkColorScheme = darkColorScheme(
-  primary = PanelColors.Cream,
-  onPrimary = PanelColors.Ink,
-  primaryContainer = PanelColors.PlumBlob,
-  onPrimaryContainer = PanelColors.Cream,
-  secondary = PanelColors.Lavender,
-  onSecondary = PanelColors.OnLavender,
-  secondaryContainer = PanelColors.PlumBlob,
-  onSecondaryContainer = PanelColors.Cream,
-  tertiary = PanelColors.Mint,
-  onTertiary = PanelColors.OnMint,
-  tertiaryContainer = PanelColors.PlumBlob,
-  onTertiaryContainer = PanelColors.Cream,
-  background = PanelColors.Plum,
-  onBackground = PanelColors.Cream,
-  surface = PanelColors.Plum,
-  onSurface = PanelColors.Cream,
-  surfaceVariant = PanelColors.PlumBlob,
-  onSurfaceVariant = PanelColors.Cream,
-  outline = PanelColors.PlumBlob,
-  outlineVariant = PanelColors.PlumBlob,
-  error = PanelColors.Coral,
-  onError = PanelColors.Ink,
-  errorContainer = PanelColors.PlumBlob,
-  onErrorContainer = PanelColors.Cream
+private val ScholaDarkColorScheme = darkColorScheme(
+  primary = ScholaTerracottaLight,
+  onPrimary = ScholaSlateNavyDark,
+  primaryContainer = Color(0xFF442113),
+  onPrimaryContainer = ScholaTerracottaLight,
+  secondary = ScholaTerracottaLight,
+  onSecondary = ScholaSlateNavyDark,
+  secondaryContainer = Color(0xFF34343B),
+  onSecondaryContainer = DarkTextPrimary,
+  tertiary = Color(0xFF78350F),
+  onTertiary = Color.White,
+  tertiaryContainer = Color(0xFF3A3423),
+  onTertiaryContainer = ScholaGoldLight,
+  background = DarkBackground,
+  onBackground = DarkTextPrimary,
+  surface = DarkSurface,
+  onSurface = DarkTextPrimary,
+  surfaceVariant = DarkSurfaceVariant,
+  onSurfaceVariant = DarkTextSecondary,
+  outline = DarkBorder,
+  outlineVariant = DarkBorder,
+  error = Color(0xFFE09078),
+  onError = ScholaSlateNavyDark,
+  errorContainer = Color(0xFF4A2B24),
+  onErrorContainer = Color(0xFFF0C0AE)
 )
 
 @Composable
@@ -66,7 +66,7 @@ fun ScholaTheme(
   darkTheme: Boolean = isSystemInDarkTheme(),
   content: @Composable () -> Unit
 ) {
-  val colorScheme = if (darkTheme) PanelDarkColorScheme else PanelLightColorScheme
+  val colorScheme = if (darkTheme) ScholaDarkColorScheme else ScholaLightColorScheme
 
   MaterialTheme(
     colorScheme = colorScheme,
