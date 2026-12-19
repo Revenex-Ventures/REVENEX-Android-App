@@ -28,6 +28,8 @@ data class SupabaseConfiguration(val url: String, val publishableKey: String) {
 object SupabaseProvider {
   val json=Json { ignoreUnknownKeys=true; encodeDefaults=true }
   val configuration get() = SupabaseConfiguration(BuildConfig.SUPABASE_URL, BuildConfig.SUPABASE_PUBLISHABLE_KEY)
+  /** False in a build with no supabase.local.properties: no backend to talk to, so no mode to enter. */
+  val isConfigured: Boolean get() = runCatching { configuration.validate() }.isSuccess
   val client by lazy {
     configuration.validate()
     createSupabaseClient(configuration.url, configuration.publishableKey) {
