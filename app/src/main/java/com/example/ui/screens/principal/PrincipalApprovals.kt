@@ -1,5 +1,6 @@
 package com.example.ui.screens.principal
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.*
 import androidx.compose.material.icons.Icons
@@ -11,6 +12,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
 import com.example.data.model.*
 import com.example.data.repository.ErpDataRepository
 import com.example.ui.components.*
@@ -23,14 +25,26 @@ import kotlinx.coroutines.*
  var tab by rememberSaveable(actor.id){mutableIntStateOf(0)}
  val pending=requests.filter{it.status==LeaveStatus.PENDING};val reviewed=requests.filter{it.status!=LeaveStatus.PENDING}
  val rows=if(tab==0)pending else reviewed
- LazyColumn(Modifier.fillMaxSize().testTag("principal_approvals"),contentPadding=PaddingValues(horizontal=if(principalDark)Spacing.xl20 else Spacing.screenPadding)) {
-  item {PrincipalPageHeader("Approvals");PrincipalTabs(listOf("Pending (${pending.size})","Reviewed (${reviewed.size})"),tab,{tab=it})}
-  item {Row(horizontalArrangement=Arrangement.spacedBy(Spacing.sm8)){Surface(color=PrincipalColors.blue,contentColor=PrincipalColors.blueInk,shape=androidx.compose.foundation.shape.RoundedCornerShape(Radius.md)){Text("Leave requests",Modifier.padding(Spacing.sm8),style=MaterialTheme.typography.labelMedium)}}}
-  if(rows.isEmpty())item {EmptyStateView("No requests","No leave requests in this view. Admission and fee-concession approvals are not configured.")}
-  items(rows,key={it.id}){request->PrincipalRecordRow(request.applicantName,"${request.leaveType} · ${request.startDate}",{open(request.id)},Modifier.testTag("principal_approval_${request.id}")){
-   if(tab==0)Text("Review",style=MaterialTheme.typography.labelMedium,color=MaterialTheme.colorScheme.primary)
+ val palette=principalPanelPalette(principalDark)
+ LazyColumn(Modifier.fillMaxSize().background(palette.canvas).testTag("principal_approvals"),contentPadding=PaddingValues(bottom=116.dp),verticalArrangement=Arrangement.spacedBy(10.dp)) {
+  item {
+   PanelParabolicBand(
+    overline="PRINCIPAL · APPROVALS",
+    title="Leave requests.",
+    tone=PanelUrgencyTone.YELLOW_PENDING,
+    palette=palette
+   ) { ink, muted ->
+    Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(10.dp)) {
+     PanelBandCounterPill("Pending",pending.size.toString(),tab==0,ink,muted,principalDark,Modifier.weight(1f)){tab=0}
+     PanelBandCounterPill("Reviewed",reviewed.size.toString(),tab==1,ink,muted,principalDark,Modifier.weight(1f)){tab=1}
+    }
+   }
+  }
+  if(rows.isEmpty())item {Box(Modifier.padding(horizontal=16.dp)){EmptyStateView("No requests","No leave requests in this view. Admission and fee-concession approvals are not configured.")}}
+  items(rows,key={it.id}){request->Box(Modifier.padding(horizontal=16.dp)){PrincipalRecordRow(request.applicantName,"${request.leaveType} · ${request.startDate}",{open(request.id)},Modifier.testTag("principal_approval_${request.id}")){
+   if(tab==0)Text("Review",fontFamily=PanelFontFamily,style=MaterialTheme.typography.labelMedium,fontWeight=FontWeight.Bold,color=palette.onYellow)
    else StatusBadge(request.status.label)
-  }}
+  }}}
  }
 }
 

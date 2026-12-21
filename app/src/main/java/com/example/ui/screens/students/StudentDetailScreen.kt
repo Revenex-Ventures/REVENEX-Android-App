@@ -100,7 +100,7 @@ fun Student360DetailPane(student: Student, repository: ErpDataRepository,
   val cards=reports.filter {it.studentId==student.id}
   var contact by remember(student.id) {mutableStateOf(false)}
   var personal by remember(student.id) {mutableStateOf(false)}
-  LazyColumn(modifier.fillMaxSize().testTag("student_360_detail_pane"),verticalArrangement=Arrangement.spacedBy(Spacing.xl24),contentPadding=PaddingValues(bottom=Spacing.xl24)) {
+  LazyColumn(modifier.fillMaxSize().testTag("student_360_detail_pane"),verticalArrangement=Arrangement.spacedBy(Spacing.xl24),contentPadding=PaddingValues(bottom=114.dp)) {
     item {SchoolGroup {
       Row(Modifier.padding(Spacing.md12),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(Spacing.md12)) {
         Avatar(student.name,size=Spacing.xxl32,background=SemanticColors.lavenderContainer,textColor=SemanticColors.onLavender)

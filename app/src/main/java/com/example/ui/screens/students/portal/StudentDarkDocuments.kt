@@ -25,7 +25,7 @@ import com.example.ui.theme.*
  var loans by rememberSaveable{mutableStateOf(false)}
  val book=books.firstOrNull{it.id==selected}
  BackHandler(book!=null || loans){selected="";loans=false}
- LazyColumn(Modifier.fillMaxSize(),contentPadding=PaddingValues(StudentLayout.margin),verticalArrangement=Arrangement.spacedBy(StudentLayout.section)){
+ LazyColumn(Modifier.fillMaxSize(),contentPadding=PaddingValues(start=StudentLayout.margin,end=StudentLayout.margin,top=StudentLayout.margin,bottom=114.dp),verticalArrangement=Arrangement.spacedBy(StudentLayout.section)){
   item{val back=com.example.ui.components.LocalWorkspaceBack.current;CompositionLocalProvider(com.example.ui.components.LocalWorkspaceBack provides if(book!=null||loans)({selected="";loans=false})else back){StudentPageHeader(if(book==null)"Library"else "Book details")}}
   if(book!=null){
    item{Text("Your next good read.",style=MaterialTheme.typography.headlineLarge)}
@@ -57,7 +57,7 @@ import com.example.ui.theme.*
  var query by rememberSaveable{mutableStateOf("")};var subject by rememberSaveable{mutableStateOf("All")};var selected by rememberSaveable{mutableStateOf("")}
  val material=materials.firstOrNull{it.id==selected}
  BackHandler(material!=null){selected=""}
- LazyColumn(Modifier.fillMaxSize(),contentPadding=PaddingValues(StudentLayout.margin),verticalArrangement=Arrangement.spacedBy(StudentLayout.section)){
+ LazyColumn(Modifier.fillMaxSize(),contentPadding=PaddingValues(start=StudentLayout.margin,end=StudentLayout.margin,top=StudentLayout.margin,bottom=114.dp),verticalArrangement=Arrangement.spacedBy(StudentLayout.section)){
   item{val back=com.example.ui.components.LocalWorkspaceBack.current;CompositionLocalProvider(com.example.ui.components.LocalWorkspaceBack provides if(material!=null)({selected=""})else back){StudentPageHeader(if(material==null)"Resources"else "Resource detail")}}
   if(material==null){
    item{OutlinedTextField(query,{query=it},Modifier.fillMaxWidth(),placeholder={Text("Search notes, topic or keyword")},leadingIcon={Icon(Icons.Outlined.Search,null)},singleLine=true)}

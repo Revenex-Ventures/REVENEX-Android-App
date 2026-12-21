@@ -12,6 +12,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
 import com.example.data.model.Student
 import com.example.ui.components.*
 import com.example.ui.theme.*
@@ -23,7 +24,7 @@ import com.example.ui.theme.*
  var reason by rememberSaveable(student.id){mutableStateOf("")}
  val context=LocalContext.current
  BackHandler(correction){correction=false}
- LazyColumn(Modifier.fillMaxSize().testTag("student_profile"),contentPadding=PaddingValues(StudentLightLayout.margin),verticalArrangement=Arrangement.spacedBy(Spacing.lg16)){
+ LazyColumn(Modifier.fillMaxSize().testTag("student_profile"),contentPadding=PaddingValues(start=StudentLightLayout.margin,end=StudentLightLayout.margin,top=StudentLightLayout.margin,bottom=114.dp),verticalArrangement=Arrangement.spacedBy(Spacing.lg16)){
   item{val back=LocalWorkspaceBack.current;CompositionLocalProvider(LocalWorkspaceBack provides if(correction)({correction=false})else back){StudentPageHeader(if(correction)"Request correction"else "Student profile")}}
   if(correction){
    item{StudentCard(tone=StudentTone.BLUE){Text("Corrections require school review. This connection does not yet provide a protected correction-request service. No request will be sent.",Modifier.padding(Spacing.lg16),style=MaterialTheme.typography.bodyMedium)}}

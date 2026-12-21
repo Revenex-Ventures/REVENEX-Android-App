@@ -108,51 +108,68 @@ fun ScholaTheme(
     else if(student)base.copy(primary=if(dark)Color(0xFFFFB581)else Color(0xFFC24807),onPrimary=if(dark)Color(0xFF3E1900)else Color.White,onPrimaryContainer=if(dark)Color(0xFFFFDCC5)else Color(0xFFA33B07),surfaceContainerLowest=base.surface,surfaceContainerLow=base.surface,surfaceContainer=base.surface,surfaceContainerHigh=base.surface,surfaceContainerHighest=base.surfaceVariant,surfaceDim=base.background,surfaceBright=base.surface,secondaryContainer=if(dark)Color(0xFF1D3A2E)else Color(0xFFEAF6EF),onSecondaryContainer=if(dark)Color(0xFF8EDACB)else Color(0xFF006C65))
     else base
   }
-  val colorScheme = if(student && dark) portalColorScheme.copy(
-    background=StudentDarkPalette.canvas, onBackground=StudentDarkPalette.text,
-    surface=StudentDarkPalette.surface, onSurface=StudentDarkPalette.text,
-    surfaceVariant=StudentDarkPalette.navigation, onSurfaceVariant=StudentDarkPalette.muted,
-    primary=StudentDarkPalette.orange, onPrimary=StudentDarkPalette.ink,
-    primaryContainer=StudentDarkPalette.orange, onPrimaryContainer=StudentDarkPalette.ink,
-    secondary=StudentDarkPalette.mint, onSecondary=StudentDarkPalette.ink,
-    secondaryContainer=StudentDarkPalette.mint, onSecondaryContainer=StudentDarkPalette.ink,
-    tertiary=StudentDarkPalette.blue, onTertiary=StudentDarkPalette.ink,
-    tertiaryContainer=StudentDarkPalette.blue, onTertiaryContainer=StudentDarkPalette.ink,
-    outlineVariant=StudentDarkPalette.border, outline=StudentDarkPalette.muted,
-    surfaceContainerLowest=StudentDarkPalette.canvas,surfaceContainerLow=StudentDarkPalette.navigation,
-    surfaceContainer=StudentDarkPalette.surface,surfaceContainerHigh=StudentDarkPalette.surface,
-    surfaceContainerHighest=StudentDarkPalette.surface,surfaceDim=StudentDarkPalette.canvas,
-    surfaceBright=StudentDarkPalette.surface, surfaceTint=Color.Transparent
-  ) else if(principal && dark) portalColorScheme.copy(
-    background=PrincipalDarkPalette.canvas,onBackground=PrincipalDarkPalette.text,
-    surface=PrincipalDarkPalette.surface,onSurface=PrincipalDarkPalette.text,
-    surfaceVariant=PrincipalDarkPalette.navigation,onSurfaceVariant=PrincipalDarkPalette.muted,
-    primary=PrincipalDarkPalette.orange,onPrimary=PrincipalDarkPalette.ink,
-    primaryContainer=PrincipalDarkPalette.orange,onPrimaryContainer=PrincipalDarkPalette.ink,
-    secondaryContainer=PrincipalDarkPalette.mint,onSecondaryContainer=PrincipalDarkPalette.ink,
-    tertiaryContainer=PrincipalDarkPalette.blue,onTertiaryContainer=PrincipalDarkPalette.ink,
-    outline=PrincipalDarkPalette.muted,outlineVariant=PrincipalDarkPalette.border,
-    surfaceContainerLowest=PrincipalDarkPalette.canvas,surfaceContainerLow=PrincipalDarkPalette.navigation,
-    surfaceContainer=PrincipalDarkPalette.surface,surfaceContainerHigh=PrincipalDarkPalette.surface,
-    surfaceContainerHighest=PrincipalDarkPalette.surface,surfaceTint=Color.Transparent
-  ) else if(student && !dark) portalColorScheme.copy(
-    background=StudentLightPalette.canvas,onBackground=StudentLightPalette.navy,
-    surface=StudentLightPalette.canvas,onSurface=StudentLightPalette.navy,
-    surfaceVariant=StudentLightPalette.quiet,onSurfaceVariant=StudentLightPalette.muted,
-    primary=StudentLightPalette.orange,onPrimary=StudentLightPalette.onAction,
-    primaryContainer=StudentLightPalette.information,onPrimaryContainer=StudentLightPalette.navy,
-    secondary=StudentLightPalette.navy,onSecondary=Color.White,
-    secondaryContainer=StudentLightPalette.information,onSecondaryContainer=StudentLightPalette.navy,
-    tertiary=StudentLightPalette.navy,onTertiary=Color.White,
-    tertiaryContainer=StudentLightPalette.highlight,onTertiaryContainer=StudentLightPalette.navy,
-    outline=StudentLightPalette.muted,outlineVariant=StudentLightPalette.border,
-    surfaceContainerLowest=Color.White,surfaceContainerLow=Color.White,
-    surfaceContainer=Color.White,surfaceContainerHigh=StudentLightPalette.quiet,
-    surfaceContainerHighest=StudentLightPalette.quiet,surfaceDim=Color.White,surfaceBright=Color.White,
-    error=StudentLightPalette.actionText,onError=Color.White,
-    errorContainer=StudentLightPalette.highlight,onErrorContainer=StudentLightPalette.navy,
-    surfaceTint=Color.Transparent
-  ) else portalColorScheme
+  val colorScheme = if(student) {
+    val p = panelPalette(dark)
+    portalColorScheme.copy(
+      background = p.canvas, onBackground = p.ink,
+      surface = p.card, onSurface = p.ink,
+      surfaceVariant = p.hairlineSoft, onSurfaceVariant = p.muted,
+      primary = p.heroButtonBg, onPrimary = p.heroButtonText,
+      primaryContainer = p.lavenderWash, onPrimaryContainer = p.onLavender,
+      secondary = p.mint, onSecondary = p.onMint,
+      secondaryContainer = p.mintWash, onSecondaryContainer = p.onMint,
+      tertiary = p.yellow, onTertiary = p.onYellow,
+      tertiaryContainer = p.yellowWash, onTertiaryContainer = p.onYellow,
+      outline = p.muted, outlineVariant = p.hairline,
+      surfaceContainerLowest = p.card, surfaceContainerLow = p.card,
+      surfaceContainer = p.card, surfaceContainerHigh = p.hairlineSoft,
+      surfaceContainerHighest = p.hairlineSoft, surfaceDim = p.canvas,
+      surfaceBright = p.card,
+      error = p.onCoral, onError = Color.White,
+      errorContainer = p.coralWash, onErrorContainer = p.onCoral,
+      surfaceTint = Color.Transparent
+    )
+  } else if(teacher) {
+    val p = teacherPanelPalette(dark)
+    portalColorScheme.copy(
+      background = p.canvas, onBackground = p.ink,
+      surface = p.card, onSurface = p.ink,
+      surfaceVariant = p.hairlineSoft, onSurfaceVariant = p.muted,
+      primary = if (dark) p.yellow else p.hero,
+      onPrimary = if (dark) p.heroButtonText else p.onHero,
+      primaryContainer = p.lavenderWash, onPrimaryContainer = p.onLavender,
+      secondary = p.mint, onSecondary = p.onMint,
+      secondaryContainer = p.mintWash, onSecondaryContainer = p.onMint,
+      tertiary = p.yellow, onTertiary = p.onYellow,
+      tertiaryContainer = p.yellowWash, onTertiaryContainer = p.onYellow,
+      outline = p.muted, outlineVariant = p.hairline,
+      surfaceContainerLowest = p.card, surfaceContainerLow = p.card,
+      surfaceContainer = p.card, surfaceContainerHigh = p.hairlineSoft,
+      surfaceContainerHighest = p.hairlineSoft, surfaceDim = p.canvas,
+      surfaceBright = p.card,
+      surfaceTint = Color.Transparent
+    )
+  } else if(principal) {
+    val p = principalPanelPalette(dark)
+    portalColorScheme.copy(
+      background = p.canvas, onBackground = p.ink,
+      surface = p.card, onSurface = p.ink,
+      surfaceVariant = p.hairlineSoft, onSurfaceVariant = p.muted,
+      primary = if (dark) p.yellow else p.hero,
+      onPrimary = if (dark) p.heroButtonText else p.onHero,
+      primaryContainer = p.yellowWash, onPrimaryContainer = p.onYellow,
+      secondary = p.mint, onSecondary = p.onMint,
+      secondaryContainer = p.mintWash, onSecondaryContainer = p.onMint,
+      tertiary = p.lavender, onTertiary = p.onLavender,
+      tertiaryContainer = p.lavenderWash, onTertiaryContainer = p.onLavender,
+      outline = p.muted, outlineVariant = p.hairline,
+      surfaceContainerLowest = p.card, surfaceContainerLow = p.card,
+      surfaceContainer = p.card, surfaceContainerHigh = p.hairlineSoft,
+      surfaceContainerHighest = p.hairlineSoft, surfaceDim = p.canvas,
+      surfaceBright = p.card,
+      surfaceTint = Color.Transparent
+    )
+  } else portalColorScheme
   val view = LocalView.current
   SideEffect {
     if (android.os.Build.VERSION.SDK_INT >= 29) view.isForceDarkAllowed = false
@@ -164,12 +181,13 @@ fun ScholaTheme(
       }
     }
   }
+  val roleTypography = if (student || teacher || principal) PanelTypography else Typography
   CompositionLocalProvider(LocalPrincipalDark provides (principal && dark), LocalStudentDark provides (student && dark), LocalStudentLight provides (student && !dark), LocalAppearance provides preference, LocalTeacherPresentation provides teacher, LocalStudentExperience provides studentExperience,
     androidx.compose.material3.LocalContentColor provides colorScheme.onBackground) {
 
   MaterialTheme(
     colorScheme = colorScheme,
-    typography = if(student && dark) StudentDarkTypography else Typography,
+    typography = roleTypography,
     shapes = androidx.compose.material3.Shapes(
       extraSmall = androidx.compose.foundation.shape.RoundedCornerShape(Radius.xs),
       small = androidx.compose.foundation.shape.RoundedCornerShape(Radius.sm),
@@ -198,9 +216,21 @@ fun RevenexTheme(
   ScholaTheme(darkTheme = darkTheme, principal = principal, content = content)
 }
 
-/** Platform sans-serif is already licensed by Android; no new font dependency. */
-private val StudentDarkTypography = Typography.copy(
- headlineLarge=Typography.headlineLarge.copy(fontSize=32.sp,lineHeight=35.sp,letterSpacing=-1.3.sp,fontWeight=androidx.compose.ui.text.font.FontWeight.SemiBold),
- headlineMedium=Typography.headlineMedium.copy(fontSize=28.sp,lineHeight=32.sp,letterSpacing=-1.sp),
- headlineSmall=Typography.headlineSmall.copy(fontSize=24.sp,lineHeight=28.sp)
+/** Bundled Inter typography shared by all redesigned role panels. */
+private val PanelTypography = Typography.copy(
+  displayLarge = Typography.displayLarge.copy(fontFamily = PanelFontFamily),
+  displayMedium = Typography.displayMedium.copy(fontFamily = PanelFontFamily),
+  displaySmall = Typography.displaySmall.copy(fontFamily = PanelFontFamily),
+  headlineLarge = Typography.headlineLarge.copy(fontFamily = PanelFontFamily, fontSize = 30.sp, lineHeight = 34.sp, letterSpacing = (-0.9).sp, fontWeight = androidx.compose.ui.text.font.FontWeight.ExtraBold),
+  headlineMedium = Typography.headlineMedium.copy(fontFamily = PanelFontFamily, fontSize = 26.sp, lineHeight = 30.sp, letterSpacing = (-0.7).sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold),
+  headlineSmall = Typography.headlineSmall.copy(fontFamily = PanelFontFamily, fontSize = 22.sp, lineHeight = 26.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold),
+  titleLarge = Typography.titleLarge.copy(fontFamily = PanelFontFamily, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold),
+  titleMedium = Typography.titleMedium.copy(fontFamily = PanelFontFamily, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold),
+  titleSmall = Typography.titleSmall.copy(fontFamily = PanelFontFamily, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold),
+  bodyLarge = Typography.bodyLarge.copy(fontFamily = PanelFontFamily),
+  bodyMedium = Typography.bodyMedium.copy(fontFamily = PanelFontFamily),
+  bodySmall = Typography.bodySmall.copy(fontFamily = PanelFontFamily),
+  labelLarge = Typography.labelLarge.copy(fontFamily = PanelFontFamily, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold),
+  labelMedium = Typography.labelMedium.copy(fontFamily = PanelFontFamily, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold),
+  labelSmall = Typography.labelSmall.copy(fontFamily = PanelFontFamily, fontWeight = androidx.compose.ui.text.font.FontWeight.Medium)
 )

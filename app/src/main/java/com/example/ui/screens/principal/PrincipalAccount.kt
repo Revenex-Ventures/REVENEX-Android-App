@@ -1,5 +1,6 @@
 package com.example.ui.screens.principal
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.verticalScroll
@@ -15,6 +16,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
 import com.example.data.datasource.DataMode
 import com.example.data.repository.ErpDataRepository
 import com.example.ui.components.*
@@ -23,26 +25,38 @@ import com.example.ui.screens.operations.*
 import com.example.ui.theme.*
 
 @Composable private fun AccountRow(title:String,value:String,icon:ImageVector,action:()->Unit) {
- Row(Modifier.fillMaxWidth().clickable(onClick=action).heightIn(min=Spacing.xxxl48).padding(vertical=Spacing.sm8),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(Spacing.md12)) {
-  Icon(icon,null);Text(title,Modifier.weight(1f),style=MaterialTheme.typography.bodyMedium)
-  if(value.isNotBlank())Text(value,Modifier.weight(1f),style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
-  Icon(Icons.Outlined.ChevronRight,null)
- };HorizontalDivider(color=MaterialTheme.colorScheme.outlineVariant.copy(alpha=.5f))
+ val palette=principalPanelPalette(LocalPrincipalDark.current)
+ PanelSettingRowCard(
+  title=title,
+  value=value,
+  icon=icon,
+  iconBg=palette.lavenderWash,
+  iconTint=palette.onLavender,
+  palette=palette,
+  onClick=action
+ )
 }
 @Composable fun PrincipalAccount(repository:ErpDataRepository,navigate:(String)->Unit) {
+ val dark=LocalPrincipalDark.current
+ val palette=principalPanelPalette(dark)
  val actor by repository.currentUser.collectAsState();val students by repository.students.collectAsState()
  val mode by repository.dataMode.collectAsState();val locked by repository.isAppLockEnabled.collectAsState()
  val session=if(mode==DataMode.SUPABASE_DEMO)runCatching{repository.supabaseDataSource.sessionId()}.getOrDefault("Not loaded")else students.map{it.sessionId}.distinct().singleOrNull() ?: "Loaded session"
  val year=Regex("(20\\d{2})[_-](20\\d{2})").find(session)?.let{"${it.groupValues[1]}–${it.groupValues[2].takeLast(2)}"} ?: "Loaded session"
  var dialog by rememberSaveable(actor.id){mutableStateOf<String?>(null)}
- LazyColumn(Modifier.fillMaxSize().testTag("principal_account"),contentPadding=PaddingValues(if(LocalPrincipalDark.current)Spacing.xl20 else Spacing.screenPadding),verticalArrangement=Arrangement.spacedBy(Spacing.sm8)) {
-  item {PrincipalPageHeader("School & account")}
-  item {Row(Modifier.fillMaxWidth().padding(vertical=Spacing.sm8),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(Spacing.md12)) {
-   Avatar(actor.name.replace(Regex("^(Dr\\.?|Prof\\.?|Mr\\.?|Mrs\\.?|Ms\\.?)\\s+"),""),size=PrincipalLayout.listAvatar,background=PrincipalColors.blue,textColor=PrincipalColors.blueInk)
-   Column(Modifier.weight(1f)){Text(actor.name,style=MaterialTheme.typography.titleMedium,fontWeight=FontWeight.Bold);Text("Principal",style=MaterialTheme.typography.bodyMedium,color=MaterialTheme.colorScheme.onSurfaceVariant)}
-  }}
-  item {Column {
-   AccountRow("My profile","",Icons.Outlined.Person){dialog="My profile"}
+ LazyColumn(Modifier.fillMaxSize().background(palette.canvas).testTag("principal_account"),contentPadding=PaddingValues(bottom=116.dp),verticalArrangement=Arrangement.spacedBy(10.dp)) {
+  item {
+   PanelParabolicBand(
+    overline="PRINCIPAL · ACCOUNT",
+    title=actor.name,
+    tone=PanelUrgencyTone.LAVENDER_INFO,
+    palette=palette
+   ) { _, muted ->
+    Text(if(mode==DataMode.DEMO)"Local Demo school · $year" else "School …${actor.schoolId.takeLast(6)} · $year",fontFamily=PanelFontFamily,fontSize=androidx.compose.ui.unit.TextUnit(12.5f,androidx.compose.ui.unit.TextUnitType.Sp),color=muted)
+   }
+  }
+  item {Column(Modifier.padding(horizontal=16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) {
+   AccountRow("My profile","Contact & role details",Icons.Outlined.Person){dialog="My profile"}
    AccountRow("School",if(mode==DataMode.DEMO)"Local Demo"else"…${actor.schoolId.takeLast(6)}",Icons.Outlined.School){dialog="School"}
    AccountRow("Academic year",year,Icons.Outlined.CalendarMonth){dialog="Academic year"}
    AccountRow("Staff","Directory & allocations",Icons.Outlined.People){navigate(Screen.Teachers.route)}
@@ -62,15 +76,15 @@ import com.example.ui.theme.*
      }
     }
    }
-   BoxWithConstraints(Modifier.fillMaxWidth()) {
+   BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal=16.dp)) {
     if(maxWidth<PrincipalLayout.appearanceBreakpoint||LocalDensity.current.fontScale>1.2f)Column(verticalArrangement=Arrangement.spacedBy(Spacing.sm8)){Text("Appearance",style=MaterialTheme.typography.bodyMedium);selector()}
     else Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(Spacing.md12)){Icon(Icons.Outlined.LightMode,null);Text("Appearance",style=MaterialTheme.typography.bodyMedium);Box(Modifier.weight(1f)){selector()}}
    }
   }
-  item {Column {
+  item {Box(Modifier.padding(horizontal=16.dp)) {
    AccountRow("Language","English",Icons.Outlined.Language){dialog="Language"}
   }}
-  item {TextButton(onClick={repository.logout();navigate(Screen.Auth.route)},modifier=Modifier.testTag("principal_sign_out"),colors=ButtonDefaults.textButtonColors(contentColor=MaterialTheme.colorScheme.error)){Icon(Icons.Outlined.Logout,null);Spacer(Modifier.width(Spacing.md12));Text("Sign out")}}
+  item {TextButton(onClick={repository.logout();navigate(Screen.Auth.route)},modifier=Modifier.padding(horizontal=16.dp).testTag("principal_sign_out"),colors=ButtonDefaults.textButtonColors(contentColor=MaterialTheme.colorScheme.error)){Icon(Icons.Outlined.Logout,null);Spacer(Modifier.width(Spacing.md12));Text("Sign out",fontFamily=PanelFontFamily,fontWeight=FontWeight.SemiBold)}}
  }
  dialog?.let {title->AlertDialog(onDismissRequest={dialog=null},title={Text(title)},text={Column(Modifier.heightIn(max=PrincipalLayout.historyHeight).verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(Spacing.sm8)) {when(title){
   "My profile"->{Text(actor.name);SchoolDetailRow("Email",actor.email);SchoolDetailRow("Phone",actor.phone.ifBlank{"Not provided"});SchoolDetailRow("Role",actor.role.displayName)
@@ -90,7 +104,7 @@ import com.example.ui.theme.*
 @Composable fun PrincipalMore(repository:ErpDataRepository,navigate:(String)->Unit,addStudent:()->Unit,addStaff:()->Unit,notice:()->Unit) {
  val actor by repository.currentUser.collectAsState();var query by rememberSaveable(actor.id){mutableStateOf("")}
  val destinations=WorkspaceDirectory.visible(actor.role,query).filterNot{it.route in setOf(Screen.Students.route,Screen.Teachers.route,Screen.Fees.route,Screen.Attendance.route,Screen.PrincipalAttendance.route)}
- LazyColumn(Modifier.fillMaxSize().testTag("principal_more"),contentPadding=PaddingValues(if(LocalPrincipalDark.current)Spacing.xl20 else Spacing.screenPadding),verticalArrangement=Arrangement.spacedBy(Spacing.md12)) {
+ LazyColumn(Modifier.fillMaxSize().testTag("principal_more"),contentPadding=PaddingValues(start=Spacing.screenPadding,end=Spacing.screenPadding,top=Spacing.sm8,bottom=114.dp),verticalArrangement=Arrangement.spacedBy(10.dp)) {
   item {PrincipalPageHeader("More");OutlinedTextField(query,{query=it},Modifier.fillMaxWidth(),singleLine=true,placeholder={Text("Search modules")},leadingIcon={Icon(Icons.Outlined.Search,null)})}
   if(query.isBlank())item {PrincipalHeading("Create") {SchoolRow("Add student","Admission",Icons.Outlined.PersonAdd,addStudent);SchoolRow("Add staff","Faculty record",Icons.Outlined.PersonAdd,addStaff);SchoolRow("Publish notice","School announcement",Icons.Outlined.Campaign,notice)}}
   if(destinations.isEmpty())item {EmptyStateView("No modules","Try a different search.")}

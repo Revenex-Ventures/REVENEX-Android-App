@@ -1,9 +1,13 @@
 package com.example.ui.screens.students.portal
 
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
@@ -11,11 +15,14 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.example.data.model.*
 import com.example.data.repository.ErpDataRepository
 import com.example.ui.components.*
@@ -26,155 +33,938 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
 /** Presentation scope; the backend remains responsible for recipient authorization. */
-internal fun studentInboxEntries(actor:UserProfile,entries:List<ErpNotification>)=entries.filter{actor.role==UserRole.STUDENT&&it.schoolId==actor.schoolId&&(it.targetRole==null||it.targetRole==UserRole.STUDENT)}
-
-@Composable fun StudentInbox(repository:ErpDataRepository,navigate:(String)->Unit) {
- val actor by repository.currentUser.collectAsState();val all by repository.notifications.collectAsState();val student=ownStudent(repository)
- var tab by rememberSaveable{mutableIntStateOf(0)};var busy by remember{mutableStateOf(false)};var error by remember{mutableStateOf("")};val scope=rememberCoroutineScope()
- val visible=studentInboxEntries(actor,all).filter{tab==0||!it.isRead}
- LazyColumn(Modifier.fillMaxSize().testTag("student_inbox"),contentPadding=PaddingValues(StudentLayout.margin),verticalArrangement=Arrangement.spacedBy(StudentLayout.gap)){
-  item{StudentPageHeader("Inbox",actions={TextButton(enabled=!busy,colors=ButtonDefaults.textButtonColors(contentColor=StudentColors.actionText),onClick={if(!busy){busy=true;error="";scope.launch{try{repository.readAllNotificationsConfirmed()}catch(cancelled:CancellationException){throw cancelled}catch(_:Exception){error="Read status could not be saved. Please try again."}finally{busy=false}}}}){Text("Mark all read")}})}
-  item{StudentTabs(listOf("All","Unread"),tab){tab=it}}
-  item{Text("In-app updates. Device push is not configured.",style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)}
-  if(busy)item{LinearProgressIndicator(Modifier.fillMaxWidth())}
-  if(error.isNotBlank())item{Text(error,color=MaterialTheme.colorScheme.error)}
-  if(visible.isEmpty())item{EmptyStateView("No updates","Your school updates will appear here.")}
-  items(visible,key={it.id}){notification->
-   Surface(onClick={if(!busy){busy=true;error="";scope.launch{try{
-    if(!notification.isRead)repository.readNotificationConfirmed(notification.id)
-    val id=notification.actionableId
-    val destination=when(notification.category){
-     NotificationCategory.HOMEWORK->if(repository.assignments.value.any{it.id==id&&student!=null&&it.schoolId==student.schoolId&&it.sessionId==student.sessionId&&it.classGrade==student.classGrade&&it.division==student.division})Screen.StudentAssignment.createRoute(id)else Screen.Homework.route
-     NotificationCategory.FEES->if(repository.invoices.value.any{it.id==id&&student!=null&&it.studentId==student.id})Screen.StudentInvoice.createRoute(id)else Screen.Fees.route
-     NotificationCategory.ATTENDANCE->Screen.Attendance.route
-     NotificationCategory.EXAMS->Screen.ReportCard.route
-     else->if(repository.notices.value.any{it.id==id&&it.schoolId==actor.schoolId})Screen.StudentNotice.createRoute(id)else Screen.Notices.route
-    };navigate(destination)
-   }catch(cancelled:CancellationException){throw cancelled}catch(_:Exception){error="Could not confirm read status. Tap the update to retry."}finally{busy=false}}}},enabled=!busy,color=if(LocalStudentDark.current){if(notification.isRead)StudentDarkPalette.surface else StudentDarkPalette.blue}else MaterialTheme.colorScheme.background,contentColor=if(LocalStudentDark.current&&!notification.isRead)StudentDarkPalette.ink else MaterialTheme.colorScheme.onSurface,shape=RoundedCornerShape(if(LocalStudentDark.current)StudentDarkPalette.radius else 0.dp),modifier=Modifier.semantics{stateDescription=if(notification.isRead)"Read"else "Unread"}){
-    if(LocalStudentDark.current)Column(Modifier.padding(StudentLayout.margin),verticalArrangement=Arrangement.spacedBy(StudentLayout.gap)){
-     Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween){Icon(if(notification.category==NotificationCategory.FEES)StudentIcons.Wallet else StudentIcons.Document,null);Text(notification.timestamp,style=MaterialTheme.typography.labelSmall)}
-     Text(notification.title,style=MaterialTheme.typography.titleMedium,fontWeight=FontWeight.SemiBold)
-     Text(notification.message,style=MaterialTheme.typography.bodySmall)
-     if(!notification.isRead)Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween){Text("Unread · View update",style=MaterialTheme.typography.labelLarge);Icon(Icons.Outlined.NorthEast,null)}
-    }else Column{Row(Modifier.padding(vertical=Spacing.sm8),horizontalArrangement=Arrangement.spacedBy(StudentLayout.gap),verticalAlignment=Alignment.Top){
-     Text(if(notification.isRead)" "else "●",color=StudentColors.actionText,style=MaterialTheme.typography.labelSmall)
-     StudentIcon(if(notification.category==NotificationCategory.FEES)StudentIcons.Wallet else StudentIcons.Document,StudentTone.ORANGE)
-     Column(Modifier.weight(1f)){Row{Text(notification.title,Modifier.weight(1f),style=MaterialTheme.typography.titleSmall,fontWeight=FontWeight.SemiBold)};Text(notification.message,style=MaterialTheme.typography.bodySmall,color=if(LocalStudentDark.current&&!notification.isRead)StudentDarkPalette.ink else MaterialTheme.colorScheme.onSurfaceVariant);Text(notification.timestamp,style=MaterialTheme.typography.labelSmall,color=if(LocalStudentDark.current&&!notification.isRead)StudentDarkPalette.ink else MaterialTheme.colorScheme.onSurfaceVariant)}
-    };if(!LocalStudentDark.current)HorizontalDivider()}
-   }
+internal fun studentInboxEntries(actor: UserProfile, entries: List<ErpNotification>) =
+  entries.filter {
+    actor.role == UserRole.STUDENT &&
+      it.schoolId == actor.schoolId &&
+      (it.targetRole == null || it.targetRole == UserRole.STUDENT)
   }
- }
-}
 
-@Composable fun StudentNotices(repository:ErpDataRepository,navigate:(String)->Unit,id:String?=null) {
- val actor by repository.currentUser.collectAsState();val notices by repository.notices.collectAsState()
- val own=notices.filter{it.schoolId==actor.schoolId}
- LazyColumn(Modifier.fillMaxSize(),contentPadding=PaddingValues(StudentLayout.margin),verticalArrangement=Arrangement.spacedBy(StudentLayout.gap)){
-  item{StudentPageHeader(if(id==null)"Notices"else "Notice")}
-  if(id==null){
-   if(own.isEmpty())item{EmptyStateView("No notices","Published school notices appear here.")}
-   items(own,key={it.id}){notice->StudentRow(notice.title,"${notice.category} · ${notice.publishedDate}",Icons.Outlined.Campaign,StudentTone.ORANGE,{navigate(Screen.StudentNotice.createRoute(notice.id))})}
-  }else{
-   val notice=own.firstOrNull{it.id==id}
-   if(notice==null)item{EmptyStateView("Notice unavailable","This notice is not available to this account.")}
-   else item{if(LocalStudentDark.current)Column(verticalArrangement=Arrangement.spacedBy(StudentLayout.section)){
-    Text(notice.title,style=MaterialTheme.typography.headlineLarge)
-    StudentDarkFeature(notice.category.toString(),"Published ${notice.publishedDate}",StudentTone.ORANGE,Icons.Outlined.Campaign)
-    Text(notice.content,style=MaterialTheme.typography.bodyMedium)
-    StudentCard{Column(Modifier.padding(StudentLayout.margin)){Text(notice.authorName,style=MaterialTheme.typography.titleSmall);Text("Published ${notice.publishedDate}",style=MaterialTheme.typography.bodySmall,color=StudentDarkPalette.muted)}}
-    if(notice.attachmentName.isNotBlank())Text("${notice.attachmentName} · Download link not provided",style=MaterialTheme.typography.bodySmall)
-   }else StudentCard(tone=null){Column(Modifier.padding(StudentLayout.gap),verticalArrangement=Arrangement.spacedBy(StudentLayout.section)){StudentBadge(notice.category.toString(),StudentTone.LAVENDER);Text(notice.title,style=MaterialTheme.typography.headlineSmall,fontWeight=FontWeight.Bold);Text(notice.content);Text("Published ${notice.publishedDate} · ${notice.authorName}",style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant);if(notice.attachmentName.isNotBlank())Text("${notice.attachmentName} · Download link not provided",style=MaterialTheme.typography.bodySmall)}}}
+@Composable fun StudentInbox(repository: ErpDataRepository, navigate: (String) -> Unit) {
+  val dark = LocalStudentDark.current
+  val palette = panelPalette(dark)
+  val actor by repository.currentUser.collectAsState()
+  val all by repository.notifications.collectAsState()
+  val student = ownStudent(repository)
+  var tab by rememberSaveable { mutableIntStateOf(0) }
+  var busy by remember { mutableStateOf(false) }
+  var error by remember { mutableStateOf("") }
+  val scope = rememberCoroutineScope()
+
+  val scoped = studentInboxEntries(actor, all)
+  val unreadCount = scoped.count { !it.isRead }
+  val visible = scoped.filter { tab == 0 || !it.isRead }
+
+  LazyColumn(
+    Modifier
+      .fillMaxSize()
+      .background(palette.canvas)
+      .testTag("student_inbox"),
+    contentPadding = PaddingValues(bottom = 116.dp),
+    verticalArrangement = Arrangement.spacedBy(12.dp)
+  ) {
+    item {
+      PanelParabolicBand(
+        overline = "Updates",
+        title = "Your inbox.",
+        tone = PanelUrgencyTone.LAVENDER_INFO,
+        palette = palette,
+        trailing = {
+          Surface(
+            enabled = !busy,
+            onClick = {
+              if (!busy) {
+                busy = true; error = ""
+                scope.launch {
+                  try {
+                    repository.readAllNotificationsConfirmed()
+                  } catch (cancelled: CancellationException) {
+                    throw cancelled
+                  } catch (_: Exception) {
+                    error = "Read status could not be saved. Please try again."
+                  } finally {
+                    busy = false
+                  }
+                }
+              }
+            },
+            shape = CircleShape,
+            color = if (dark) Color.White.copy(alpha = 0.14f) else Color.White.copy(alpha = 0.72f)
+          ) {
+            Text(
+              "Mark all read",
+              modifier = Modifier.padding(horizontal = 11.dp, vertical = 6.dp),
+              fontFamily = PanelFontFamily,
+              fontWeight = FontWeight.Bold,
+              fontSize = 11.sp,
+              color = if (dark) Color(0xFFF3EEFF) else Color(0xFF221352)
+            )
+          }
+        }
+      ) { ink, muted ->
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+          PanelBandCounterPill("All", scoped.size.toString(), tab == 0, ink, muted, dark, Modifier.weight(1f)) { tab = 0 }
+          PanelBandCounterPill("Unread", unreadCount.toString(), tab == 1, ink, muted, dark, Modifier.weight(1f)) { tab = 1 }
+        }
+      }
+    }
+
+    item {
+      Text(
+        "In-app updates. Device push is not configured.",
+        modifier = Modifier.padding(horizontal = 18.dp),
+        fontFamily = PanelFontFamily,
+        fontSize = 12.sp,
+        color = palette.muted
+      )
+    }
+
+    if (busy) item { LinearProgressIndicator(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) }
+    if (error.isNotBlank()) item { Text(error, Modifier.padding(horizontal = 16.dp), color = MaterialTheme.colorScheme.error) }
+    if (visible.isEmpty()) {
+      item {
+        Box(Modifier.padding(horizontal = 16.dp)) {
+          EmptyStateView("No updates", "Your school updates will appear here.")
+        }
+      }
+    }
+
+    items(visible, key = { it.id }) { notification ->
+      val unread = !notification.isRead
+      val (badgeWash, badgeTint, badgeIcon) = when (notification.category) {
+        NotificationCategory.FEES -> Triple(palette.coralWash, palette.onCoral, StudentIcons.Wallet)
+        NotificationCategory.ATTENDANCE -> Triple(palette.mintWash, palette.onMint, StudentIcons.Calendar)
+        NotificationCategory.EXAMS -> Triple(palette.yellowWash, palette.onYellow, StudentIcons.Results)
+        else -> Triple(palette.lavenderWash, palette.onLavender, StudentIcons.Document)
+      }
+      Surface(
+        onClick = {
+          if (!busy) {
+            busy = true; error = ""
+            scope.launch {
+              try {
+                if (!notification.isRead) repository.readNotificationConfirmed(notification.id)
+                val id = notification.actionableId
+                val destination = when (notification.category) {
+                  NotificationCategory.HOMEWORK -> if (repository.assignments.value.any {
+                      it.id == id && student != null && it.schoolId == student.schoolId &&
+                        it.sessionId == student.sessionId && it.classGrade == student.classGrade &&
+                        it.division == student.division
+                    }
+                  ) Screen.StudentAssignment.createRoute(id) else Screen.Homework.route
+                  NotificationCategory.FEES -> if (repository.invoices.value.any {
+                      it.id == id && student != null && it.studentId == student.id
+                    }
+                  ) Screen.StudentInvoice.createRoute(id) else Screen.Fees.route
+                  NotificationCategory.ATTENDANCE -> Screen.Attendance.route
+                  NotificationCategory.EXAMS -> Screen.ReportCard.route
+                  else -> if (repository.notices.value.any { it.id == id && it.schoolId == actor.schoolId }) {
+                    Screen.StudentNotice.createRoute(id)
+                  } else Screen.Notices.route
+                }
+                navigate(destination)
+              } catch (cancelled: CancellationException) {
+                throw cancelled
+              } catch (_: Exception) {
+                error = "Could not confirm read status. Tap the update to retry."
+              } finally {
+                busy = false
+              }
+            }
+          }
+        },
+        enabled = !busy,
+        modifier = Modifier
+          .fillMaxWidth()
+          .padding(horizontal = 16.dp)
+          .semantics { stateDescription = if (notification.isRead) "Read" else "Unread" },
+        shape = RoundedCornerShape(20.dp),
+        color = if (unread) (if (dark) Color(0xFF282242) else Color(0xFFF4F0FF)) else palette.card,
+        border = BorderStroke(1.dp, if (unread) palette.lavender.copy(alpha = 0.5f) else palette.hairline)
+      ) {
+        Row(
+          modifier = Modifier.padding(14.dp),
+          verticalAlignment = Alignment.Top,
+          horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+          PanelDiamondBadge(badgeIcon, badgeWash, badgeTint, size = 42.dp)
+          Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+              Text(
+                notification.title,
+                Modifier.weight(1f),
+                fontFamily = PanelFontFamily,
+                fontWeight = if (unread) FontWeight.ExtraBold else FontWeight.Bold,
+                fontSize = 14.5.sp,
+                color = palette.ink,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+              )
+              if (unread) {
+                Box(Modifier.size(8.dp).background(if (dark) PanelColors.Yellow else palette.onLavender, CircleShape))
+              }
+            }
+            Text(
+              notification.message,
+              fontFamily = PanelFontFamily,
+              fontSize = 12.5.sp,
+              lineHeight = 17.sp,
+              color = palette.muted,
+              maxLines = 2,
+              overflow = TextOverflow.Ellipsis
+            )
+            Text(
+              notification.timestamp,
+              fontFamily = PanelFontFamily,
+              fontWeight = FontWeight.Medium,
+              fontSize = 10.5.sp,
+              color = palette.mutedSoft
+            )
+          }
+        }
+      }
+    }
   }
- }
 }
 
-@Composable fun StudentLibrary(repository:ErpDataRepository) {
- val actor by repository.currentUser.collectAsState();val books by repository.libraryBooks.collectAsState();var tab by rememberSaveable{mutableIntStateOf(0)};var query by rememberSaveable{mutableStateOf("")}
- val own=books.filter{it.schoolId==actor.schoolId&&(it.title.contains(query,true)||it.author.contains(query,true))}
- if(LocalStudentDark.current){StudentDarkLibrary(own);return}
- if(LocalStudentLight.current){StudentLightLibrary(own);return}
- LazyColumn(Modifier.fillMaxSize().testTag("student_library"),contentPadding=PaddingValues(StudentLayout.margin),verticalArrangement=Arrangement.spacedBy(StudentLayout.gap)){
-  item{StudentPageHeader("Library")}
-  item{StudentTabs(listOf("Borrowed","Catalog"),tab){tab=it}}
-  if(tab==0)item{EmptyStateView("Borrowing details unavailable","Your school connection does not expose personal loans or return dates. Use Catalog to browse availability.")}
-  else{
-   item{OutlinedTextField(query,{query=it},label={Text("Search books")},leadingIcon={Icon(Icons.Outlined.Search,null)},modifier=Modifier.fillMaxWidth(),singleLine=true)}
-   if(own.isEmpty())item{EmptyStateView("No books found","Try another title or author.")}
-   items(own,key={it.id}){book->StudentCard{Row(Modifier.padding(StudentLayout.gap),horizontalArrangement=Arrangement.spacedBy(StudentLayout.gap)){StudentIcon(StudentIcons.Book,StudentTone.MINT);Column{Text(book.title,style=MaterialTheme.typography.titleSmall,fontWeight=FontWeight.Bold);Text(book.author,style=MaterialTheme.typography.bodySmall);StudentBadge("${book.availableCopies} available",StudentTone.BLUE);Text("Shelf ${book.shelfLocation}",style=MaterialTheme.typography.bodySmall)}}}}
+@Composable fun StudentNotices(repository: ErpDataRepository, navigate: (String) -> Unit, id: String? = null) {
+  val dark = LocalStudentDark.current
+  val palette = panelPalette(dark)
+  val actor by repository.currentUser.collectAsState()
+  val notices by repository.notices.collectAsState()
+  val own = notices.filter { it.schoolId == actor.schoolId }
+
+  LazyColumn(
+    Modifier
+      .fillMaxSize()
+      .background(palette.canvas),
+    contentPadding = PaddingValues(bottom = 116.dp),
+    verticalArrangement = Arrangement.spacedBy(12.dp)
+  ) {
+    if (id == null) {
+      item {
+        PanelParabolicBand(
+          overline = "School",
+          title = "Notices.",
+          tone = PanelUrgencyTone.YELLOW_PENDING,
+          palette = palette,
+          trailing = {
+            Surface(shape = CircleShape, color = if (dark) Color.White.copy(alpha = 0.14f) else Color.White.copy(alpha = 0.65f)) {
+              Text(
+                if (own.size == 1) "1 notice" else "${own.size} notices",
+                modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                fontFamily = PanelFontFamily,
+                fontWeight = FontWeight.Bold,
+                fontSize = 11.sp,
+                color = if (dark) Color(0xFFFFF1C2) else Color(0xFF2B1F00)
+              )
+            }
+          }
+        )
+      }
+      if (own.isEmpty()) {
+        item {
+          Box(Modifier.padding(horizontal = 16.dp)) {
+            EmptyStateView("No notices", "Published school notices appear here.")
+          }
+        }
+      }
+      items(own, key = { it.id }) { notice ->
+        Surface(
+          onClick = { navigate(Screen.StudentNotice.createRoute(notice.id)) },
+          modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+          shape = RoundedCornerShape(20.dp),
+          color = palette.card,
+          border = BorderStroke(1.dp, palette.hairline)
+        ) {
+          Row(
+            modifier = Modifier.padding(14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(14.dp)
+          ) {
+            PanelDiamondBadge(Icons.Outlined.Campaign, palette.yellowWash, palette.onYellow)
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+              Text(
+                "${notice.category} · ${notice.publishedDate}".uppercase(),
+                fontFamily = PanelFontFamily,
+                fontWeight = FontWeight.Bold,
+                fontSize = 9.5.sp,
+                letterSpacing = 0.7.sp,
+                color = palette.muted
+              )
+              Text(
+                notice.title,
+                fontFamily = PanelFontFamily,
+                fontWeight = FontWeight.ExtraBold,
+                fontSize = 15.sp,
+                color = palette.ink,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+              )
+            }
+            Icon(Icons.Outlined.ChevronRight, null, Modifier.size(18.dp), tint = palette.mutedSoft)
+          }
+        }
+      }
+    } else {
+      val notice = own.firstOrNull { it.id == id }
+      if (notice == null) {
+        item {
+          PanelParabolicBand("School", "Notice", PanelUrgencyTone.YELLOW_PENDING, palette)
+        }
+        item {
+          Box(Modifier.padding(horizontal = 16.dp)) {
+            EmptyStateView("Notice unavailable", "This notice is not available to this account.")
+          }
+        }
+      } else {
+        item {
+          PanelParabolicBand(
+            overline = "${notice.category} · Published ${notice.publishedDate}",
+            title = notice.title,
+            tone = PanelUrgencyTone.YELLOW_PENDING,
+            palette = palette
+          ) { ink, muted ->
+            Text(
+              "By ${notice.authorName}",
+              fontFamily = PanelFontFamily,
+              fontWeight = FontWeight.Medium,
+              fontSize = 12.5.sp,
+              color = muted
+            )
+          }
+        }
+        item {
+          PanelInfoCard(palette, Modifier.padding(horizontal = 16.dp)) {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+              Text(
+                notice.content,
+                fontFamily = PanelFontFamily,
+                fontSize = 14.5.sp,
+                lineHeight = 22.sp,
+                color = palette.ink
+              )
+              if (notice.attachmentName.isNotBlank()) {
+                HorizontalDivider(color = palette.hairline)
+                Text(
+                  "${notice.attachmentName} · Download link not provided",
+                  fontFamily = PanelFontFamily,
+                  fontSize = 12.sp,
+                  color = palette.muted
+                )
+              }
+            }
+          }
+        }
+      }
+    }
   }
- }
 }
 
-@Composable fun StudentIdentity(repository:ErpDataRepository) {
- val student=ownStudent(repository);val context=LocalContext.current;var correction by remember{mutableStateOf(false)}
- if(student==null){EmptyStateView("Student link unavailable","Ask your school to link your account.");return}
- if(correction)AlertDialog(onDismissRequest={correction=false},title={Text("Request a correction")},text={Text("Contact your school administrator to correct your student record. No request has been sent from this app.")},confirmButton={TextButton(colors=ButtonDefaults.textButtonColors(contentColor=StudentColors.actionText),onClick={correction=false}){Text("Close")}})
- LazyColumn(Modifier.fillMaxSize().testTag("student_profile"),contentPadding=PaddingValues(StudentLayout.margin),verticalArrangement=Arrangement.spacedBy(StudentLayout.gap)){
-  item{StudentPageHeader("Profile")}
-  item{StudentCard(tone=if(LocalStudentDark.current)StudentTone.BLUE else null){Column(Modifier.fillMaxWidth().padding(StudentLayout.section),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(Spacing.sm8)){Avatar(student.name,size=64.dp,background=if(LocalStudentDark.current)StudentDarkPalette.ink else StudentColors.colors(StudentTone.ORANGE).first,textColor=if(LocalStudentDark.current)StudentDarkPalette.blue else StudentColors.onOrange);Text(student.name,style=MaterialTheme.typography.titleLarge,fontWeight=FontWeight.Bold);Text("Class ${student.fullClass} · Roll ${student.rollNumber}",style=MaterialTheme.typography.bodyMedium)}}}
-  item{StudentCard{Column(Modifier.padding(StudentLayout.gap),verticalArrangement=Arrangement.spacedBy(StudentLayout.gap)){StudentField("Student ID",student.admissionNumber);HorizontalDivider();StudentField("Class",student.fullClass);HorizontalDivider();StudentField("School ID",student.schoolId)}}}
-  item{StudentCard{Column(Modifier.padding(StudentLayout.gap),verticalArrangement=Arrangement.spacedBy(Spacing.sm8)){Text("Guardian contact",style=MaterialTheme.typography.labelLarge);Text(student.parentName);Text(student.parentPhone.takeLast(4).let{if(it.isBlank())"Not provided"else "•••• $it"},style=MaterialTheme.typography.bodySmall);if(student.parentPhone.isNotBlank())OutlinedButton(colors=ButtonDefaults.outlinedButtonColors(contentColor=StudentColors.actionText),shape=RoundedCornerShape(Radius.sm),onClick={runCatching{context.startActivity(android.content.Intent(android.content.Intent.ACTION_DIAL,android.net.Uri.fromParts("tel",student.parentPhone,null)))}}){Icon(Icons.Outlined.Call,null);Text("Open dialer")}}}}
-  item{OutlinedButton(colors=ButtonDefaults.outlinedButtonColors(contentColor=StudentColors.actionText),shape=RoundedCornerShape(Radius.sm),onClick={correction=true},modifier=Modifier.fillMaxWidth()){Icon(Icons.Outlined.Edit,null);Text("Request correction")}}
- }
-}
-@Composable private fun StudentField(label:String,value:String){Row{Text(label,Modifier.weight(1f),style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant);Text(value,Modifier.weight(1f),style=MaterialTheme.typography.bodySmall)}}
+@Composable fun StudentLibrary(repository: ErpDataRepository) {
+  val dark = LocalStudentDark.current
+  val palette = panelPalette(dark)
+  val actor by repository.currentUser.collectAsState()
+  val books by repository.libraryBooks.collectAsState()
+  var tab by rememberSaveable { mutableIntStateOf(1) }
+  var query by rememberSaveable { mutableStateOf("") }
+  var selected by rememberSaveable { mutableStateOf("") }
 
-@Composable fun StudentSettings(repository:ErpDataRepository,navigate:(String)->Unit,logout:()->Unit) {
- val dark=LocalStudentDark.current
- val appearance=LocalAppearance.current?:rememberAppearancePreference();val experience=LocalStudentExperience.current?:rememberStudentExperience();val actor by repository.currentUser.collectAsState();var signOut by remember{mutableStateOf(false)}
- val student=ownStudent(repository);val locked by repository.isAppLockEnabled.collectAsState();var help by remember{mutableStateOf(false)};var account by remember{mutableStateOf(false)}
- if(help)AlertDialog(onDismissRequest={help=false},title={Text("School support")},text={Text("Contact your school administrator for account access, password recovery or corrections. Your verified account determines access. Use Inbox for in-app updates; device push is not configured.")},confirmButton={TextButton(colors=ButtonDefaults.textButtonColors(contentColor=StudentColors.actionText),onClick={help=false}){Text("Close")}})
- if(account)AlertDialog(onDismissRequest={account=false},title={Text("School account")},text={Column(verticalArrangement=Arrangement.spacedBy(Spacing.sm8)){Text(actor.name);Text(actor.email);Text("School: ${actor.schoolId}");Text("Session: ${student?.sessionId?:"Not loaded"}")}},confirmButton={TextButton(colors=ButtonDefaults.textButtonColors(contentColor=StudentColors.actionText),onClick={account=false}){Text("Close")}})
- if(signOut)AlertDialog(onDismissRequest={signOut=false},title={Text("Sign out?")},text={Text("Your current school session will be closed.")},confirmButton={TextButton(colors=ButtonDefaults.textButtonColors(contentColor=StudentColors.actionText),onClick={signOut=false;repository.logout();logout()}){Text("Sign out")}},dismissButton={TextButton(colors=ButtonDefaults.textButtonColors(contentColor=StudentColors.actionText),onClick={signOut=false}){Text("Cancel")}})
- LazyColumn(Modifier.fillMaxSize().testTag("student_settings"),contentPadding=PaddingValues(StudentLayout.margin),verticalArrangement=Arrangement.spacedBy(StudentLayout.section)){
-  item{StudentPageHeader("Settings")}
-  if(dark)item{StudentDarkAccountSummary(actor.name,student?.let{"Class ${it.fullClass} · Roll ${it.rollNumber}"}?:"Student")}
-  item{StudentCard{Column(Modifier.padding(StudentLayout.gap),verticalArrangement=Arrangement.spacedBy(StudentLayout.gap)){Text("Appearance",style=MaterialTheme.typography.titleSmall);StudentTabs(Appearance.entries.map{it.label},Appearance.entries.indexOf(appearance.selection)){appearance.select(Appearance.entries[it])}}}}
-  item{StudentCard{Column(Modifier.padding(StudentLayout.gap)){
-   StudentToggle("Reduce motion",experience.reduced,experience::reduce)
-   if(!dark)Text("Also respects Android animation settings.",style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
-   HorizontalDivider();StudentToggle("Sounds",experience.sounds,experience::sound)
-   if(!dark)Text("Quiet confirmation after a saved submission status. Off by default.",style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
-   HorizontalDivider();StudentToggle("Haptics",experience.haptics,experience::haptic)
-  }}}
-  item{StudentHeading("Account");StudentRow(actor.name,"Student",Icons.Outlined.Person,StudentTone.NEUTRAL,{navigate(Screen.StudentIdentity.route)})}
-  item{StudentCard{Column(Modifier.padding(StudentLayout.gap)){StudentToggle("App lock",locked,repository::setAppLockEnabled);Text("Require fingerprint or PIN when resuming",style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)}}}
-  item{StudentRow("Notifications","Your school inbox",Icons.Outlined.Notifications,StudentTone.ORANGE,{navigate(Screen.Notifications.route)})}
-  if(dark)item{StudentRow("All school tools","More destinations",Icons.Outlined.Apps,StudentTone.BLUE,{navigate(Screen.OperationsHub.route)})}
-  item{StudentRow("Documents","Notes and shared resources",StudentIcons.Document,StudentTone.BLUE,{navigate(Screen.StudyMaterial.route)})}
-  item{StudentRow("School account","Verified account and school context",StudentIcons.Book,StudentTone.MINT,{account=true})}
-  item{StudentRow("Help","School access and support",Icons.Outlined.HelpOutline,StudentTone.NEUTRAL,{help=true})}
-  item{OutlinedButton(shape=RoundedCornerShape(Radius.sm),onClick={signOut=true},modifier=Modifier.fillMaxWidth(),colors=ButtonDefaults.outlinedButtonColors(contentColor=MaterialTheme.colorScheme.error)){Icon(Icons.Outlined.Logout,null);Text("Sign out")}}
- }
+  val scoped = books.filter { it.schoolId == actor.schoolId }
+  val visible = scoped.filter { it.title.contains(query, true) || it.author.contains(query, true) || it.category.contains(query, true) }
+  val focused = scoped.firstOrNull { it.id == selected }
+  BackHandler(focused != null) { selected = "" }
+
+  LazyColumn(
+    Modifier
+      .fillMaxSize()
+      .background(palette.canvas)
+      .testTag("student_library"),
+    contentPadding = PaddingValues(bottom = 116.dp),
+    verticalArrangement = Arrangement.spacedBy(12.dp)
+  ) {
+    if (focused != null) {
+      item {
+        PanelParabolicBand(
+          overline = focused.category.ifBlank { "Library" },
+          title = focused.title,
+          tone = PanelUrgencyTone.MINT_CLEAR,
+          palette = palette,
+          onBack = { selected = "" }
+        ) { ink, muted ->
+          Text(focused.author, fontFamily = PanelFontFamily, fontSize = 13.sp, color = muted)
+          Surface(shape = CircleShape, color = ink) {
+            Text(
+              "${focused.availableCopies} copies available",
+              modifier = Modifier.padding(horizontal = 11.dp, vertical = 5.dp),
+              fontFamily = PanelFontFamily,
+              fontWeight = FontWeight.Bold,
+              fontSize = 11.sp,
+              color = if (dark) Color(0xFF17161A) else Color.White
+            )
+          }
+        }
+      }
+      item {
+        PanelInfoCard(palette, Modifier.padding(horizontal = 16.dp)) {
+          Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            StudentField("Category", focused.category.ifBlank { "General" })
+            HorizontalDivider(color = palette.hairline)
+            StudentField("Shelf location", focused.shelfLocation.ifBlank { "Not specified" })
+            HorizontalDivider(color = palette.hairline)
+            Text(
+              "Borrowing is handled at your school library desk.",
+              fontFamily = PanelFontFamily,
+              fontSize = 12.sp,
+              color = palette.muted
+            )
+          }
+        }
+      }
+      return@LazyColumn
+    }
+
+    item {
+      PanelParabolicBand(
+        overline = "Library",
+        title = "Reading room.",
+        tone = PanelUrgencyTone.MINT_CLEAR,
+        palette = palette
+      ) { ink, muted ->
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+          PanelBandCounterPill("Catalog", scoped.size.toString(), tab == 1, ink, muted, dark, Modifier.weight(1f)) { tab = 1 }
+          PanelBandCounterPill("Borrowed", "—", tab == 0, ink, muted, dark, Modifier.weight(1f)) { tab = 0 }
+        }
+        if (tab == 1) {
+          OutlinedTextField(
+            query,
+            { query = it },
+            placeholder = { Text("Search books or authors", fontFamily = PanelFontFamily) },
+            leadingIcon = { Icon(Icons.Outlined.Search, null, tint = palette.muted) },
+            singleLine = true,
+            shape = CircleShape,
+            modifier = Modifier.fillMaxWidth(),
+            colors = OutlinedTextFieldDefaults.colors(
+              focusedContainerColor = if (dark) palette.card else Color.White,
+              unfocusedContainerColor = if (dark) palette.card else Color.White,
+              focusedBorderColor = Color.Transparent,
+              unfocusedBorderColor = Color.Transparent
+            )
+          )
+        }
+      }
+    }
+
+    if (tab == 0) {
+      item {
+        Box(Modifier.padding(horizontal = 16.dp)) {
+          EmptyStateView(
+            "Borrowing details unavailable",
+            "Your school connection does not expose personal loans or return dates. Use Catalog to browse availability."
+          )
+        }
+      }
+    } else {
+      if (visible.isEmpty()) {
+        item {
+          Box(Modifier.padding(horizontal = 16.dp)) {
+            EmptyStateView("No books found", "Try another title or author.")
+          }
+        }
+      }
+      items(visible, key = { it.id }) { book ->
+        Surface(
+          onClick = { selected = book.id },
+          modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+          shape = RoundedCornerShape(20.dp),
+          color = palette.card,
+          border = BorderStroke(1.dp, palette.hairline)
+        ) {
+          Row(
+            modifier = Modifier.padding(14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(14.dp)
+          ) {
+            PanelDiamondBadge(StudentIcons.Book, palette.mintWash, palette.onMint)
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+              Text(
+                book.title,
+                fontFamily = PanelFontFamily,
+                fontWeight = FontWeight.ExtraBold,
+                fontSize = 15.sp,
+                color = palette.ink,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+              )
+              Text(
+                "${book.author} · Shelf ${book.shelfLocation}",
+                fontFamily = PanelFontFamily,
+                fontSize = 12.sp,
+                color = palette.muted,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+              )
+            }
+            Surface(shape = CircleShape, color = palette.mintWash) {
+              Text(
+                "${book.availableCopies} avail",
+                modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp),
+                fontFamily = PanelFontFamily,
+                fontWeight = FontWeight.Bold,
+                fontSize = 10.sp,
+                color = palette.onMint
+              )
+            }
+          }
+        }
+      }
+    }
+  }
+}
+
+@Composable fun StudentIdentity(repository: ErpDataRepository) {
+  val dark = LocalStudentDark.current
+  val palette = panelPalette(dark)
+  val student = ownStudent(repository)
+  val context = LocalContext.current
+  var correction by remember { mutableStateOf(false) }
+  if (student == null) {
+    EmptyStateView("Student link unavailable", "Ask your school to link your account.")
+    return
+  }
+  if (correction) {
+    AlertDialog(
+      onDismissRequest = { correction = false },
+      title = { Text("Request a correction", fontFamily = PanelFontFamily, fontWeight = FontWeight.Bold) },
+      text = {
+        Text(
+          "Contact your school administrator to correct your student record. No request has been sent from this app.",
+          fontFamily = PanelFontFamily
+        )
+      },
+      confirmButton = {
+        TextButton(
+          colors = ButtonDefaults.textButtonColors(contentColor = StudentColors.actionText),
+          onClick = { correction = false }
+        ) { Text("Close") }
+      }
+    )
+  }
+
+  LazyColumn(
+    Modifier
+      .fillMaxSize()
+      .background(palette.canvas)
+      .testTag("student_profile"),
+    contentPadding = PaddingValues(bottom = 116.dp),
+    verticalArrangement = Arrangement.spacedBy(12.dp)
+  ) {
+    item {
+      PanelParabolicBand(
+        overline = "Class ${student.fullClass} · Roll ${student.rollNumber}",
+        title = student.name,
+        tone = PanelUrgencyTone.LAVENDER_INFO,
+        palette = palette
+      ) { ink, muted ->
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+          val initials = student.name.split(" ").filter { it.isNotBlank() }.take(2).joinToString("") { it.take(1).uppercase() }
+          Surface(shape = RoundedCornerShape(14.dp), color = ink, modifier = Modifier.size(48.dp)) {
+            Box(contentAlignment = Alignment.Center) {
+              Text(
+                initials,
+                fontFamily = PanelFontFamily,
+                fontWeight = FontWeight.ExtraBold,
+                fontSize = 17.sp,
+                color = if (dark) Color(0xFF17161A) else Color.White
+              )
+            }
+          }
+          Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(
+              student.admissionNumber.ifBlank { "Student identity card" },
+              fontFamily = PanelFontFamily,
+              fontWeight = FontWeight.Bold,
+              fontSize = 13.sp,
+              color = ink
+            )
+            Text("Verified school record", fontFamily = PanelFontFamily, fontSize = 11.5.sp, color = muted)
+          }
+        }
+      }
+    }
+
+    item {
+      PanelInfoCard(palette, Modifier.padding(horizontal = 16.dp)) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+          Text("STUDENT RECORD", fontFamily = PanelFontFamily, fontWeight = FontWeight.Bold, fontSize = 9.5.sp, letterSpacing = 0.8.sp, color = palette.muted)
+          StudentField("Student ID", student.admissionNumber)
+          HorizontalDivider(color = palette.hairline)
+          StudentField("Class", student.fullClass)
+          HorizontalDivider(color = palette.hairline)
+          StudentField("School ID", student.schoolId)
+        }
+      }
+    }
+
+    item {
+      PanelInfoCard(palette, Modifier.padding(horizontal = 16.dp)) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+          Text("GUARDIAN CONTACT", fontFamily = PanelFontFamily, fontWeight = FontWeight.Bold, fontSize = 9.5.sp, letterSpacing = 0.8.sp, color = palette.muted)
+          Text(student.parentName, fontFamily = PanelFontFamily, fontWeight = FontWeight.Bold, fontSize = 15.sp, color = palette.ink)
+          Text(
+            student.parentPhone.takeLast(4).let { if (it.isBlank()) "Not provided" else "•••• $it" },
+            fontFamily = PanelFontFamily,
+            fontSize = 12.5.sp,
+            color = palette.muted
+          )
+          if (student.parentPhone.isNotBlank()) {
+            OutlinedButton(
+              colors = ButtonDefaults.outlinedButtonColors(contentColor = palette.ink),
+              border = BorderStroke(1.dp, palette.hairline),
+              shape = RoundedCornerShape(14.dp),
+              onClick = {
+                runCatching {
+                  context.startActivity(
+                    android.content.Intent(
+                      android.content.Intent.ACTION_DIAL,
+                      android.net.Uri.fromParts("tel", student.parentPhone, null)
+                    )
+                  )
+                }
+              }
+            ) {
+              Icon(Icons.Outlined.Call, null, Modifier.size(16.dp))
+              Spacer(Modifier.width(6.dp))
+              Text("Open dialer", fontFamily = PanelFontFamily, fontWeight = FontWeight.SemiBold)
+            }
+          }
+        }
+      }
+    }
+
+    item {
+      OutlinedButton(
+        colors = ButtonDefaults.outlinedButtonColors(contentColor = palette.ink),
+        border = BorderStroke(1.dp, palette.hairline),
+        shape = RoundedCornerShape(14.dp),
+        onClick = { correction = true },
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).heightIn(min = 48.dp)
+      ) {
+        Icon(Icons.Outlined.Edit, null, Modifier.size(16.dp))
+        Spacer(Modifier.width(6.dp))
+        Text("Request correction", fontFamily = PanelFontFamily, fontWeight = FontWeight.SemiBold)
+      }
+    }
+  }
+}
+
+@Composable private fun StudentField(label: String, value: String) {
+  val palette = panelPalette(LocalStudentDark.current)
+  Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+    Text(label, Modifier.weight(1f), fontFamily = PanelFontFamily, fontSize = 12.5.sp, color = palette.muted)
+    Text(value, Modifier.weight(1.2f), fontFamily = PanelFontFamily, fontWeight = FontWeight.SemiBold, fontSize = 13.sp, color = palette.ink)
+  }
+}
+
+@Composable fun StudentSettings(repository: ErpDataRepository, navigate: (String) -> Unit, logout: () -> Unit) {
+  val dark = LocalStudentDark.current
+  val palette = panelPalette(dark)
+  val appearance = LocalAppearance.current ?: rememberAppearancePreference()
+  val experience = LocalStudentExperience.current ?: rememberStudentExperience()
+  val actor by repository.currentUser.collectAsState()
+  var signOut by remember { mutableStateOf(false) }
+  val student = ownStudent(repository)
+  val locked by repository.isAppLockEnabled.collectAsState()
+  var help by remember { mutableStateOf(false) }
+  var account by remember { mutableStateOf(false) }
+
+  if (help) AlertDialog(
+    onDismissRequest = { help = false },
+    title = { Text("School support", fontFamily = PanelFontFamily, fontWeight = FontWeight.Bold) },
+    text = { Text("Contact your school administrator for account access, password recovery or corrections. Your verified account determines access. Use Inbox for in-app updates; device push is not configured.", fontFamily = PanelFontFamily) },
+    confirmButton = { TextButton(onClick = { help = false }) { Text("Close") } }
+  )
+  if (account) AlertDialog(
+    onDismissRequest = { account = false },
+    title = { Text("School account", fontFamily = PanelFontFamily, fontWeight = FontWeight.Bold) },
+    text = {
+      Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(actor.name, fontFamily = PanelFontFamily, fontWeight = FontWeight.Bold)
+        Text(actor.email, fontFamily = PanelFontFamily)
+        Text("School: ${actor.schoolId}", fontFamily = PanelFontFamily)
+        Text("Session: ${student?.sessionId ?: "Not loaded"}", fontFamily = PanelFontFamily)
+      }
+    },
+    confirmButton = { TextButton(onClick = { account = false }) { Text("Close") } }
+  )
+  if (signOut) AlertDialog(
+    onDismissRequest = { signOut = false },
+    title = { Text("Sign out?", fontFamily = PanelFontFamily, fontWeight = FontWeight.Bold) },
+    text = { Text("Your current school session will be closed.", fontFamily = PanelFontFamily) },
+    confirmButton = { TextButton(onClick = { signOut = false; repository.logout(); logout() }) { Text("Sign out") } },
+    dismissButton = { TextButton(onClick = { signOut = false }) { Text("Cancel") } }
+  )
+
+  LazyColumn(
+    Modifier
+      .fillMaxSize()
+      .background(palette.canvas)
+      .testTag("student_settings"),
+    contentPadding = PaddingValues(bottom = 116.dp),
+    verticalArrangement = Arrangement.spacedBy(12.dp)
+  ) {
+    item {
+      PanelParabolicBand(
+        overline = "Preferences",
+        title = "Settings.",
+        tone = PanelUrgencyTone.LAVENDER_INFO,
+        palette = palette
+      ) { ink, muted ->
+        Text(
+          student?.let { "${actor.name} · Class ${it.fullClass} · Roll ${it.rollNumber}" } ?: actor.name,
+          fontFamily = PanelFontFamily,
+          fontWeight = FontWeight.SemiBold,
+          fontSize = 13.sp,
+          color = muted,
+          maxLines = 1,
+          overflow = TextOverflow.Ellipsis
+        )
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+          Appearance.entries.forEach { mode ->
+            val active = appearance.selection == mode
+            Surface(
+              onClick = { appearance.select(mode) },
+              modifier = Modifier.weight(1f).semantics { selected = active; role = Role.Tab },
+              shape = RoundedCornerShape(14.dp),
+              color = if (active) (if (dark) PanelColors.Yellow else Color(0xFF17161A)) else (if (dark) Color.White.copy(alpha = 0.08f) else Color.White.copy(alpha = 0.56f))
+            ) {
+              Box(Modifier.padding(vertical = 10.dp), contentAlignment = Alignment.Center) {
+                Text(
+                  mode.label,
+                  fontFamily = PanelFontFamily,
+                  fontWeight = FontWeight.Bold,
+                  fontSize = 12.sp,
+                  color = if (active) (if (dark) Color(0xFF17161A) else Color.White) else ink
+                )
+              }
+            }
+          }
+        }
+      }
+    }
+
+    item {
+      PanelInfoCard(palette, Modifier.padding(horizontal = 16.dp)) {
+        Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
+          Text("EXPERIENCE", fontFamily = PanelFontFamily, fontWeight = FontWeight.Bold, fontSize = 9.5.sp, letterSpacing = 0.8.sp, color = palette.muted)
+          Spacer(Modifier.height(4.dp))
+          StudentToggle("Reduce motion", experience.reduced, experience::reduce)
+          HorizontalDivider(color = palette.hairline)
+          StudentToggle("Sounds", experience.sounds, experience::sound)
+          HorizontalDivider(color = palette.hairline)
+          StudentToggle("Haptics", experience.haptics, experience::haptic)
+          HorizontalDivider(color = palette.hairline)
+          StudentToggle("App lock", locked, repository::setAppLockEnabled)
+        }
+      }
+    }
+
+    item {
+      Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        PanelSectionHeader("Account", palette)
+        PanelSettingRowCard(actor.name, Icons.Outlined.Person, palette.yellowWash, palette.onYellow, palette, value = "Student record") { navigate(Screen.StudentIdentity.route) }
+        PanelSettingRowCard("Notifications", Icons.Outlined.Notifications, palette.lavenderWash, palette.onLavender, palette, value = "Your school inbox") { navigate(Screen.Notifications.route) }
+        PanelSettingRowCard("Documents", StudentIcons.Document, palette.coralWash, palette.onCoral, palette, value = "Notes and shared resources") { navigate(Screen.StudyMaterial.route) }
+        PanelSettingRowCard("School account", StudentIcons.Book, palette.mintWash, palette.onMint, palette, value = "Verified account & school context") { account = true }
+        PanelSettingRowCard("Help", Icons.Outlined.HelpOutline, palette.lavenderWash, palette.onLavender, palette, value = "School access and support") { help = true }
+        if (dark) {
+          PanelSettingRowCard("All school tools", Icons.Outlined.Apps, palette.yellowWash, palette.onYellow, palette, value = "More destinations") { navigate(Screen.OperationsHub.route) }
+        }
+      }
+    }
+
+    item {
+      OutlinedButton(
+        shape = RoundedCornerShape(14.dp),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.45f)),
+        onClick = { signOut = true },
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).heightIn(min = 48.dp),
+        colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error)
+      ) {
+        Icon(Icons.Outlined.Logout, null, Modifier.size(18.dp))
+        Spacer(Modifier.width(6.dp))
+        Text("Sign out", fontFamily = PanelFontFamily, fontWeight = FontWeight.Bold)
+      }
+    }
+  }
 }
 
 /** Student search never builds results from another loaded student's identity or ledger. */
-@Composable fun StudentSearch(repository:ErpDataRepository,navigate:(String)->Unit) {
- val student=ownStudent(repository);val assignments by repository.assignments.collectAsState();val invoices by repository.invoices.collectAsState();val notices by repository.notices.collectAsState();var query by rememberSaveable{mutableStateOf("")}
- val work=assignments.filter{student!=null&&it.schoolId==student.schoolId&&it.sessionId==student.sessionId&&it.classGrade==student.classGrade&&it.division==student.division&&(it.title.contains(query,true)||it.subject.contains(query,true))}
- val ownInvoices=invoices.filter{student!=null&&it.studentId==student.id&&(it.title.contains(query,true)||it.invoiceNumber.contains(query,true))}
- val ownNotices=notices.filter{student!=null&&it.schoolId==student.schoolId&&(it.title.contains(query,true)||it.content.contains(query,true))}
- LazyColumn(Modifier.fillMaxSize().testTag("student_search"),contentPadding=PaddingValues(StudentLayout.margin),verticalArrangement=Arrangement.spacedBy(StudentLayout.gap)){
-  item{StudentPageHeader("Search")}
-  item{OutlinedTextField(query,{query=it},label={Text("Search your school work")},singleLine=true,leadingIcon={Icon(Icons.Outlined.Search,null)},modifier=Modifier.fillMaxWidth())}
-  if(query.isBlank())item{Text("Search your assignments, invoices and school notices.",style=MaterialTheme.typography.bodyMedium,color=MaterialTheme.colorScheme.onSurfaceVariant)}
-  else{
-   if(student!=null&&student.name.contains(query,true))item{StudentRow(student.name,"Your student profile",Icons.Outlined.Person,StudentTone.ORANGE,{navigate(Screen.StudentIdentity.route)})}
-   items(work,key={"work_${it.id}"}){item->StudentRow(item.title,"${item.subject} · ${item.dueDate}",StudentIcons.Document,StudentTone.BLUE,{navigate(Screen.StudentAssignment.createRoute(item.id))})}
-   items(ownInvoices,key={"fee_${it.id}"}){item->StudentRow(item.title,studentMoney(item.pendingAmount),StudentIcons.Wallet,StudentTone.ORANGE,{navigate(Screen.StudentInvoice.createRoute(item.id))})}
-   items(ownNotices,key={"notice_${it.id}"}){item->StudentRow(item.title,item.publishedDate,Icons.Outlined.Campaign,StudentTone.ORANGE,{navigate(Screen.StudentNotice.createRoute(item.id))})}
-   if(work.isEmpty()&&ownInvoices.isEmpty()&&ownNotices.isEmpty()&&(student==null||!student.name.contains(query,true)))item{EmptyStateView("No matching records","Try a subject, invoice number or notice title.")}
-  }
- }
-}
-@Composable private fun StudentToggle(label:String,value:Boolean,change:(Boolean)->Unit){Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically){Text(label,Modifier.weight(1f));Switch(value,change,modifier=Modifier.semantics{contentDescription=label},colors=SwitchDefaults.colors(checkedTrackColor=StudentColors.action,checkedThumbColor=StudentColors.onAction,uncheckedTrackColor=MaterialTheme.colorScheme.surfaceVariant,uncheckedThumbColor=MaterialTheme.colorScheme.onSurfaceVariant,uncheckedBorderColor=MaterialTheme.colorScheme.outlineVariant))}}
+@Composable fun StudentSearch(repository: ErpDataRepository, navigate: (String) -> Unit) {
+  val dark = LocalStudentDark.current
+  val palette = panelPalette(dark)
+  val student = ownStudent(repository)
+  val assignments by repository.assignments.collectAsState()
+  val invoices by repository.invoices.collectAsState()
+  val notices by repository.notices.collectAsState()
+  var query by rememberSaveable { mutableStateOf("") }
 
-@Composable fun StudentMore(navigate:(String)->Unit) {
- val dark=LocalStudentDark.current
- LazyColumn(Modifier.fillMaxSize(),contentPadding=PaddingValues(StudentLayout.margin),verticalArrangement=Arrangement.spacedBy(StudentLayout.gap)){
-  item{StudentPageHeader(if(LocalStudentDark.current)"Profile"else "More")}
-  if(dark)item{StudentRow("Preferences","Appearance, motion and account",Icons.Outlined.Settings,StudentTone.BLUE,{navigate(Screen.Profile.route)})}
-  item{StudentRow("Profile","Your student record",Icons.Outlined.Person,StudentTone.ORANGE,{navigate(Screen.StudentIdentity.route)})}
-  items(WorkspaceDirectory.visible(UserRole.STUDENT).filter{it.route !in setOf(Screen.Timetable.route,Screen.Homework.route,Screen.ReportCard.route,Screen.Library.route,Screen.Notifications.route)},key={it.route}){destination->StudentRow(destination.title,destination.description,when(destination.route){Screen.Fees.route->StudentIcons.Wallet;Screen.Attendance.route->StudentIcons.Calendar;else->StudentIcons.Document},when(destination.route){Screen.Fees.route->StudentTone.ORANGE;Screen.Attendance.route->StudentTone.MINT;else->StudentTone.BLUE},{navigate(destination.route)})}
- }
+  val work = assignments.filter {
+    student != null && it.schoolId == student.schoolId && it.sessionId == student.sessionId &&
+      it.classGrade == student.classGrade && it.division == student.division &&
+      (it.title.contains(query, true) || it.subject.contains(query, true))
+  }
+  val ownInvoices = invoices.filter {
+    student != null && it.studentId == student.id &&
+      (it.title.contains(query, true) || it.invoiceNumber.contains(query, true))
+  }
+  val ownNotices = notices.filter {
+    student != null && it.schoolId == student.schoolId &&
+      (it.title.contains(query, true) || it.content.contains(query, true))
+  }
+
+  LazyColumn(
+    Modifier
+      .fillMaxSize()
+      .background(palette.canvas)
+      .testTag("student_search"),
+    contentPadding = PaddingValues(bottom = 116.dp),
+    verticalArrangement = Arrangement.spacedBy(12.dp)
+  ) {
+    item {
+      PanelParabolicBand(
+        overline = "Search",
+        title = "Find anything.",
+        tone = PanelUrgencyTone.LAVENDER_INFO,
+        palette = palette
+      ) { _, _ ->
+        OutlinedTextField(
+          query,
+          { query = it },
+          label = { Text("Search your school work", fontFamily = PanelFontFamily) },
+          singleLine = true,
+          shape = CircleShape,
+          leadingIcon = { Icon(Icons.Outlined.Search, null, tint = palette.muted) },
+          modifier = Modifier.fillMaxWidth(),
+          colors = OutlinedTextFieldDefaults.colors(
+            focusedContainerColor = if (dark) palette.card else Color.White,
+            unfocusedContainerColor = if (dark) palette.card else Color.White,
+            focusedBorderColor = Color.Transparent,
+            unfocusedBorderColor = Color.Transparent
+          )
+        )
+      }
+    }
+
+    if (query.isBlank()) {
+      item {
+        Text(
+          "Search your assignments, invoices and school notices.",
+          modifier = Modifier.padding(horizontal = 18.dp),
+          fontFamily = PanelFontFamily,
+          fontSize = 13.sp,
+          color = palette.muted
+        )
+      }
+    } else {
+      if (student != null && student.name.contains(query, true)) {
+        item {
+          Box(Modifier.padding(horizontal = 16.dp)) {
+            PanelSettingRowCard(student.name, Icons.Outlined.Person, palette.yellowWash, palette.onYellow, palette, value = "Your student profile") { navigate(Screen.StudentIdentity.route) }
+          }
+        }
+      }
+      items(work, key = { "work_${it.id}" }) { item ->
+        val tint = panelSubjectTint(item.subject, dark)
+        Box(Modifier.padding(horizontal = 16.dp)) {
+          PanelSettingRowCard(item.title, StudentIcons.Document, tint.wash, if (dark) tint.edge else Color(0xFF1E1A2A), palette, value = "${item.subject} · ${item.dueDate}") { navigate(Screen.StudentAssignment.createRoute(item.id)) }
+        }
+      }
+      items(ownInvoices, key = { "fee_${it.id}" }) { item ->
+        Box(Modifier.padding(horizontal = 16.dp)) {
+          PanelSettingRowCard(item.title, StudentIcons.Wallet, palette.coralWash, palette.onCoral, palette, value = studentMoney(item.pendingAmount)) { navigate(Screen.StudentInvoice.createRoute(item.id)) }
+        }
+      }
+      items(ownNotices, key = { "notice_${it.id}" }) { item ->
+        Box(Modifier.padding(horizontal = 16.dp)) {
+          PanelSettingRowCard(item.title, Icons.Outlined.Campaign, palette.yellowWash, palette.onYellow, palette, value = item.publishedDate) { navigate(Screen.StudentNotice.createRoute(item.id)) }
+        }
+      }
+      if (work.isEmpty() && ownInvoices.isEmpty() && ownNotices.isEmpty() && (student == null || !student.name.contains(query, true))) {
+        item {
+          Box(Modifier.padding(horizontal = 16.dp)) {
+            EmptyStateView("No matching records", "Try a subject, invoice number or notice title.")
+          }
+        }
+      }
+    }
+  }
+}
+
+@Composable private fun StudentToggle(label: String, value: Boolean, change: (Boolean) -> Unit) {
+  val palette = panelPalette(LocalStudentDark.current)
+  Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+    Text(label, Modifier.weight(1f), fontFamily = PanelFontFamily, fontWeight = FontWeight.Medium, fontSize = 14.sp, color = palette.ink)
+    Switch(
+      value,
+      change,
+      modifier = Modifier.semantics { contentDescription = label },
+      colors = SwitchDefaults.colors(
+        checkedTrackColor = if (palette.isDark) PanelColors.Yellow else Color(0xFF17161A),
+        checkedThumbColor = if (palette.isDark) Color(0xFF17161A) else Color.White,
+        uncheckedTrackColor = palette.hairline,
+        uncheckedThumbColor = palette.muted,
+        uncheckedBorderColor = Color.Transparent
+      )
+    )
+  }
+}
+
+@Composable fun StudentMore(navigate: (String) -> Unit) {
+  val dark = LocalStudentDark.current
+  val palette = panelPalette(dark)
+  LazyColumn(
+    Modifier
+      .fillMaxSize()
+      .background(palette.canvas),
+    contentPadding = PaddingValues(bottom = 116.dp),
+    verticalArrangement = Arrangement.spacedBy(10.dp)
+  ) {
+    item {
+      PanelParabolicBand(
+        overline = "More",
+        title = if (dark) "Profile." else "School tools.",
+        tone = PanelUrgencyTone.LAVENDER_INFO,
+        palette = palette
+      )
+    }
+    if (dark) {
+      item {
+        Box(Modifier.padding(horizontal = 16.dp)) {
+          PanelSettingRowCard("Preferences", Icons.Outlined.Settings, palette.lavenderWash, palette.onLavender, palette, value = "Appearance, motion and account") { navigate(Screen.Profile.route) }
+        }
+      }
+    }
+    item {
+      Box(Modifier.padding(horizontal = 16.dp)) {
+        PanelSettingRowCard("Profile", Icons.Outlined.Person, palette.yellowWash, palette.onYellow, palette, value = "Your student record") { navigate(Screen.StudentIdentity.route) }
+      }
+    }
+    items(
+      WorkspaceDirectory.visible(UserRole.STUDENT).filter {
+        it.route !in setOf(Screen.Timetable.route, Screen.Homework.route, Screen.ReportCard.route, Screen.Library.route, Screen.Notifications.route)
+      },
+      key = { it.route }
+    ) { destination ->
+      val (icon, bg, tint) = when (destination.route) {
+        Screen.Fees.route -> Triple(StudentIcons.Wallet, palette.coralWash, palette.onCoral)
+        Screen.Attendance.route -> Triple(StudentIcons.Calendar, palette.mintWash, palette.onMint)
+        Screen.Notices.route -> Triple(Icons.Outlined.Campaign, palette.yellowWash, palette.onYellow)
+        else -> Triple(StudentIcons.Document, palette.lavenderWash, palette.onLavender)
+      }
+      Box(Modifier.padding(horizontal = 16.dp)) {
+        PanelSettingRowCard(destination.title, icon, bg, tint, palette, value = destination.description) { navigate(destination.route) }
+      }
+    }
+  }
 }

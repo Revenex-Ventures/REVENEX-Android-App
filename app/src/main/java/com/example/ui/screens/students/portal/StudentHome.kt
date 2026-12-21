@@ -22,42 +22,23 @@ import com.example.ui.theme.*
  val student=ownStudent(repository)
  val work by repository.assignments.collectAsState();val slots by repository.timetable.collectAsState();val notices by repository.notices.collectAsState();val records by repository.classAttendance.collectAsState()
  if(student==null){EmptyStateView("Student link unavailable","Your school must link your signed-in account to your student record.");return}
- val today=studentToday();val ownWork=work.filter{it.classGrade==student.classGrade&&it.division==student.division&&it.schoolId==student.schoolId&&it.sessionId==student.sessionId}
+ val today=studentToday();val now by rememberIndiaClock();val ownWork=work.filter{it.classGrade==student.classGrade&&it.division==student.division&&it.schoolId==student.schoolId&&it.sessionId==student.sessionId}
  val pending=ownWork.filter{!it.isCompletedByStudent}.sortedBy{studentDate(it.dueDate)}
- val next=slots.filter{it.classGrade==student.classGrade&&it.division==student.division&&it.schoolId==student.schoolId&&it.sessionId==student.sessionId&&it.dayOfWeek.equals(today.dayOfWeek.name,true)}.sortedBy{it.periodNumber}.firstOrNull{scheduleStatus(true,currentMinutesOfDay(),it)!=ScheduleRowStatus.COMPLETED}
+ val todaySlots=slots.filter{it.classGrade==student.classGrade&&it.division==student.division&&it.schoolId==student.schoolId&&it.sessionId==student.sessionId&&it.dayOfWeek.equals(today.dayOfWeek.name,true)}
  val attendance=studentAttendanceEntries(student,records.values.toList())
  val rate=if(attendance.isEmpty())"N/A"else "${attendance.count{it.status in setOf(AttendanceStatus.PRESENT,AttendanceStatus.LATE,AttendanceStatus.EXCUSED)}*100/attendance.size}%"
- if(!dark){
-  val notice=notices.firstOrNull{it.schoolId==student.schoolId}
-  StudentLightHome(student,rate,pending.map{StudentLightTask(it.id,it.title,"${it.subject} · Due ${it.dueDate}",studentDate(it.dueDate))},next?.subject,next?.let{"${it.startTime} – ${it.endTime} · ${it.roomNumber}"},notice?.title,notice?.publishedDate,notice?.id,navigate)
-  return
- }
- LazyColumn(Modifier.fillMaxSize().testTag("student_dashboard_list"),contentPadding=PaddingValues(StudentLayout.margin),verticalArrangement=Arrangement.spacedBy(StudentLayout.section)) {
-  if(dark)item{Text(today.format(java.time.format.DateTimeFormatter.ofPattern("EEEE, d MMMM",java.util.Locale.US)).uppercase(),style=MaterialTheme.typography.labelSmall,color=StudentDarkPalette.muted)}
-  item{Column(verticalArrangement=Arrangement.spacedBy(Spacing.xs4)){Text(if(LocalStudentDark.current)"Make today count,\n${student.name.substringBefore(' ')}."else "Hi, ${student.name.substringBefore(' ')}",style=if(LocalStudentDark.current)MaterialTheme.typography.headlineLarge else MaterialTheme.typography.headlineMedium,fontWeight=FontWeight.Bold);Text("Class ${student.fullClass} · Roll ${student.rollNumber}",style=MaterialTheme.typography.bodyLarge,color=MaterialTheme.colorScheme.onSurfaceVariant)}}
-  item{StudentCard(tone=StudentTone.ORANGE,onClick={navigate(Screen.Timetable.route)}){Column(Modifier.padding(Spacing.lg16),verticalArrangement=Arrangement.spacedBy(StudentLayout.gap)){
-   Text("UP NEXT",style=MaterialTheme.typography.labelLarge,color=StudentColors.onOrange)
-   if(androidx.compose.ui.platform.LocalDensity.current.fontScale>1.2f){
-    Text(next?.subject?:"No upcoming lesson",style=MaterialTheme.typography.titleLarge,fontWeight=FontWeight.Bold)
-    Text(next?.let{"${it.startTime} – ${it.endTime} · ${it.roomNumber}"}?:"No remaining lesson scheduled today",style=MaterialTheme.typography.bodyMedium,color=MaterialTheme.colorScheme.onSurfaceVariant)
-   }else Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(StudentLayout.gap)){StudentIcon(StudentIcons.Book,StudentTone.ORANGE,48.dp);Column(Modifier.weight(1f)){Text(next?.subject?:"No upcoming lesson",style=MaterialTheme.typography.titleLarge,fontWeight=FontWeight.Bold);Text(next?.let{"${it.startTime} – ${it.endTime} · ${it.roomNumber}"}?:"No remaining lesson scheduled today",style=MaterialTheme.typography.bodyMedium,color=MaterialTheme.colorScheme.onSurfaceVariant)};Icon(Icons.Outlined.ChevronRight,null)}
-   if(LocalStudentDark.current)Surface(color=StudentDarkPalette.ink,shape=androidx.compose.foundation.shape.RoundedCornerShape(Radius.sm)){Row(Modifier.fillMaxWidth().padding(Spacing.md12),horizontalArrangement=Arrangement.SpaceBetween){Text("View your timetable",color=StudentDarkPalette.text,style=MaterialTheme.typography.labelLarge);Icon(Icons.Outlined.NorthEast,null,tint=StudentDarkPalette.text)}}else Text("View schedule  →",style=MaterialTheme.typography.bodyMedium,color=StudentColors.onOrange)
-  }}}
-  item{Row(horizontalArrangement=Arrangement.spacedBy(StudentLayout.gap)){
-   StudentSummary(rate,"Attendance",StudentIcons.People,StudentTone.MINT,Modifier.weight(1f)){navigate(Screen.Attendance.route)}
-   StudentSummary(pending.size.toString(),"Tasks due",StudentIcons.Document,StudentTone.BLUE,Modifier.weight(1f)){navigate(Screen.Homework.route)}
-  }}
-  item{StudentHeading("Your school");Spacer(Modifier.height(Spacing.sm8));StudentShortcuts(navigate)}
-  item{StudentHeading("Due soon","View all"){navigate(Screen.Homework.route)};Column(verticalArrangement=Arrangement.spacedBy(Spacing.sm8)){
-   if(pending.isEmpty())Text("No pending assignments.",style=MaterialTheme.typography.bodyMedium,color=MaterialTheme.colorScheme.onSurfaceVariant)
-   pending.take(2).forEachIndexed{i,assignment->StudentRow(assignment.title,"${assignment.subject} · ${assignment.dueDate}",StudentIcons.Document,if(i==0)StudentTone.BLUE else StudentTone.LAVENDER,{navigate(Screen.StudentAssignment.createRoute(assignment.id))},if(studentDate(assignment.dueDate)?.isBefore(today)==true)"Overdue"else "Due",statusTone=StudentTone.ORANGE)}
-  }}
-  item{
-   val notice=notices.firstOrNull{it.schoolId==student.schoolId}
-   if(notice==null)StudentCard{Text("No school notice available.",Modifier.padding(StudentLayout.gap),color=MaterialTheme.colorScheme.onSurfaceVariant)}
-   else StudentRow(notice.title,notice.publishedDate,Icons.Outlined.Campaign,StudentTone.ORANGE,{navigate(Screen.StudentNotice.createRoute(notice.id))})
-  }
- }
+ val notice=notices.firstOrNull{it.schoolId==student.schoolId}
+ StudentPanelHome(
+  student=student,
+  attendanceRate=rate,
+  pending=pending.map{StudentPanelTask(it.id,it.title,it.subject,it.dueDate)},
+  todaySlots=todaySlots,
+  notice=notice?.let{StudentPanelNotice(it.id,it.title,it.publishedDate)},
+  today=today,
+  now=now,
+  dark=dark,
+  navigate=navigate
+ )
 }
 @Composable private fun StudentSummary(value:String,label:String,icon:androidx.compose.ui.graphics.vector.ImageVector,tone:StudentTone,modifier:Modifier,onClick:()->Unit) {
  StudentCard(modifier,tone,onClick){

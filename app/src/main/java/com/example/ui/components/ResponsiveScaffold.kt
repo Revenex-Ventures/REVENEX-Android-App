@@ -99,58 +99,112 @@ fun ScholaResponsiveScaffold(
 
   // Own device insets once at the shell boundary. Descendant scaffolds see
   // consumed insets, avoiding duplicate status/navigation padding.
+  val roleDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
+  val rolePalette = when (currentUser.role) {
+    UserRole.STUDENT -> panelPalette(studentDark)
+    UserRole.TEACHER -> teacherPanelPalette(roleDark)
+    UserRole.PRINCIPAL -> principalPanelPalette(LocalPrincipalDark.current)
+    UserRole.PARENT -> parentPanelPalette(roleDark)
+    else -> null
+  }
+  val shellBg = rolePalette?.canvas ?: MaterialTheme.colorScheme.background
   Box(
     modifier = Modifier
       .fillMaxSize()
-      .background(MaterialTheme.colorScheme.background)
+      .background(shellBg)
       .windowInsetsPadding(WindowInsets.safeDrawing)
       .imePadding()
   ) {
   when (windowSizeClass) {
     WindowSizeClass.COMPACT_MOBILE -> {
       // 1. MOBILE LAYOUT (< 600dp)
-      Scaffold(
-        containerColor = GlassBgTransparent,
-        topBar = {
-          if (currentRoute == Screen.Dashboard.route || (currentUser.role==UserRole.TEACHER && currentRoute !in setOf(Screen.Auth.route,Screen.Loading.route))) {
-            if(currentUser.role==UserRole.STUDENT)com.example.ui.screens.students.portal.StudentHeader(currentUser,unreadNotificationsCount,onOpenNotifications,onOpenProfile) else ScholaTopAppBar(
-              title = "REVENEX",
-              subtitle = "School ERP demonstration",
-              currentRole = currentUser.role,
-              currentUserName = currentUser.name,
-              unreadCount = unreadNotificationsCount,
-              onSearchClick = onOpenCommandPalette,
-              onNotificationClick = onOpenNotifications,
-              onProfileClick = onOpenProfile,
-              onLogoutClick = onLogout
-            )
-          }
-        },
-        bottomBar = {
-          if (currentUser.role == UserRole.PRINCIPAL && currentRoute !in setOf(Screen.Auth.route,Screen.Loading.route,Screen.PrincipalApprovalDetail.route,Screen.Profile.route)) {
-            PrincipalBottomNavigation(selectedPrimaryRoute,onNavigateToRoute)
-          } else if(currentUser.role==UserRole.TEACHER && currentRoute !in setOf(Screen.Auth.route,Screen.Loading.route,Screen.Attendance.route)) {
-            com.example.ui.screens.teachers.TeacherNavigation(selectedPrimaryRoute,onNavigateToRoute)
-          } else if(currentUser.role==UserRole.STUDENT && currentRoute !in setOf(Screen.Auth.route,Screen.Loading.route)) {
-            com.example.ui.screens.students.portal.StudentNavigation(selectedPrimaryRoute,onNavigateToRoute)
-          } else if (isTopLevelRoute && currentRoute != Screen.Auth.route && currentRoute != Screen.Attendance.route) {
-            ScholaFloatingDock(
-              items = navItems,
-              currentRoute = selectedPrimaryRoute,
-              onItemSelected = selectDestination,
-              modifier = Modifier.padding(
-                start = Spacing.s2,
-                end = Spacing.s2,
-                top = Spacing.xs4,
-                bottom = Spacing.xs4
+      val floatStudentNav = currentUser.role == UserRole.STUDENT && currentRoute !in setOf(Screen.Auth.route, Screen.Loading.route)
+      val floatTeacherNav = currentUser.role == UserRole.TEACHER && currentRoute !in setOf(Screen.Auth.route, Screen.Loading.route, Screen.Attendance.route)
+      val floatPrincipalNav = currentUser.role == UserRole.PRINCIPAL && currentRoute !in setOf(Screen.Auth.route, Screen.Loading.route, Screen.PrincipalApprovalDetail.route, Screen.Profile.route)
+      val floatParentNav = currentUser.role == UserRole.PARENT && isTopLevelRoute && currentRoute !in setOf(Screen.Auth.route, Screen.Loading.route, Screen.Attendance.route)
+      val floatAnyRoleNav = floatStudentNav || floatTeacherNav || floatPrincipalNav || floatParentNav
+      val roleOwnsHero = currentRoute == Screen.Dashboard.route && currentUser.role in setOf(UserRole.STUDENT, UserRole.TEACHER, UserRole.PRINCIPAL, UserRole.PARENT)
+      val teacherOwnsBand = currentUser.role == UserRole.TEACHER && currentRoute in setOf(
+        Screen.TeacherClasses.route,
+        Screen.TeacherClass.route,
+        Screen.Homework.route,
+        Screen.Timetable.route,
+        Screen.Leaves.route
+      )
+      Box(Modifier.fillMaxSize()) {
+        Scaffold(
+          containerColor = shellBg,
+          topBar = {
+            if (roleOwnsHero || teacherOwnsBand) {
+              // Each redesigned role Home and Teacher parabolic-band screen owns its full-bleed header.
+            } else if (currentRoute == Screen.Dashboard.route || (currentUser.role==UserRole.TEACHER && currentRoute !in setOf(Screen.Auth.route,Screen.Loading.route))) {
+              if(currentUser.role==UserRole.STUDENT)com.example.ui.screens.students.portal.StudentHeader(currentUser,unreadNotificationsCount,onOpenNotifications,onOpenProfile) else ScholaTopAppBar(
+                title = "REVENEX",
+                subtitle = "School ERP demonstration",
+                currentRole = currentUser.role,
+                currentUserName = currentUser.name,
+                unreadCount = unreadNotificationsCount,
+                onSearchClick = onOpenCommandPalette,
+                onNotificationClick = onOpenNotifications,
+                onProfileClick = onOpenProfile,
+                onLogoutClick = onLogout
               )
-            )
+            }
+          },
+          bottomBar = {
+            if (!floatAnyRoleNav && isTopLevelRoute && currentRoute != Screen.Auth.route && currentRoute != Screen.Attendance.route) {
+              ScholaFloatingDock(
+                items = navItems,
+                currentRoute = selectedPrimaryRoute,
+                onItemSelected = selectDestination,
+                modifier = Modifier.padding(
+                  start = Spacing.s2,
+                  end = Spacing.s2,
+                  top = Spacing.xs4,
+                  bottom = Spacing.xs4
+                )
+              )
+            }
+          }
+        ) { paddingValues ->
+          GlassBackground {
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+              val contentPadding = if (floatAnyRoleNav) {
+                PaddingValues(
+                  top = paddingValues.calculateTopPadding(),
+                  start = 0.dp,
+                  end = 0.dp,
+                  bottom = 0.dp
+                )
+              } else paddingValues
+              Box(
+                Modifier
+                  .widthIn(max = 1200.dp)
+                  .fillMaxSize()
+                  .padding(contentPadding)
+                  .consumeWindowInsets(paddingValues)
+              ) { pageContent() }
+            }
           }
         }
-      ) { paddingValues ->
-        GlassBackground {
-          Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
-            Box(Modifier.widthIn(max = 1200.dp).fillMaxSize().padding(paddingValues).consumeWindowInsets(paddingValues)) { pageContent() }
+        if (floatAnyRoleNav) {
+          PanelNavScrim(canvasColor = shellBg, modifier = Modifier.align(Alignment.BottomCenter))
+          Box(modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth()) {
+            when {
+              floatStudentNav -> com.example.ui.screens.students.portal.StudentNavigation(selectedPrimaryRoute, onNavigateToRoute, currentRoute)
+              floatTeacherNav -> com.example.ui.screens.teachers.TeacherNavigation(selectedPrimaryRoute, onNavigateToRoute, currentRoute)
+              floatPrincipalNav -> PrincipalBottomNavigation(selectedPrimaryRoute, onNavigateToRoute, currentRoute)
+              floatParentNav -> PanelLiquidNavBar(
+                primaryEntries = navItems.map { PanelNavEntry(it.route, it.label, it.unselectedIcon, true, it.route) },
+                selectedPrimaryRoute = selectedPrimaryRoute,
+                currentScreenRoute = currentRoute,
+                palette = parentPanelPalette(roleDark),
+                primaryTagPrefix = if (roleDark) "parent_dark_nav_" else "parent_light_nav_",
+                contextualTagPrefix = "parent_ctx_nav_",
+                barTestTag = "parent_floating_navbar",
+                navigate = selectDestination
+              )
+            }
           }
         }
       }

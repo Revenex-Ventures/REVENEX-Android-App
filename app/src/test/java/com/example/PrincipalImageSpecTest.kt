@@ -68,7 +68,10 @@ class PrincipalImageSpecTest {
   }
   compose.runOnIdle {page=0;dark=false;preference.select(Appearance.LIGHT)}
   listOf("students" to Screen.Students.route,"staff" to Screen.Teachers.route,"attendance" to Screen.PrincipalAttendance.route,"academics" to Screen.Academics.route,"fees" to Screen.Fees.route,"reports" to Screen.Reports.route).forEach {(label,target)->
-   compose.onNodeWithTag("principal_module_$label").performScrollTo().performClick();assertEquals(target,route)
+   compose.onNodeWithTag("principal_module_$label").performScrollTo()
+   compose.onNodeWithTag("principal_dashboard_list").performTouchInput{swipeUp(startY=centerY,endY=centerY-320f)}
+   compose.waitForIdle()
+   compose.onNodeWithTag("principal_module_$label").performClick();assertEquals(target,route)
   }
   compose.onNodeWithTag("principal_dashboard_list").performScrollToNode(hasText("Upcoming"))
   compose.onNodeWithTag("reference_viewport").captureRoboImage("build/reports/principal-spec/batch-a/home_lower_light.png")

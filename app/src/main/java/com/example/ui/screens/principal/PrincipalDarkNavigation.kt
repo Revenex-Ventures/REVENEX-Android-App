@@ -6,9 +6,12 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.*
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextAlign
+import com.example.ui.components.PanelLiquidNavBar
+import com.example.ui.components.PanelNavEntry
 import com.example.ui.navigation.Screen
 import com.example.ui.theme.*
 
@@ -25,8 +28,42 @@ import com.example.ui.theme.*
  }
 }
 
-@Composable internal fun PrincipalDarkNavigation(route:String?,navigate:(String)->Unit) {
- val destinations=listOf(Triple("Home",Screen.Dashboard.route,Icons.Outlined.Home),Triple("People",Screen.Students.route,Icons.Outlined.People),Triple("Academics",Screen.Academics.route,Icons.Outlined.MenuBook),Triple("Reports",Screen.Reports.route,Icons.Outlined.BarChart),Triple("You",Screen.Profile.route,Icons.Outlined.Person))
- val selected=when(route){Screen.Students.route,Screen.Teachers.route,Screen.PrincipalAllocations.route->1;Screen.Academics.route,Screen.ReportCard.route,Screen.StudyMaterial.route,Screen.Homework.route,Screen.Timetable.route,Screen.Exams.route,Screen.PrincipalSubjects.route,Screen.PrincipalCalendar.route->2;Screen.Reports.route,Screen.Fees.route->3;Screen.Profile.route,Screen.Leaves.route,Screen.OperationsHub.route,Screen.Audit.route->4;else->0}
- com.example.ui.components.PortalDarkDock(destinations.map{(label,target,icon)->com.example.ui.components.PortalDockDestination(target,label,icon)},destinations[selected].second,navigate,"principal_dark_nav_")
+@Composable internal fun PrincipalDarkNavigation(route:String?,navigate:(String)->Unit,currentScreenRoute:String?=route) {
+ PrincipalPanelNavBar(route=route,currentScreenRoute=currentScreenRoute,dark=true,navigate=navigate)
+}
+
+@Composable internal fun PrincipalPanelNavBar(route:String?,currentScreenRoute:String?=route,dark:Boolean,navigate:(String)->Unit) {
+ val palette=principalPanelPalette(dark)
+ val primary=remember{listOf(
+  PanelNavEntry(Screen.Dashboard.route,"Home",Icons.Outlined.Home),
+  PanelNavEntry(Screen.Students.route,"People",Icons.Outlined.People),
+  PanelNavEntry(Screen.Academics.route,"Academics",Icons.Outlined.MenuBook),
+  PanelNavEntry(Screen.Reports.route,"Reports",Icons.Outlined.BarChart),
+  PanelNavEntry(Screen.Profile.route,"You",Icons.Outlined.Person)
+ )}
+ val contextual=remember{listOf(
+  PanelNavEntry(Screen.Teachers.route,"Staff",Icons.Outlined.Badge,false),
+  PanelNavEntry(Screen.PrincipalAttendance.route,"Attend",Icons.Outlined.CalendarMonth,false),
+  PanelNavEntry(Screen.Fees.route,"Fees",Icons.Outlined.CreditCard,false),
+  PanelNavEntry(Screen.Leaves.route,"Approvals",Icons.Outlined.Description,false),
+  PanelNavEntry(Screen.Notices.route,"Notices",Icons.Outlined.Campaign,false)
+ )}
+ val mappedPrimary=when(route){
+  Screen.Students.route,Screen.Teachers.route,Screen.PrincipalAllocations.route->Screen.Students.route
+  Screen.Academics.route,Screen.ReportCard.route,Screen.StudyMaterial.route,Screen.Homework.route,Screen.Timetable.route,Screen.Exams.route,Screen.PrincipalSubjects.route,Screen.PrincipalCalendar.route->Screen.Academics.route
+  Screen.Reports.route,Screen.Fees.route->Screen.Reports.route
+  Screen.Profile.route,Screen.Leaves.route,Screen.OperationsHub.route,Screen.Audit.route->Screen.Profile.route
+  else->Screen.Dashboard.route
+ }
+ PanelLiquidNavBar(
+  primaryEntries=primary,
+  contextualEntries=contextual,
+  selectedPrimaryRoute=mappedPrimary,
+  currentScreenRoute=currentScreenRoute,
+  palette=palette,
+  primaryTagPrefix=if(dark)"principal_dark_nav_" else "principal_light_nav_",
+  contextualTagPrefix="principal_ctx_nav_",
+  barTestTag="principal_floating_navbar",
+  navigate=navigate
+ )
 }

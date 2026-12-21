@@ -1,103 +1,1024 @@
 package com.example.ui.screens.principal
 
+import androidx.annotation.DrawableRes
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.ui.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.example.R
 import com.example.data.datasource.DataMode
-import com.example.data.model.*
+import com.example.data.model.LeaveStatus
 import com.example.data.repository.ErpDataRepository
-import com.example.ui.components.compactSchoolMoney
+import com.example.ui.components.*
 import com.example.ui.navigation.Screen
 import com.example.ui.screens.attendance.parseSchoolRecordDate
+import com.example.ui.screens.dashboard.dashboardEventIsUpcoming
 import com.example.ui.theme.*
 import java.time.LocalDate
 import java.time.ZoneId
+import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
-/** A distinct routed composition. Metrics describe loaded, authorized records only. */
-@Composable internal fun PrincipalDarkHome(repository:ErpDataRepository,navigate:(String)->Unit) {
- val actor by repository.currentUser.collectAsState()
- val students by repository.students.collectAsState()
- val staff by repository.teachers.collectAsState()
- val registers by repository.classAttendance.collectAsState()
- val invoices by repository.invoices.collectAsState()
- val leaves by repository.leaveRequests.collectAsState()
- val cards by repository.reportCards.collectAsState()
- val notices by repository.notices.collectAsState()
- val mode by repository.dataMode.collectAsState()
- val latest=registers.values.mapNotNull{parseSchoolRecordDate(it.date)}.maxOrNull()
- val records=registers.values.filter{parseSchoolRecordDate(it.date)==latest}
- val total=records.sumOf{it.totalStudents}
- val present=records.sumOf{it.presentCount+it.lateCount+it.excusedCount}
- val attendance=if(total>0)String.format(Locale.US,"%.0f%%",present*100.0/total)else "—"
- val year=students.map{it.sessionId}.distinct().singleOrNull()?.let{session->Regex("(20\\d{2})[_-](20\\d{2})").find(session)?.let{"${it.groupValues[1]}–${it.groupValues[2].takeLast(2)}"}} ?: "Loaded session"
- val review=cards.count{!it.published&&it.scores.any{score->mode!=DataMode.SUPABASE_DEMO||score.reviewState=="SUBMITTED"}}
- val today=LocalDate.now(ZoneId.of("Asia/Kolkata"))
- val modules=listOf(
-  PrincipalModule("Students",PrincipalIcons.Students,Screen.Students.route,0),
-  PrincipalModule("Staff",Icons.Outlined.Person,Screen.Teachers.route,1),
-  PrincipalModule("Attendance",Icons.Outlined.CalendarMonth,Screen.PrincipalAttendance.route,1),
-  PrincipalModule("Academics",PrincipalIcons.Academics,Screen.Academics.route,0),
-  PrincipalModule("Fees",Icons.Outlined.CreditCard,Screen.Fees.route,0),
-  PrincipalModule("Reports",PrincipalIcons.Reports,Screen.Reports.route,0))
- LazyColumn(Modifier.fillMaxSize().testTag("principal_dashboard_list"),contentPadding=PaddingValues(Spacing.xl20),verticalArrangement=Arrangement.spacedBy(Spacing.xl24)) {
-  item {Column(verticalArrangement=Arrangement.spacedBy(Spacing.sm8)) {
-   Text(today.format(DateTimeFormatter.ofPattern("EEEE, d MMMM",Locale.getDefault())).uppercase(),style=MaterialTheme.typography.labelMedium,color=PrincipalDarkPalette.muted)
-   Text("A clear view of\nyour school.",style=MaterialTheme.typography.headlineLarge,fontWeight=FontWeight.Bold)
-   Text("${if(mode==DataMode.DEMO)"Local Demo school"else "School …${actor.schoolId.takeLast(6)}"} · $year",style=MaterialTheme.typography.bodyLarge,color=PrincipalDarkPalette.muted)
-  }}
-  item {Surface(color=PrincipalDarkPalette.orange,contentColor=PrincipalDarkPalette.ink,shape=RoundedCornerShape(Radius.hero)) {
-   Column(Modifier.padding(Spacing.lg16),verticalArrangement=Arrangement.spacedBy(Spacing.md12)) {
-    Text(if(latest==today)"TODAY AT A GLANCE" else "LATEST SAVED ATTENDANCE",style=MaterialTheme.typography.labelMedium)
-    Row(verticalAlignment=Alignment.CenterVertically){Column(Modifier.weight(1f)){Text(attendance,style=MaterialTheme.typography.displayMedium,fontWeight=FontWeight.Bold);Text("Student attendance",style=MaterialTheme.typography.titleMedium)};Icon(Icons.Outlined.CalendarMonth,null,Modifier.size(Spacing.xxxl48))}
-    Text(latest?.let{"$it · $total saved entries"} ?: "No saved register available",style=MaterialTheme.typography.bodySmall)
-    Surface(onClick={navigate(Screen.PrincipalAttendance.route)},color=PrincipalDarkPalette.ink,contentColor=PrincipalDarkPalette.text,shape=RoundedCornerShape(Radius.md)) {Row(Modifier.fillMaxWidth().heightIn(min=Spacing.xxxl48).padding(horizontal=Spacing.md12),verticalAlignment=Alignment.CenterVertically){Text("View attendance",Modifier.weight(1f));Icon(Icons.Outlined.NorthEast,null)}}
-   }
-  }}
-  item {Row(horizontalArrangement=Arrangement.spacedBy(Spacing.md12)) {
-   PrincipalDarkStat(students.count{it.status=="ACTIVE"}.toString(),"Students",PrincipalIcons.Students,PrincipalDarkPalette.blue,Modifier.weight(1f)){navigate(Screen.Students.route)}
-   PrincipalDarkStat(staff.size.toString(),"Staff",Icons.Outlined.Person,PrincipalDarkPalette.mint,Modifier.weight(1f)){navigate(Screen.Teachers.route)}
-  }}
-  item {PrincipalHeading("Your school"){PrincipalModules(modules,navigate)}}
-  item {PrincipalHeading("Needs your review") {Column(verticalArrangement=Arrangement.spacedBy(Spacing.sm8)) {
-   PrincipalDarkAction(leaves.count{it.status==LeaveStatus.PENDING}.toString(),"Leave requests",Icons.Outlined.Description){navigate(Screen.Leaves.route)}
-   PrincipalDarkAction(review.toString(),"Result reviews",PrincipalIcons.Reports){navigate(Screen.ReportCard.route)}
-  }}}
-  item {Surface(onClick={navigate(Screen.Fees.route)},color=PrincipalDarkPalette.blue,contentColor=PrincipalDarkPalette.ink,shape=RoundedCornerShape(Radius.hero)) {
-   Row(Modifier.fillMaxWidth().padding(Spacing.lg16),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(Spacing.md12)) {
-    Icon(PrincipalIcons.Fees,null);Column(Modifier.weight(1f)){Text(compactSchoolMoney(invoices.sumOf{it.paidAmount}),style=MaterialTheme.typography.headlineSmall,fontWeight=FontWeight.Bold);Text("Collected · loaded session ledger",style=MaterialTheme.typography.bodySmall)};Icon(Icons.Outlined.ChevronRight,null)
-   }
-  }}
-  item {PrincipalHeading("School notice") {
-   val notice=notices.firstOrNull()
-   PrincipalDarkAction("",notice?.title ?: "No notices available",Icons.Outlined.Campaign){navigate(Screen.Notices.route)}
-  }}
-  item {TextButton(onClick={navigate(Screen.OperationsHub.route)}){Text("All school modules");Icon(Icons.Outlined.ChevronRight,null)}}
- }
+private data class PrincipalActionCardItem(
+  val indexLabel: String,
+  val overline: String,
+  val title: String,
+  val meta: String,
+  val peekValue: String,
+  val buttonLabel: String,
+  val testTag: String,
+  val onClick: () -> Unit
+)
+
+private data class PrincipalPanelShortcut(
+  val label: String,
+  val icon: ImageVector,
+  val route: String,
+  val wash: Color,
+  val badge: Color,
+  val tint: Color
+)
+
+/**
+ * Approved Principal Home matched closely to the user's reference layout:
+ *  - Soft warm cream canvas with subtle top-left amber and mid-right lavender glows
+ *  - Rounded-square dark initials badge + concise "Morning/Evening, Dr. Sharma" header
+ *  - Clean butter-yellow action hero card with equal-height aligned 01 / 02 cards,
+ *    connected progress track pill, SWIPE › hint, and optional top-right [characterRes]
+ *  - Clean salmon-coral fees card with crisp donut gauge & roomy COLLECTED label
+ *  - Clean lavender register card with subtle corner arc & nested mint notice strip
+ *  - Upcoming section peeking above our exact tightened liquid-notch floating navbar
+ */
+@Composable
+fun PrincipalPanelHome(
+  repository: ErpDataRepository,
+  navigate: (String) -> Unit,
+  dark: Boolean,
+  @DrawableRes characterRes: Int? = R.drawable.principal_hero_character
+) {
+  val actor by repository.currentUser.collectAsState()
+  val students by repository.students.collectAsState()
+  val staff by repository.teachers.collectAsState()
+  val registers by repository.classAttendance.collectAsState()
+  val invoices by repository.invoices.collectAsState()
+  val leaves by repository.leaveRequests.collectAsState()
+  val cards by repository.reportCards.collectAsState()
+  val events by repository.events.collectAsState()
+  val notices by repository.notices.collectAsState()
+  val mode by repository.dataMode.collectAsState()
+
+  val palette = principalPanelPalette(dark)
+  val fontScale = LocalDensity.current.fontScale
+
+  val nowZdt = ZonedDateTime.now(ZoneId.of("Asia/Kolkata"))
+  val today = nowZdt.toLocalDate()
+  val shortDate = today.format(DateTimeFormatter.ofPattern("EEE d MMM", Locale.US)).uppercase(Locale.US)
+  val fullDate = today.format(DateTimeFormatter.ofPattern("EEEE, d MMMM", Locale.US))
+  val timeLabel = nowZdt.format(DateTimeFormatter.ofPattern("HH:mm", Locale.US))
+
+  // Format formal greeting name concisely like "Dr. Sharma" (title + last name).
+  val rawParts = actor.name.trim().split(Regex("\\s+")).filter { it.isNotBlank() }
+  val titlePrefix = rawParts.firstOrNull()?.takeIf {
+    it.lowercase(Locale.US) in setOf("dr.", "dr", "prof.", "prof", "mr.", "mr", "mrs.", "mrs", "ms.", "ms")
+  }
+  val nameBody = if (titlePrefix != null) rawParts.drop(1) else rawParts
+  val formalShortName = when {
+    titlePrefix != null && nameBody.isNotEmpty() -> "$titlePrefix ${nameBody.last()}"
+    nameBody.isNotEmpty() -> nameBody.first()
+    else -> actor.name
+  }
+  val initials = nameBody.take(2)
+    .joinToString("") { it.first().uppercaseChar().toString() }
+    .ifBlank { "PR" }
+
+  val session = students.map { it.sessionId }.distinct().singleOrNull().orEmpty()
+  val latest = registers.values.mapNotNull { parseSchoolRecordDate(it.date) }.maxOrNull()
+  val records = registers.values.filter { parseSchoolRecordDate(it.date) == latest }
+  val totalEntries = records.sumOf { it.totalStudents }
+  val presentEntries = records.sumOf { it.presentCount + it.lateCount + it.excusedCount }
+
+  val pendingLeaveList = leaves.filter { it.status == LeaveStatus.PENDING }
+  val openInvoices = invoices.filter { it.pendingAmount > 0 }
+  val overdueCount = openInvoices.count { inv ->
+    val due = parseSchoolRecordDate(inv.dueDate)
+    due != null && due.isBefore(today)
+  }
+  val paidTotal = invoices.sumOf { it.paidAmount }
+  val pendingTotal = invoices.sumOf { it.pendingAmount }
+  val billedTotal = paidTotal + pendingTotal
+  val collectedPct = if (billedTotal > 0L) ((paidTotal * 100.0) / billedTotal).toInt().coerceIn(0, 100) else 0
+
+  val reviewCount = cards.count {
+    !it.published && it.scores.any { score -> mode != DataMode.SUPABASE_DEMO || score.reviewState == "SUBMITTED" }
+  }
+
+  val actionItems = buildList {
+    pendingLeaveList.forEach { req ->
+      add(
+        PrincipalActionCardItem(
+          indexLabel = "",
+          overline = "LEAVE REQUEST",
+          title = "${req.applicantName}'s leave",
+          meta = listOfNotNull(
+            req.classOrDept.takeIf { it.isNotBlank() },
+            req.leaveType.replace(" Leave", "", ignoreCase = true).lowercase(Locale.US).takeIf { it.isNotBlank() },
+            run {
+              val s = parseSchoolRecordDate(req.startDate)
+              val e = parseSchoolRecordDate(req.endDate)
+              when {
+                s != null && e != null && s.month == e.month -> "${s.dayOfMonth}–${e.dayOfMonth} ${s.format(DateTimeFormatter.ofPattern("MMM", Locale.US))}"
+                s != null && e != null -> "${s.format(DateTimeFormatter.ofPattern("d MMM", Locale.US))}–${e.format(DateTimeFormatter.ofPattern("d MMM", Locale.US))}"
+                req.startDate.isNotBlank() -> req.startDate
+                else -> null
+              }
+            }
+          ).joinToString(" · "),
+          peekValue = req.leaveType.ifBlank { "Pending" },
+          buttonLabel = "Approve leave",
+          testTag = if (isEmpty()) "principal_attention_0" else "",
+          onClick = { navigate(Screen.PrincipalApprovalDetail.createRoute(req.id)) }
+        )
+      )
+    }
+    if (openInvoices.isNotEmpty()) {
+      add(
+        PrincipalActionCardItem(
+          indexLabel = "",
+          overline = "UNPAID FEES",
+          title = if (openInvoices.size == 1) "1 invoice open" else "${openInvoices.size} invoices open",
+          meta = "${principalMoney(pendingTotal)} outstanding" + if (overdueCount > 0) " · $overdueCount overdue" else "",
+          peekValue = principalMoney(pendingTotal),
+          buttonLabel = "Review fees",
+          testTag = "principal_attention_1",
+          onClick = { navigate(Screen.Fees.route) }
+        )
+      )
+    }
+    if (reviewCount > 0) {
+      add(
+        PrincipalActionCardItem(
+          indexLabel = "",
+          overline = "RESULT REVIEW",
+          title = if (reviewCount == 1) "1 result draft" else "$reviewCount result drafts",
+          meta = "${staff.size} staff members active",
+          peekValue = "$reviewCount drafts",
+          buttonLabel = "Review marks",
+          testTag = "",
+          onClick = { navigate(Screen.ReportCard.route) }
+        )
+      )
+    }
+  }.mapIndexed { i, item ->
+    item.copy(indexLabel = (i + 1).toString().padStart(2, '0'))
+  }
+
+  val actionListState = rememberLazyListState()
+  val activeActionIdx by remember { derivedStateOf { actionListState.firstVisibleItemIndex } }
+
+  var contextOpen by remember { mutableStateOf(false) }
+  if (contextOpen) {
+    AlertDialog(
+      onDismissRequest = { contextOpen = false },
+      title = { Text("School context", fontFamily = PanelFontFamily, fontWeight = FontWeight.Bold) },
+      text = {
+        Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm8)) {
+          SchoolDetailRow("School", actor.schoolId)
+          SchoolDetailRow("Session", session.ifBlank { "Not available" })
+          Text(
+            "Students: ${students.count { it.status == "ACTIVE" }} active. Attendance: ${latest ?: "no saved date"} · $totalEntries saved entries. Collected: loaded session ledger.",
+            style = MaterialTheme.typography.bodySmall,
+            fontFamily = PanelFontFamily
+          )
+        }
+      },
+      confirmButton = { TextButton(onClick = { contextOpen = false }) { Text("Done") } }
+    )
+  }
+
+  val shortcuts = listOf(
+    PrincipalPanelShortcut("Students", PrincipalIcons.Students, Screen.Students.route, palette.lavenderWash, palette.lavender, palette.onLavender),
+    PrincipalPanelShortcut("Staff", PrincipalIcons.Staff, Screen.Teachers.route, palette.lavenderWash, palette.lavender, palette.onLavender),
+    PrincipalPanelShortcut("Attendance", PrincipalIcons.Attendance, Screen.PrincipalAttendance.route, palette.mintWash, palette.mint, Color(0xFF0F3B26)),
+    PrincipalPanelShortcut("Academics", PrincipalIcons.Academics, Screen.Academics.route, palette.yellowWash, palette.yellow, Color(0xFF3A2A00)),
+    PrincipalPanelShortcut("Fees", PrincipalIcons.Fees, Screen.Fees.route, palette.coralWash, palette.coral, Color(0xFF7D2A10)),
+    PrincipalPanelShortcut("Reports", PrincipalIcons.Reports, Screen.Reports.route, palette.mintWash, palette.mint, Color(0xFF0F3B26))
+  )
+
+  val upcomingEvents = events
+    .filter { dashboardEventIsUpcoming(it.date) }
+    .sortedBy { parseSchoolRecordDate(it.date) ?: LocalDate.MAX }
+  val latestNotice = notices.firstOrNull()
+
+  // Reference-matched clean shades in Light and balanced dark surfaces in Dark.
+  val yellowCardBg = if (dark) Color(0xFFD6A922) else Color(0xFFFFDC4E)
+  val yellowPeekBg = if (dark) Color(0xFFFFE58A) else Color(0xFFFCEBA0)
+  val yellowInk = Color(0xFF17161A)
+  val yellowMuted = Color(0xFF5A4500)
+
+  val coralCardBg = if (dark) Color(0xFF47231B) else Color(0xFFFFA58D)
+  val coralInk = if (dark) Color(0xFFFFEAE3) else Color(0xFF5C1907)
+  val coralMeta = if (dark) Color(0xFFFFC5B5) else Color(0xFF6B2410)
+  val coralRingTrack = if (dark) Color(0xFFFFC4B4).copy(alpha = 0.24f) else Color.White.copy(alpha = 0.56f)
+  val coralRingFill = if (dark) Color(0xFFFF9A7E) else Color(0xFF7B210B)
+  val coralCtaBg = if (dark) Color(0xFFF6EFE6) else Color.White
+  val coralCtaInk = Color(0xFF17161A)
+
+  val lavCardBg = if (dark) Color(0xFF2B2447) else Color(0xFFC9B7FF)
+  val lavBlob = if (dark) Color(0xFF3A3060) else Color(0xFFD7CAFF)
+  val lavInk = if (dark) Color(0xFFF2EDFF) else Color(0xFF231354)
+  val lavMeta = if (dark) Color(0xFFC5B8EE) else Color(0xFF47377C)
+
+  val mintBannerBg = if (dark) Color(0xFF193D2D) else Color(0xFFA4E8BE)
+  val mintBannerInk = if (dark) Color(0xFFEAFAF0) else Color(0xFF0E3924)
+  val mintBannerMeta = if (dark) Color(0xFFB3E8CB) else Color(0xFF1F5D3E)
+
+  Box(
+    modifier = Modifier
+      .fillMaxSize()
+      .background(palette.canvas)
+  ) {
+    // Subtle ambient glows matching the reference cream background (zero harsh shapes).
+    Canvas(modifier = Modifier.fillMaxSize()) {
+      if (!dark) {
+        drawCircle(
+          brush = Brush.radialGradient(
+            colors = listOf(Color(0xFFFFE5B4).copy(alpha = 0.52f), Color.Transparent),
+            center = Offset(size.width * 0.08f, size.height * 0.04f),
+            radius = size.width * 0.62f
+          ),
+          radius = size.width * 0.62f,
+          center = Offset(size.width * 0.08f, size.height * 0.04f)
+        )
+        drawCircle(
+          brush = Brush.radialGradient(
+            colors = listOf(Color(0xFFE0D4FF).copy(alpha = 0.42f), Color.Transparent),
+            center = Offset(size.width * 0.94f, size.height * 0.62f),
+            radius = size.width * 0.52f
+          ),
+          radius = size.width * 0.52f,
+          center = Offset(size.width * 0.94f, size.height * 0.62f)
+        )
+      }
+    }
+
+    LazyColumn(
+      modifier = Modifier
+        .fillMaxSize()
+        .testTag("principal_dashboard_list"),
+      contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 116.dp)
+    ) {
+      item {
+        Column(
+          modifier = Modifier.fillMaxWidth(),
+          verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+          // 1. Refined top header — rounded-square initials badge + concise "Morning, Dr. Sharma"
+          Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Row(
+              modifier = Modifier.fillMaxWidth(),
+              horizontalArrangement = Arrangement.SpaceBetween,
+              verticalAlignment = Alignment.CenterVertically
+            ) {
+              Text(
+                timeLabel,
+                fontFamily = PanelFontFamily,
+                fontWeight = FontWeight.Bold,
+                fontSize = 11.5.sp,
+                color = palette.ink
+              )
+              Text(
+                shortDate,
+                fontFamily = PanelFontFamily,
+                fontWeight = FontWeight.Bold,
+                fontSize = 10.sp,
+                letterSpacing = 0.8.sp,
+                color = palette.muted
+              )
+            }
+            Row(
+              modifier = Modifier.fillMaxWidth(),
+              verticalAlignment = Alignment.CenterVertically,
+              horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+              Surface(
+                onClick = { contextOpen = true },
+                shape = RoundedCornerShape(11.dp),
+                color = if (dark) palette.lavenderWash else Color(0xFF17161A),
+                modifier = Modifier.size(34.dp)
+              ) {
+                Box(contentAlignment = Alignment.Center) {
+                  Text(
+                    initials,
+                    fontFamily = PanelFontFamily,
+                    fontWeight = FontWeight.ExtraBold,
+                    fontSize = 11.5.sp,
+                    color = if (dark) palette.onLavender else Color.White
+                  )
+                }
+              }
+              Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(0.dp)) {
+                Text(
+                  "${panelGreeting(nowZdt)}, $formalShortName",
+                  fontFamily = PanelFontFamily,
+                  fontWeight = FontWeight.ExtraBold,
+                  fontSize = 16.5.sp,
+                  lineHeight = 20.sp,
+                  letterSpacing = (-0.2).sp,
+                  color = palette.ink,
+                  maxLines = 1,
+                  overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                  fullDate,
+                  fontFamily = PanelFontFamily,
+                  fontWeight = FontWeight.Medium,
+                  fontSize = 11.5.sp,
+                  color = palette.muted
+                )
+              }
+            }
+          }
+
+          // 2. Clean Yellow Action Hero Card with Principal popping above top edge
+          //    and tucking cleanly behind the equal-height 01 / 02 cards.
+          val popHeadroom = if (characterRes != null) 28.dp else 0.dp
+          Box(modifier = Modifier.fillMaxWidth()) {
+            // Layer 1: Flat butter-yellow card background starting below pop headroom.
+            Surface(
+              modifier = Modifier
+                .matchParentSize()
+                .padding(top = popHeadroom),
+              shape = RoundedCornerShape(26.dp),
+              color = yellowCardBg
+            ) {}
+
+            // Layer 2: Principal character illustration peeking ABOVE the card's top edge
+            //          while laptop base tucks cleanly behind cards 01 & 02.
+            if (characterRes != null) {
+              Image(
+                painter = painterResource(id = characterRes),
+                contentDescription = null,
+                modifier = Modifier
+                  .align(Alignment.TopEnd)
+                  .offset(x = (-4).dp, y = (-10).dp)
+                  .width(156.dp)
+                  .height(138.dp),
+                contentScale = ContentScale.Fit
+              )
+            }
+
+            // Layer 3: Foreground header text, equal-height 01/02 cards & progress track.
+            Column(
+              modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = popHeadroom + 18.dp, bottom = 12.dp),
+              verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+              // Big count + "things need you today"
+              Row(
+                modifier = Modifier
+                  .fillMaxWidth()
+                  .padding(horizontal = 18.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+              ) {
+                Text(
+                  actionItems.size.toString(),
+                  fontFamily = PanelFontFamily,
+                  fontWeight = FontWeight.ExtraBold,
+                  fontSize = 46.sp,
+                  lineHeight = 44.sp,
+                  letterSpacing = (-2).sp,
+                  color = yellowInk
+                )
+                Column(
+                  modifier = Modifier
+                    .weight(1f)
+                    .padding(end = if (characterRes != null) 128.dp else 0.dp),
+                  verticalArrangement = Arrangement.spacedBy(2.dp)
+                ) {
+                  Text(
+                    when (actionItems.size) {
+                      0 -> "All clear\ntoday"
+                      1 -> "thing needs you\ntoday"
+                      else -> "things need you\ntoday"
+                    },
+                    fontFamily = PanelFontFamily,
+                    fontWeight = FontWeight.ExtraBold,
+                    fontSize = 15.5.sp,
+                    lineHeight = 18.sp,
+                    color = yellowInk
+                  )
+                  Text(
+                    when (actionItems.size) {
+                      0 -> "NO PENDING ACTIONS"
+                      1 -> "1 RECORD TO REVIEW"
+                      2 -> "2 RECORDS, BOTH HERE"
+                      else -> "${actionItems.size} RECORDS, ALL HERE"
+                    },
+                    fontFamily = PanelFontFamily,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 8.5.sp,
+                    letterSpacing = 0.5.sp,
+                    color = yellowMuted,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                  )
+                }
+              }
+
+              // Equal-height aligned 01 (white) & 02 (pale butter) cards sitting cleanly inside the hero.
+              if (actionItems.isEmpty()) {
+                Surface(
+                  onClick = { navigate(Screen.Leaves.route) },
+                  modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 14.dp)
+                    .testTag("principal_attention_0"),
+                  shape = RoundedCornerShape(20.dp),
+                  color = Color(0xFFFFFDF9)
+                ) {
+                  Row(
+                    modifier = Modifier.padding(14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                  ) {
+                    Surface(shape = CircleShape, color = PanelColors.Mint) {
+                      Icon(Icons.Outlined.Check, null, Modifier.padding(7.dp).size(18.dp), tint = Color(0xFF0F3B26))
+                    }
+                    Column(Modifier.weight(1f)) {
+                      Text("Everything is caught up", fontFamily = PanelFontFamily, fontWeight = FontWeight.ExtraBold, fontSize = 14.5.sp, color = yellowInk)
+                      Text("No leave requests, overdue invoices, or result drafts waiting.", fontFamily = PanelFontFamily, fontSize = 11.5.sp, color = Color(0xFF6B6154))
+                    }
+                  }
+                }
+              } else if (actionItems.size == 2) {
+                Row(
+                  modifier = Modifier
+                    .fillMaxWidth()
+                    .height(IntrinsicSize.Min)
+                    .padding(horizontal = 14.dp),
+                  horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                  PrincipalActiveInnerCard(
+                    item = actionItems[0],
+                    yellowInk = yellowInk,
+                    modifier = Modifier.weight(2.15f).fillMaxHeight()
+                  )
+                  PrincipalPeekInnerCard(
+                    item = actionItems[1],
+                    bg = yellowPeekBg,
+                    yellowInk = yellowInk,
+                    yellowMuted = yellowMuted,
+                    modifier = Modifier.weight(1f).fillMaxHeight()
+                  )
+                }
+              } else {
+                LazyRow(
+                  state = actionListState,
+                  contentPadding = PaddingValues(horizontal = 14.dp),
+                  horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                  itemsIndexed(actionItems) { idx, item ->
+                    val isActive = idx == activeActionIdx
+                    if (isActive) {
+                      PrincipalActiveInnerCard(
+                        item = item,
+                        yellowInk = yellowInk,
+                        modifier = Modifier.width(228.dp).height(128.dp)
+                      )
+                    } else {
+                      PrincipalPeekInnerCard(
+                        item = item,
+                        bg = yellowPeekBg,
+                        yellowInk = yellowInk,
+                        yellowMuted = yellowMuted,
+                        modifier = Modifier.width(106.dp).height(128.dp)
+                      )
+                    }
+                  }
+                }
+              }
+
+              // Connected pill progress track + SWIPE › hint
+              if (actionItems.size > 1) {
+                val trackWidth = 60.dp
+                val thumbFraction = (1f / actionItems.size.coerceAtLeast(2)).coerceIn(0.32f, 0.5f)
+                val thumbOffsetFraction = (activeActionIdx.toFloat() / actionItems.lastIndex.coerceAtLeast(1)) * (1f - thumbFraction)
+                Row(
+                  modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp),
+                  verticalAlignment = Alignment.CenterVertically,
+                  horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                  Box(
+                    modifier = Modifier
+                      .width(trackWidth)
+                      .height(6.dp)
+                      .clip(CircleShape)
+                      .background(yellowInk.copy(alpha = 0.16f))
+                  ) {
+                    Box(
+                      modifier = Modifier
+                        .fillMaxWidth(thumbFraction)
+                        .fillMaxHeight()
+                        .offset(x = trackWidth * thumbOffsetFraction)
+                        .clip(CircleShape)
+                        .background(yellowInk)
+                    )
+                  }
+                  Text(
+                    "SWIPE ›",
+                    fontFamily = PanelFontFamily,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 9.5.sp,
+                    letterSpacing = 0.7.sp,
+                    color = yellowInk
+                  )
+                }
+              }
+            }
+          }
+
+          // 3. Clean Coral Fees / Money Card with roomy Donut Gauge
+          Surface(
+            onClick = { navigate(Screen.Fees.route) },
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(24.dp),
+            color = coralCardBg
+          ) {
+            Row(
+              modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 18.dp, vertical = 14.dp),
+              verticalAlignment = Alignment.CenterVertically,
+              horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+              Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(
+                  "FEES STILL OWED",
+                  fontFamily = PanelFontFamily,
+                  fontWeight = FontWeight.Bold,
+                  fontSize = 9.5.sp,
+                  letterSpacing = 0.8.sp,
+                  color = coralMeta
+                )
+                Text(
+                  principalMoney(pendingTotal),
+                  fontFamily = PanelFontFamily,
+                  fontWeight = FontWeight.ExtraBold,
+                  fontSize = 26.sp,
+                  lineHeight = 29.sp,
+                  letterSpacing = (-0.6).sp,
+                  color = coralInk
+                )
+                Text(
+                  buildString {
+                    append(if (openInvoices.size == 1) "1 invoice open" else "${openInvoices.size} invoices open")
+                    if (overdueCount > 0) append(" · $overdueCount overdue")
+                  },
+                  fontFamily = PanelFontFamily,
+                  fontWeight = FontWeight.Medium,
+                  fontSize = 11.5.sp,
+                  color = coralMeta
+                )
+                Spacer(Modifier.height(7.dp))
+                Surface(
+                  onClick = { navigate(Screen.Fees.route) },
+                  shape = CircleShape,
+                  color = coralCtaBg
+                ) {
+                  Text(
+                    if (openInvoices.isNotEmpty()) "Review fees" else "View ledger",
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 7.dp),
+                    fontFamily = PanelFontFamily,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 11.5.sp,
+                    color = coralCtaInk
+                  )
+                }
+              }
+
+              // Crisp circular Donut Gauge with comfortable margin around "COLLECTED"
+              Box(modifier = Modifier.size(92.dp), contentAlignment = Alignment.Center) {
+                Canvas(modifier = Modifier.fillMaxSize().padding(3.dp)) {
+                  val strokeW = 9.dp.toPx()
+                  val arcSize = Size(size.width - strokeW, size.height - strokeW)
+                  val topLeft = Offset(strokeW / 2f, strokeW / 2f)
+                  drawArc(
+                    color = coralRingTrack,
+                    startAngle = 0f,
+                    sweepAngle = 360f,
+                    useCenter = false,
+                    topLeft = topLeft,
+                    size = arcSize,
+                    style = Stroke(width = strokeW)
+                  )
+                  drawArc(
+                    color = coralRingFill,
+                    startAngle = -90f,
+                    sweepAngle = 360f * (collectedPct / 100f),
+                    useCenter = false,
+                    topLeft = topLeft,
+                    size = arcSize,
+                    style = Stroke(width = strokeW, cap = StrokeCap.Butt)
+                  )
+                }
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                  Text(
+                    "$collectedPct%",
+                    fontFamily = PanelFontFamily,
+                    fontWeight = FontWeight.ExtraBold,
+                    fontSize = 14.5.sp,
+                    lineHeight = 16.sp,
+                    color = coralInk
+                  )
+                  Text(
+                    "COLLECTED",
+                    fontFamily = PanelFontFamily,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 7.sp,
+                    letterSpacing = 0.2.sp,
+                    color = coralMeta
+                  )
+                }
+              }
+            }
+          }
+
+          // 4. Lavender Register Card with subtle top-right corner arc + nested Mint notice banner
+          Surface(
+            onClick = { navigate(Screen.PrincipalAttendance.route) },
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(24.dp),
+            color = lavCardBg
+          ) {
+            Box(modifier = Modifier.fillMaxWidth()) {
+              Canvas(modifier = Modifier.matchParentSize()) {
+                drawCircle(
+                  color = lavBlob.copy(alpha = 0.72f),
+                  radius = size.width * 0.28f,
+                  center = Offset(size.width * 0.96f, size.height * 0.14f)
+                )
+              }
+              Column(
+                modifier = Modifier
+                  .fillMaxWidth()
+                  .padding(horizontal = 16.dp, vertical = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(9.dp)
+              ) {
+                Column(
+                  modifier = Modifier.padding(horizontal = 2.dp),
+                  verticalArrangement = Arrangement.spacedBy(2.dp)
+                ) {
+                  Text(
+                    if (latest == today) "TODAY'S REGISTER" else "LATEST REGISTER",
+                    fontFamily = PanelFontFamily,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 9.5.sp,
+                    letterSpacing = 0.8.sp,
+                    color = lavMeta
+                  )
+                  Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                  ) {
+                    Text(
+                      if (totalEntries > 0) presentEntries.toString() else "—",
+                      fontFamily = PanelFontFamily,
+                      fontWeight = FontWeight.ExtraBold,
+                      fontSize = 34.sp,
+                      lineHeight = 34.sp,
+                      color = lavInk
+                    )
+                    Column(verticalArrangement = Arrangement.spacedBy(0.dp)) {
+                      val classScope = records.singleOrNull()?.let { "Class ${it.classGrade}-${it.division}" }
+                        ?: if (records.isNotEmpty()) "${records.size} classes" else "No register yet"
+                      Text(
+                        if (totalEntries > 0) "of $totalEntries present, $classScope" else "No saved register available",
+                        fontFamily = PanelFontFamily,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 12.5.sp,
+                        color = lavInk
+                      )
+                      Text(
+                        when {
+                          latest == null -> "Tap to open class attendance"
+                          records.size == 1 && latest == today -> "No other class marked yet"
+                          records.size == 1 -> "Marked on $latest"
+                          else -> "Saved on $latest"
+                        },
+                        fontFamily = PanelFontFamily,
+                        fontSize = 11.sp,
+                        color = lavMeta
+                      )
+                    }
+                  }
+                }
+
+                // Nested Mint notice banner
+                Surface(
+                  onClick = { navigate(Screen.Notices.route) },
+                  modifier = Modifier.fillMaxWidth(),
+                  shape = RoundedCornerShape(14.dp),
+                  color = mintBannerBg
+                ) {
+                  Row(
+                    modifier = Modifier.padding(horizontal = 11.dp, vertical = 9.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                  ) {
+                    Surface(shape = RoundedCornerShape(8.dp), color = Color(0xFF0E3924)) {
+                      Box(Modifier.size(26.dp), contentAlignment = Alignment.Center) {
+                        Icon(Icons.Outlined.Check, null, Modifier.size(15.dp), tint = Color(0xFF9FE6BA))
+                      }
+                    }
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(0.dp)) {
+                      Text(
+                        latestNotice?.title ?: "No notices published",
+                        fontFamily = PanelFontFamily,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 12.5.sp,
+                        color = mintBannerInk,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                      )
+                      Text(
+                        latestNotice?.publishedDate ?: "Tap to open school notices",
+                        fontFamily = PanelFontFamily,
+                        fontSize = 10.5.sp,
+                        color = mintBannerMeta,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                      )
+                    }
+                  }
+                }
+              }
+            }
+          }
+
+          // 5. Upcoming section peeking above the floating navbar on 820dp
+          Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
+            Row(
+              modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 2.dp),
+              verticalAlignment = Alignment.CenterVertically,
+              horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+              Text(
+                "Upcoming",
+                fontFamily = PanelFontFamily,
+                fontWeight = FontWeight.ExtraBold,
+                fontSize = 15.5.sp,
+                color = palette.ink
+              )
+              Text(
+                if (upcomingEvents.isNotEmpty()) "${upcomingEvents.size} dates" else "Calendar",
+                modifier = Modifier.clickable { navigate(Screen.PrincipalCalendar.route) },
+                fontFamily = PanelFontFamily,
+                fontWeight = FontWeight.Medium,
+                fontSize = 11.5.sp,
+                color = palette.muted
+              )
+            }
+            PanelInfoCard(palette = palette, onClick = { navigate(Screen.PrincipalCalendar.route) }) {
+              Column(modifier = Modifier.padding(13.dp)) {
+                if (upcomingEvents.isEmpty()) {
+                  Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                  ) {
+                    Surface(shape = CircleShape, color = palette.mintWash) {
+                      Icon(Icons.Outlined.CalendarMonth, null, Modifier.padding(8.dp).size(18.dp), tint = palette.onMint)
+                    }
+                    Column(Modifier.weight(1f)) {
+                      Text("No upcoming events", fontFamily = PanelFontFamily, fontWeight = FontWeight.Bold, fontSize = 13.5.sp, color = palette.ink)
+                      Text("Your school calendar is up to date", fontFamily = PanelFontFamily, fontSize = 11.5.sp, color = palette.muted)
+                    }
+                    Icon(Icons.Outlined.ChevronRight, null, tint = palette.mutedSoft)
+                  }
+                } else {
+                  upcomingEvents.take(2).forEachIndexed { idx, ev ->
+                    Row(
+                      modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { navigate(Screen.PrincipalCalendar.route) }
+                        .padding(vertical = 8.dp),
+                      verticalAlignment = Alignment.CenterVertically,
+                      horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                      Surface(shape = CircleShape, color = palette.yellowWash) {
+                        Icon(Icons.Outlined.CalendarMonth, null, Modifier.padding(8.dp).size(18.dp), tint = palette.onYellow)
+                      }
+                      Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                        Text(ev.title, fontFamily = PanelFontFamily, fontWeight = FontWeight.Bold, fontSize = 13.5.sp, color = palette.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text("${ev.date}  ·  ${ev.time}", fontFamily = PanelFontFamily, fontSize = 11.5.sp, color = palette.muted)
+                      }
+                      Icon(Icons.Outlined.ChevronRight, null, tint = palette.mutedSoft)
+                    }
+                    if (idx < upcomingEvents.take(2).lastIndex) HorizontalDivider(color = palette.hairline)
+                  }
+                }
+              }
+            }
+          }
+
+          // 6. School 2-column tinted shortcut tiles (preserves all 6 principal_module_* tags)
+          Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            PanelSectionHeader(
+              title = "School",
+              palette = palette,
+              actionLabel = "VIEW ALL",
+              onAction = { navigate(Screen.OperationsHub.route) }
+            )
+            val columns = if (fontScale > 1.35f) 1 else 2
+            shortcuts.chunked(columns).forEach { row ->
+              Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                row.forEach { item ->
+                  PanelShortcutTile(
+                    title = item.label,
+                    icon = item.icon,
+                    wash = item.wash,
+                    badge = item.badge,
+                    iconTint = item.tint,
+                    palette = palette,
+                    tag = "principal_module_${item.label.lowercase()}",
+                    modifier = Modifier.weight(1f),
+                    onClick = { navigate(item.route) }
+                  )
+                }
+                if (columns == 2 && row.size == 1) Spacer(Modifier.weight(1f))
+              }
+            }
+          }
+        }
+      }
+    }
+  }
 }
 
-@Composable internal fun PrincipalDarkStat(value:String,label:String,icon:ImageVector,color:Color,modifier:Modifier=Modifier,onClick:()->Unit={}) {
- Surface(onClick=onClick,modifier=modifier,color=color,contentColor=PrincipalDarkPalette.ink,shape=RoundedCornerShape(Radius.hero)) {
-  Row(Modifier.padding(Spacing.lg16),verticalAlignment=Alignment.CenterVertically){Column(Modifier.weight(1f)){Text(value,style=MaterialTheme.typography.headlineLarge,fontWeight=FontWeight.Bold);Text(label,style=MaterialTheme.typography.bodyMedium)};Icon(icon,null,Modifier.size(PrincipalLayout.moduleIcon))}
- }
-}
-@Composable internal fun PrincipalDarkAction(value:String,label:String,icon:ImageVector,onClick:()->Unit) {
- Surface(onClick=onClick,color=PrincipalDarkPalette.surface,shape=RoundedCornerShape(Radius.md)) {
-  Row(Modifier.fillMaxWidth().heightIn(min=Spacing.xxxl48).padding(Spacing.md12),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(Spacing.md12)) {
-   Icon(icon,null,tint=PrincipalDarkPalette.muted)
-   if(value.isNotBlank())Text(value,style=MaterialTheme.typography.titleLarge,fontWeight=FontWeight.Bold)
-   Text(label,Modifier.weight(1f),style=MaterialTheme.typography.bodyMedium);Icon(Icons.Outlined.ChevronRight,null,tint=PrincipalDarkPalette.muted)
+@Composable
+private fun PrincipalActiveInnerCard(
+  item: PrincipalActionCardItem,
+  yellowInk: Color,
+  modifier: Modifier = Modifier
+) {
+  Surface(
+    onClick = item.onClick,
+    modifier = modifier.then(if (item.testTag.isNotBlank()) Modifier.testTag(item.testTag) else Modifier),
+    shape = RoundedCornerShape(20.dp),
+    color = Color.White,
+    shadowElevation = 2.dp
+  ) {
+    Column(
+      modifier = Modifier
+        .fillMaxSize()
+        .padding(horizontal = 14.dp, vertical = 12.dp),
+      verticalArrangement = Arrangement.SpaceBetween
+    ) {
+      Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+        Row(
+          verticalAlignment = Alignment.CenterVertically,
+          horizontalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+          Text(
+            item.indexLabel,
+            fontFamily = PanelFontFamily,
+            fontWeight = FontWeight.ExtraBold,
+            fontSize = 18.sp,
+            color = yellowInk
+          )
+          Text(
+            item.overline,
+            fontFamily = PanelFontFamily,
+            fontWeight = FontWeight.Bold,
+            fontSize = 9.sp,
+            letterSpacing = 0.6.sp,
+            color = Color(0xFF8A7E6E),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+          )
+        }
+        Text(
+          item.title,
+          fontFamily = PanelFontFamily,
+          fontWeight = FontWeight.ExtraBold,
+          fontSize = 14.5.sp,
+          lineHeight = 17.sp,
+          color = yellowInk,
+          maxLines = 1,
+          overflow = TextOverflow.Ellipsis
+        )
+        Text(
+          item.meta,
+          fontFamily = PanelFontFamily,
+          fontSize = 10.5.sp,
+          color = Color(0xFF7B7062),
+          maxLines = 1,
+          overflow = TextOverflow.Ellipsis
+        )
+      }
+      Spacer(Modifier.height(6.dp))
+      Surface(shape = CircleShape, color = Color(0xFF17161A)) {
+        Text(
+          item.buttonLabel,
+          modifier = Modifier.padding(horizontal = 15.dp, vertical = 7.dp),
+          fontFamily = PanelFontFamily,
+          fontWeight = FontWeight.SemiBold,
+          fontSize = 11.5.sp,
+          color = Color.White
+        )
+      }
+    }
   }
- }
+}
+
+@Composable
+private fun PrincipalPeekInnerCard(
+  item: PrincipalActionCardItem,
+  bg: Color,
+  yellowInk: Color,
+  yellowMuted: Color,
+  modifier: Modifier = Modifier
+) {
+  Surface(
+    onClick = item.onClick,
+    modifier = modifier.then(if (item.testTag.isNotBlank()) Modifier.testTag(item.testTag) else Modifier),
+    shape = RoundedCornerShape(20.dp),
+    color = bg
+  ) {
+    Column(
+      modifier = Modifier
+        .fillMaxSize()
+        .padding(horizontal = 12.dp, vertical = 12.dp),
+      verticalArrangement = Arrangement.SpaceBetween
+    ) {
+      Text(
+        item.indexLabel,
+        fontFamily = PanelFontFamily,
+        fontWeight = FontWeight.ExtraBold,
+        fontSize = 18.sp,
+        color = yellowInk
+      )
+      Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Text(
+          item.overline,
+          fontFamily = PanelFontFamily,
+          fontWeight = FontWeight.Bold,
+          fontSize = 9.sp,
+          lineHeight = 11.sp,
+          letterSpacing = 0.5.sp,
+          color = yellowMuted,
+          maxLines = 2
+        )
+        Text(
+          item.peekValue,
+          fontFamily = PanelFontFamily,
+          fontWeight = FontWeight.ExtraBold,
+          fontSize = 13.5.sp,
+          color = yellowInk,
+          maxLines = 1,
+          overflow = TextOverflow.Ellipsis
+        )
+      }
+    }
+  }
+}
+
+@Composable
+internal fun PrincipalDarkHome(repository: ErpDataRepository, navigate: (String) -> Unit) {
+  PrincipalPanelHome(repository = repository, navigate = navigate, dark = true)
 }

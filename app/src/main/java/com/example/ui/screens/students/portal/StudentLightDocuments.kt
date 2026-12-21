@@ -27,7 +27,7 @@ import com.example.ui.theme.*
  var query by rememberSaveable{mutableStateOf("")};var selected by rememberSaveable{mutableStateOf("")};var shelf by rememberSaveable{mutableStateOf(false)}
  val book=books.firstOrNull{it.id==selected}
  BackHandler(book!=null||shelf){selected="";shelf=false}
- LazyColumn(Modifier.fillMaxSize().testTag("student_library"),contentPadding=PaddingValues(StudentLightLayout.margin),verticalArrangement=Arrangement.spacedBy(Spacing.lg16)){
+ LazyColumn(Modifier.fillMaxSize().testTag("student_library"),contentPadding=PaddingValues(start=StudentLightLayout.margin,end=StudentLightLayout.margin,top=StudentLightLayout.margin,bottom=114.dp),verticalArrangement=Arrangement.spacedBy(Spacing.lg16)){
   item{val back=LocalWorkspaceBack.current;CompositionLocalProvider(LocalWorkspaceBack provides if(book!=null||shelf)({selected="";shelf=false})else back){StudentPageHeader(if(book!=null)"Book details"else if(shelf)"My books"else "Library")}}
   if(book!=null){
    item{Row(horizontalArrangement=Arrangement.spacedBy(Spacing.lg16)){
@@ -67,7 +67,7 @@ import com.example.ui.theme.*
  var query by rememberSaveable{mutableStateOf("")};var subject by rememberSaveable{mutableStateOf("All")};var selected by rememberSaveable{mutableStateOf("")}
  val resource=materials.firstOrNull{it.id==selected}
  BackHandler(resource!=null){selected=""}
- LazyColumn(Modifier.fillMaxSize().testTag("student_resources"),contentPadding=PaddingValues(StudentLightLayout.margin),verticalArrangement=Arrangement.spacedBy(Spacing.lg16)){
+ LazyColumn(Modifier.fillMaxSize().testTag("student_resources"),contentPadding=PaddingValues(start=StudentLightLayout.margin,end=StudentLightLayout.margin,top=StudentLightLayout.margin,bottom=114.dp),verticalArrangement=Arrangement.spacedBy(Spacing.lg16)){
   item{val back=LocalWorkspaceBack.current;CompositionLocalProvider(LocalWorkspaceBack provides if(resource!=null)({selected=""})else back){StudentPageHeader(if(resource==null)"Resources"else "Resource details")}}
   if(resource==null){
    item{StudentCard(tone=StudentTone.BLUE){Column(Modifier.padding(Spacing.lg16),verticalArrangement=Arrangement.spacedBy(Spacing.md12)){Text("Learning resources",style=MaterialTheme.typography.titleMedium,fontWeight=FontWeight.Bold);OutlinedTextField(query,{query=it},Modifier.fillMaxWidth(),placeholder={Text("Search resources…")},leadingIcon={Icon(Icons.Outlined.Search,null)},singleLine=true)}}}

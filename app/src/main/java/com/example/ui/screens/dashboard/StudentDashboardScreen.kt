@@ -26,6 +26,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.boundsInRoot
@@ -79,6 +80,27 @@ fun StudentDashboardScreen(repository: ErpDataRepository, onNavigateTo: (String)
   val balance=fees.filter {it.studentId==child.id}.sumOf {it.pendingAmount}
   val amount=java.text.NumberFormat.getCurrencyInstance(Locale.forLanguageTag("en-IN")).format(java.math.BigDecimal(balance).movePointLeft(2))
   var choosing by remember(actor.id) {mutableStateOf(false)}
+  if (parent) {
+    val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
+    com.example.ui.screens.parents.ParentPanelHome(
+      child = child,
+      children = children,
+      pendingCount = pending.size,
+      noticesCount = notices.size,
+      balancePaise = balance.toLong(),
+      balanceFormatted = amount,
+      notifications = notifications.map {
+        com.example.ui.screens.parents.ParentPanelUpdate(it.title, it.timestamp, it.category)
+      },
+      upcomingEvents = events.filter { dashboardEventIsUpcoming(it.date) }.map {
+        com.example.ui.screens.parents.ParentPanelEvent(it.title, it.date, it.time, it.location)
+      },
+      dark = dark,
+      onSelectChild = { repository.setSelectedStudentId(it) },
+      navigate = onNavigateTo
+    )
+    return
+  }
   LazyColumn(Modifier.fillMaxSize().testTag("student_dashboard_list"),contentPadding=PaddingValues(Spacing.screenPadding),verticalArrangement=Arrangement.spacedBy(Spacing.xl24)) {
     item {
       if(parent) {

@@ -5,10 +5,12 @@ import android.net.Uri
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
@@ -18,6 +20,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.example.data.repository.ErpDataRepository
 import com.example.ui.components.*
 import com.example.ui.theme.*
@@ -77,29 +81,39 @@ private data class PendingReport(val actor:String,val name:String,val csv:String
  BackHandler(detail){detail=false}
  val back=LocalWorkspaceBack.current
  CompositionLocalProvider(LocalWorkspaceBack provides if(detail)({detail=false})else back) {
- Scaffold(containerColor=MaterialTheme.colorScheme.background,bottomBar={Column(Modifier.padding(horizontal=Spacing.screenPadding,vertical=Spacing.sm8)) {
-  Text("$category · $scopeLabel",style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
-  message?.let{Text(it,style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)}
-  Button(onClick={if(!busy){val name="Revenex-${category.lowercase()}-${LocalDate.now()}.csv";pending=PendingReport(actor.id,name,principalCsv(rows));busy=true;message=null;try{launcher.launch(name)}catch(e:Exception){pending=null;busy=false;message="No document picker available"}}},enabled=!busy&&rows.size>1,modifier=Modifier.fillMaxWidth().testTag("principal_export"),shape=androidx.compose.foundation.shape.RoundedCornerShape(Radius.xs)){Icon(Icons.Outlined.FileUpload,null);Spacer(Modifier.width(Spacing.sm8));Text(if(busy)"Saving…"else"Export $category")}
+ val palette=principalPanelPalette(LocalPrincipalDark.current)
+ Scaffold(containerColor=palette.canvas,bottomBar={Column(Modifier.padding(start=16.dp,end=16.dp,top=8.dp,bottom=114.dp)) {
+  Text("$category · $scopeLabel",fontFamily=PanelFontFamily,style=MaterialTheme.typography.bodySmall,color=palette.muted)
+  message?.let{Text(it,fontFamily=PanelFontFamily,style=MaterialTheme.typography.bodySmall,color=palette.muted)}
+  Button(onClick={if(!busy){val name="Revenex-${category.lowercase()}-${LocalDate.now()}.csv";pending=PendingReport(actor.id,name,principalCsv(rows));busy=true;message=null;try{launcher.launch(name)}catch(e:Exception){pending=null;busy=false;message="No document picker available"}}},enabled=!busy&&rows.size>1,modifier=Modifier.fillMaxWidth().testTag("principal_export"),shape=RoundedCornerShape(14.dp)){Icon(Icons.Outlined.FileUpload,null);Spacer(Modifier.width(Spacing.sm8));Text(if(busy)"Saving…"else"Export $category",fontFamily=PanelFontFamily,fontWeight=FontWeight.SemiBold)}
  }}) {padding->
- LazyColumn(Modifier.fillMaxSize().padding(padding).testTag("principal_reports"),contentPadding=PaddingValues(if(LocalPrincipalDark.current)Spacing.xl20 else Spacing.screenPadding),verticalArrangement=Arrangement.spacedBy(Spacing.xl24)) {
-  item {PrincipalPageHeader(if(detail)category else "Reports"){if(category in listOf("Attendance","Admissions"))PrincipalSelect(period,listOf("All records","This week","This month"),{period=it},Modifier.width(PrincipalLayout.contextWidth))else Text("Loaded session",style=MaterialTheme.typography.labelMedium,color=MaterialTheme.colorScheme.onSurfaceVariant)}}
+ LazyColumn(Modifier.fillMaxSize().padding(padding).background(palette.canvas).testTag("principal_reports"),contentPadding=PaddingValues(bottom=16.dp),verticalArrangement=Arrangement.spacedBy(14.dp)) {
+  item {
+   PanelParabolicBand(
+    overline="PRINCIPAL · REPORTS",
+    title=if(detail)category else "Export center.",
+    tone=PanelUrgencyTone.MINT_CLEAR,
+    palette=palette
+   ) { _, muted ->
+    Text(if(detail)"$scopeLabel · ${rows.size-1} records" else "Generate clean CSV summaries from loaded school records.",fontFamily=PanelFontFamily,fontSize=12.5.sp,color=muted)
+   }
+  }
   if(!detail) {
-   item {PrincipalModules(listOf(PrincipalModule("Attendance",PrincipalIcons.Students,"Attendance",0),PrincipalModule("Results",PrincipalIcons.Reports,"Results",2),PrincipalModule("Fees",Icons.Outlined.CurrencyRupee,"Fees",3),PrincipalModule("Admissions",Icons.Outlined.PersonAdd,"Admissions",3),PrincipalModule("Staff",Icons.Outlined.People,"Staff",0)),{category=it;detail=true;message=null},compact=true)}
-   item {PrincipalHeading("Recent") {
-    if(recent.isEmpty())Text("No reports exported in this visit.",style=MaterialTheme.typography.bodyMedium,color=MaterialTheme.colorScheme.onSurfaceVariant)
-    recent.forEach {file->SchoolRow(file.name,"CSV · ${file.bytes} bytes · ${file.date}",Icons.Outlined.Description,{
+   item {Box(Modifier.padding(horizontal=16.dp)){PrincipalModules(listOf(PrincipalModule("Attendance",PrincipalIcons.Students,"Attendance",0),PrincipalModule("Results",PrincipalIcons.Reports,"Results",2),PrincipalModule("Fees",Icons.Outlined.CurrencyRupee,"Fees",3),PrincipalModule("Admissions",Icons.Outlined.PersonAdd,"Admissions",3),PrincipalModule("Staff",Icons.Outlined.People,"Staff",0)),{category=it;detail=true;message=null},compact=true)}}
+   item {Column(Modifier.padding(horizontal=16.dp)) {PrincipalHeading("Recent") {
+    if(recent.isEmpty())Text("No reports exported in this visit.",fontFamily=PanelFontFamily,style=MaterialTheme.typography.bodyMedium,color=palette.muted)
+    recent.forEach {file->PanelInfoCard(palette=palette){SchoolRow(file.name,"CSV · ${file.bytes} bytes · ${file.date}",Icons.Outlined.Description,{
      try{context.startActivity(Intent(Intent.ACTION_VIEW).setDataAndType(file.uri,"text/csv").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION))}catch(e:Exception){message="No CSV reader installed. Open the file from your document app."}
-    })}
-   }}
+    })}}
+   }}}
   } else {
-   item {Text("$scopeLabel · ${rows.size-1} records",style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)}
-   if(rows.size==1)item {EmptyStateView("No records","No authorized records match this report scope.")}
+   item {Column(Modifier.padding(horizontal=16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){if(category in listOf("Attendance","Admissions"))PrincipalSelect(period,listOf("All records","This week","This month"),{period=it})}}
+   if(rows.size==1)item {Box(Modifier.padding(horizontal=16.dp)){EmptyStateView("No records","No authorized records match this report scope.")}}
    itemsIndexed(rows) {index,row->
-    Row(Modifier.fillMaxWidth().horizontalScroll(tableScroll).padding(vertical=Spacing.md12)) {
-     row.forEach {cell->Text(cell,Modifier.width(PrincipalLayout.reportColumn).padding(end=Spacing.sm8),style=MaterialTheme.typography.bodyMedium,fontWeight=if(index==0)FontWeight.Bold else FontWeight.Normal)}
+    Row(Modifier.fillMaxWidth().padding(horizontal=16.dp).horizontalScroll(tableScroll).padding(vertical=Spacing.md12)) {
+     row.forEach {cell->Text(cell,Modifier.width(PrincipalLayout.reportColumn).padding(end=Spacing.sm8),fontFamily=PanelFontFamily,style=MaterialTheme.typography.bodyMedium,fontWeight=if(index==0)FontWeight.Bold else FontWeight.Normal)}
     }
-    HorizontalDivider()
+    HorizontalDivider(color=palette.hairline)
    }
   }
  }

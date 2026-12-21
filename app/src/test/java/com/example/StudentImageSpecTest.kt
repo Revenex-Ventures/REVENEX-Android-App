@@ -68,7 +68,10 @@ class StudentImageSpecTest {
   File("build/reports/student-spec").mkdirs()
   for(palette in listOf(false,true)){
    compose.runOnIdle{dark=palette;page=0};compose.waitForIdle()
-   compose.onNodeWithTag("student_module_assignments").performScrollTo().performClick();assertEquals(Screen.Homework.route,destination)
+   compose.onNodeWithTag("student_module_assignments").performScrollTo()
+   compose.onNodeWithTag("student_dashboard_list").performTouchInput{swipeUp(startY=centerY,endY=centerY-320f)}
+   compose.waitForIdle()
+   compose.onNodeWithTag("student_module_assignments").performClick();assertEquals(Screen.Homework.route,destination)
    compose.onNodeWithTag("student_dashboard_list").performScrollToIndex(0)
    for(index in names.indices){compose.runOnIdle{page=index};compose.waitForIdle();compose.onNodeWithTag("student_viewport").captureRoboImage("build/reports/student-spec/${names[index]}_${if(palette)"dark"else "light"}.png")}
   }

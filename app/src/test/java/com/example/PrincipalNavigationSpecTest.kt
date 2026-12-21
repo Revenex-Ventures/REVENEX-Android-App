@@ -43,6 +43,8 @@ class PrincipalNavigationSpecTest {
   compose.onNodeWithTag("principal_module_students").performScrollTo().performClick()
   compose.onNodeWithTag("student_row_${student.id}").performScrollTo().performClick()
   compose.onNodeWithTag("student_360_detail_pane").performScrollToNode(hasText("Pay") or hasText("View fees"))
+  compose.onNodeWithTag("student_360_detail_pane").performTouchInput{swipeUp(startY=centerY,endY=centerY-320f)}
+  compose.waitForIdle()
   compose.onNode(hasText("Pay") or hasText("View fees")).performClick()
   org.junit.Assert.assertEquals(DataMode.DEMO,repository.dataMode.value)
   compose.onNodeWithTag("principal_fees").assertExists()

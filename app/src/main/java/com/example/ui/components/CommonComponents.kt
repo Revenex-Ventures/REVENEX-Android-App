@@ -21,6 +21,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.semantics
@@ -44,12 +45,13 @@ val LocalWorkspaceBack = staticCompositionLocalOf<(() -> Unit)?> { null }
 
 @Composable
 fun WorkspacePageHeader(title: String, modifier: Modifier = Modifier, actions: @Composable RowScope.() -> Unit = {}) {
-  val back = LocalWorkspaceBack.current
-  Row(modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
-    if (back != null) IconButton(onClick = back) { Icon(Icons.Default.ArrowBack, "Back") }
-    Text(title, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-    actions()
-  }
+  val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
+  PanelSubPageHeader(
+    title = title,
+    palette = panelPalette(dark),
+    modifier = modifier,
+    actions = actions
+  )
 }
 
 /** Compact presentation primitives shared by the routed school workspaces. */
