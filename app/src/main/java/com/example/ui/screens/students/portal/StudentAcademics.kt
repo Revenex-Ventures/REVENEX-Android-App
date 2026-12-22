@@ -234,6 +234,8 @@ internal fun studentPublishedReports(student:Student?,reports:List<ReportCard>)=
     title="Exam schedule.",
     tone=PanelUrgencyTone.LAVENDER_INFO,
     palette=palette,
+    sagitta=10.dp,
+    bottomPadding=22.dp,
     trailing={
      Surface(shape=androidx.compose.foundation.shape.CircleShape,color=if(dark)androidx.compose.ui.graphics.Color.White.copy(alpha=0.14f) else androidx.compose.ui.graphics.Color.White.copy(alpha=0.68f)){
       Text(

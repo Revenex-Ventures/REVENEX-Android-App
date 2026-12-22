@@ -66,6 +66,7 @@ import com.example.ui.theme.PanelDims
 import com.example.ui.theme.PanelFontFamily
 import com.example.ui.theme.PanelThemePalette
 import java.time.ZonedDateTime
+import kotlinx.coroutines.launch
 import kotlin.math.atan2
 import kotlin.math.roundToInt
 import kotlin.math.sqrt
@@ -161,11 +162,11 @@ fun PanelLiquidNavBar(
 
   val fallbackCenterPx = with(density) { (12.dp + 36.dp).toPx() }
   val targetCenterContentPx = itemOffsetsPx[activeIndex]?.let { (left, w) -> left + w / 2f } ?: fallbackCenterPx
-  val animatedCenterContentPx by animateFloatAsState(
+  val animatedCenterContentState = animateFloatAsState(
     targetValue = targetCenterContentPx,
     animationSpec = if (reduced) tween(0) else spring(
-      dampingRatio = 0.72f,
-      stiffness = Spring.StiffnessMediumLow
+      dampingRatio = 0.78f,
+      stiffness = 720f
     ),
     label = "panelNotchCenterX"
   )
@@ -180,25 +181,28 @@ fun PanelLiquidNavBar(
       squashAnim.snapTo(1f)
       return@LaunchedEffect
     }
-    dropAnim.snapTo(-6f)
-    squashAnim.snapTo(0.86f)
-    dropAnim.animateTo(
-      targetValue = 0f,
-      animationSpec = spring(dampingRatio = 0.44f, stiffness = Spring.StiffnessMedium)
-    )
-  }
-  LaunchedEffect(activeIndex) {
-    if (!hasMounted || reduced) return@LaunchedEffect
-    squashAnim.animateTo(
-      targetValue = 1f,
-      animationSpec = spring(dampingRatio = 0.48f, stiffness = Spring.StiffnessMedium)
-    )
+    kotlinx.coroutines.coroutineScope {
+      launch {
+        dropAnim.snapTo(-4.5f)
+        dropAnim.animateTo(
+          targetValue = 0f,
+          animationSpec = spring(dampingRatio = 0.52f, stiffness = 640f)
+        )
+      }
+      launch {
+        squashAnim.snapTo(0.90f)
+        squashAnim.animateTo(
+          targetValue = 1f,
+          animationSpec = spring(dampingRatio = 0.56f, stiffness = 640f)
+        )
+      }
+    }
   }
 
   val canScrollLeft by remember { derivedStateOf { scrollState.value > 2 } }
   val canScrollRight by remember { derivedStateOf { scrollState.value < scrollState.maxValue - 2 } }
-  val leftFadeAlpha by animateFloatAsState(if (canScrollLeft) 1f else 0f, tween(180), label = "panelNavLeftFade")
-  val rightFadeAlpha by animateFloatAsState(if (canScrollRight) 1f else 0f, tween(180), label = "panelNavRightFade")
+  val leftFadeAlphaState = animateFloatAsState(if (canScrollLeft) 1f else 0f, tween(160), label = "panelNavLeftFade")
+  val rightFadeAlphaState = animateFloatAsState(if (canScrollRight) 1f else 0f, tween(160), label = "panelNavRightFade")
 
   BoxWithConstraints(
     modifier = Modifier
@@ -220,20 +224,28 @@ fun PanelLiquidNavBar(
     val barTopPx = with(density) { topRise.toPx() }
     val cornerPx = with(density) { cornerRadius.toPx() }
     val bubbleSizePx = with(density) { bubbleSize.toPx() }
+    val bubbleRadiusPx = bubbleSizePx / 2f
+    val bubbleRestYPx = with(density) { bubbleRestY.toPx() }
     val cradleRadiusPx = with(density) { cradleRadius.toPx() }
     val shoulderRadiusPx = with(density) { shoulderRadius.toPx() }
-    val bubbleY = bubbleRestY + dropAnim.value.dp
-    val bubbleCenterYPx = with(density) { (bubbleY + bubbleRadius).toPx() }
-    val notchCenterViewportPx = animatedCenterContentPx - scrollState.value
+    val notchPath = remember { Path() }
+    val shadowColor = remember(palette.isDark) { Color.Black.copy(alpha = if (palette.isDark) 0.36f else 0.14f) }
+    val borderStroke = remember(density) { Stroke(width = with(density) { 1.dp.toPx() }) }
 
+    // Draw the tangent-continuous notched bar strictly in the draw phase (zero recomposition per frame).
     Canvas(
       modifier = Modifier
         .align(Alignment.BottomCenter)
         .fillMaxWidth()
         .height(totalHeight)
-        .onGloballyPositioned { viewportWidthPx = it.size.width }
+        .onGloballyPositioned {
+          if (viewportWidthPx != it.size.width) viewportWidthPx = it.size.width
+        }
     ) {
-      val path = buildConcentricNotchedBarPath(
+      val notchCenterViewportPx = animatedCenterContentState.value - scrollState.value
+      val bubbleCenterYPx = bubbleRestYPx + dropAnim.value * density.density + bubbleRadiusPx
+      fillConcentricNotchedBarPath(
+        path = notchPath,
         width = size.width,
         height = size.height,
         topY = barTopPx,
@@ -243,10 +255,10 @@ fun PanelLiquidNavBar(
         cradleRadius = cradleRadiusPx,
         shoulderRadius = shoulderRadiusPx
       )
-      drawPath(path = path, color = Color.Black.copy(alpha = if (palette.isDark) 0.36f else 0.14f))
-      drawPath(path = path, color = palette.navBg)
+      drawPath(path = notchPath, color = shadowColor)
+      drawPath(path = notchPath, color = palette.navBg)
       if (palette.isDark) {
-        drawPath(path = path, color = palette.navBorder, style = Stroke(width = 1.dp.toPx()))
+        drawPath(path = notchPath, color = palette.navBorder, style = borderStroke)
       }
     }
 
@@ -262,23 +274,20 @@ fun PanelLiquidNavBar(
           .fillMaxHeight()
           .horizontalScroll(scrollState)
       ) {
-        val bubbleX = with(density) { (animatedCenterContentPx - bubbleSizePx / 2f).toDp() }
-        val sx = 1f + (1f - squashAnim.value) * 0.42f
-        val sy = squashAnim.value
+        // Move & squash the popped-out yellow bubble strictly on the GPU render layer (zero relayout/recomposition).
         Surface(
           modifier = Modifier
-            .offset(x = bubbleX, y = bubbleY)
             .size(bubbleSize)
             .graphicsLayer {
-              scaleX = sx
-              scaleY = sy
-            }
-            .shadow(
-              elevation = 10.dp,
-              shape = CircleShape,
-              ambientColor = palette.navActiveCircle.copy(alpha = 0.55f),
-              spotColor = Color.Black.copy(alpha = 0.32f)
-            ),
+              val s = squashAnim.value
+              translationX = animatedCenterContentState.value - bubbleRadiusPx
+              translationY = bubbleRestYPx + dropAnim.value * density.density
+              scaleX = 1f + (1f - s) * 0.36f
+              scaleY = s
+              shadowElevation = with(density) { 8.dp.toPx() }
+              shape = CircleShape
+              clip = false
+            },
           shape = CircleShape,
           color = palette.navActiveCircle
         ) {}
@@ -298,11 +307,16 @@ fun PanelLiquidNavBar(
               pillHeight = pillHeight,
               bubbleSize = bubbleSize,
               totalHeight = totalHeight,
-              dropLift = dropAnim.value.dp,
+              dropAnim = dropAnim,
               palette = palette,
               reduced = reduced,
               tagPrefix = primaryTagPrefix,
-              onPositioned = { left, w -> itemOffsetsPx[index] = left to w },
+              onPositioned = { left, w ->
+                val prev = itemOffsetsPx[index]
+                if (prev == null || kotlin.math.abs(prev.first - left) > 0.5f || kotlin.math.abs(prev.second - w) > 0.5f) {
+                  itemOffsetsPx[index] = left to w
+                }
+              },
               onClick = { navigate(entry.targetRoute) }
             )
           }
@@ -329,11 +343,16 @@ fun PanelLiquidNavBar(
                 pillHeight = pillHeight,
                 bubbleSize = bubbleSize,
                 totalHeight = totalHeight,
-                dropLift = dropAnim.value.dp,
+                dropAnim = dropAnim,
                 palette = palette,
                 reduced = reduced,
                 tagPrefix = contextualTagPrefix,
-                onPositioned = { left, w -> itemOffsetsPx[index] = left to w },
+                onPositioned = { left, w ->
+                  val prev = itemOffsetsPx[index]
+                  if (prev == null || kotlin.math.abs(prev.first - left) > 0.5f || kotlin.math.abs(prev.second - w) > 0.5f) {
+                    itemOffsetsPx[index] = left to w
+                  }
+                },
                 onClick = { navigate(entry.targetRoute) }
               )
             }
@@ -342,7 +361,7 @@ fun PanelLiquidNavBar(
         }
       }
 
-      if (barWidthPx > 0f && (leftFadeAlpha > 0.01f || rightFadeAlpha > 0.01f)) {
+      if (barWidthPx > 0f) {
         Box(
           modifier = Modifier
             .align(Alignment.BottomCenter)
@@ -350,33 +369,30 @@ fun PanelLiquidNavBar(
             .height(pillHeight)
             .clip(RoundedCornerShape(cornerRadius))
         ) {
-          if (leftFadeAlpha > 0.01f) {
-            Box(
-              modifier = Modifier
-                .align(Alignment.CenterStart)
-                .width(24.dp)
-                .fillMaxHeight()
-                .alpha(leftFadeAlpha)
-                .background(Brush.horizontalGradient(listOf(palette.navBg, palette.navBg.copy(alpha = 0f))))
-            )
-          }
-          if (rightFadeAlpha > 0.01f) {
-            Box(
-              modifier = Modifier
-                .align(Alignment.CenterEnd)
-                .width(24.dp)
-                .fillMaxHeight()
-                .alpha(rightFadeAlpha)
-                .background(Brush.horizontalGradient(listOf(palette.navBg.copy(alpha = 0f), palette.navBg)))
-            )
-          }
+          Box(
+            modifier = Modifier
+              .align(Alignment.CenterStart)
+              .width(24.dp)
+              .fillMaxHeight()
+              .graphicsLayer { alpha = leftFadeAlphaState.value }
+              .background(Brush.horizontalGradient(listOf(palette.navBg, palette.navBg.copy(alpha = 0f))))
+          )
+          Box(
+            modifier = Modifier
+              .align(Alignment.CenterEnd)
+              .width(24.dp)
+              .fillMaxHeight()
+              .graphicsLayer { alpha = rightFadeAlphaState.value }
+              .background(Brush.horizontalGradient(listOf(palette.navBg.copy(alpha = 0f), palette.navBg)))
+          )
         }
       }
     }
   }
 }
 
-private fun buildConcentricNotchedBarPath(
+private fun fillConcentricNotchedBarPath(
+  path: Path,
   width: Float,
   height: Float,
   topY: Float,
@@ -385,7 +401,8 @@ private fun buildConcentricNotchedBarPath(
   bubbleCenterY: Float,
   cradleRadius: Float,
   shoulderRadius: Float
-): Path = Path().apply {
+) = path.apply {
+  reset()
   val r = cornerRadius.coerceAtMost(minOf(width, height - topY) / 2f)
   val maxCenter = (width - r * 0.5f).coerceAtLeast(r * 0.5f)
   val cx = notchCenterX.coerceIn(r * 0.5f, maxCenter)
@@ -451,7 +468,7 @@ private fun PanelNavItemSlot(
   pillHeight: Dp,
   bubbleSize: Dp,
   totalHeight: Dp,
-  dropLift: Dp,
+  dropAnim: Animatable<Float, androidx.compose.animation.core.AnimationVector1D>,
   palette: PanelThemePalette,
   reduced: Boolean,
   tagPrefix: String,
@@ -460,29 +477,29 @@ private fun PanelNavItemSlot(
 ) {
   val interaction = remember { MutableInteractionSource() }
   val pressed by interaction.collectIsPressedAsState()
-  val pressScale by animateFloatAsState(
+  val pressScaleState = animateFloatAsState(
     targetValue = if (pressed && !reduced) 0.90f else 1f,
-    animationSpec = tween(if (reduced) 0 else 100),
+    animationSpec = tween(if (reduced) 0 else 90),
     label = "panelNavPress"
   )
   val iconTint by animateColorAsState(
     targetValue = if (selected) palette.navActiveIcon else palette.navInactive,
-    animationSpec = tween(if (reduced) 0 else 200),
+    animationSpec = tween(if (reduced) 0 else 160),
     label = "panelNavIconTint"
   )
   val labelColor by animateColorAsState(
     targetValue = if (selected) palette.navActiveLabel else palette.navInactive,
-    animationSpec = tween(if (reduced) 0 else 200),
+    animationSpec = tween(if (reduced) 0 else 160),
     label = "panelNavLabelColor"
   )
   // Bubble center = bubbleRestY (4.dp) + bubbleRadius (22.dp) = 26.dp.
   // Unselected icon box center = topRise (22.dp) + topPad (12.dp) + 12.dp = 46.dp.
   // Lift by -20.dp to place the active icon dead-center inside the yellow circle.
-  val targetIconOffsetY by animateDpAsState(
-    targetValue = if (selected) -20.dp else 0.dp,
+  val iconLiftDpState = animateFloatAsState(
+    targetValue = if (selected) -20f else 0f,
     animationSpec = if (reduced) tween(0) else spring(
-      dampingRatio = 0.68f,
-      stiffness = Spring.StiffnessMediumLow
+      dampingRatio = 0.74f,
+      stiffness = 760f
     ),
     label = "panelNavIconLift"
   )
@@ -495,8 +512,9 @@ private fun PanelNavItemSlot(
         onPositioned(coords.positionInParent().x, coords.size.width.toFloat())
       }
       .graphicsLayer {
-        scaleX = pressScale
-        scaleY = pressScale
+        val ps = pressScaleState.value
+        scaleX = ps
+        scaleY = ps
       }
       .clickable(
         interactionSource = interaction,
@@ -522,7 +540,11 @@ private fun PanelNavItemSlot(
       Box(
         modifier = Modifier
           .size(width = bubbleSize, height = 24.dp)
-          .offset(y = if (selected) targetIconOffsetY + dropLift else targetIconOffsetY),
+          .graphicsLayer {
+            val lift = iconLiftDpState.value
+            val drop = if (selected) dropAnim.value else 0f
+            translationY = (lift + drop) * density
+          },
         contentAlignment = Alignment.Center
       ) {
         Icon(

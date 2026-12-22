@@ -9,6 +9,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -54,174 +55,371 @@ internal fun studentInboxEntries(actor: UserProfile, entries: List<ErpNotificati
   val scoped = studentInboxEntries(actor, all)
   val unreadCount = scoped.count { !it.isRead }
   val visible = scoped.filter { tab == 0 || !it.isRead }
+  val recent = visible.filter { it.timestamp.contains("min", true) || it.timestamp.contains("hour", true) || it.timestamp.contains("just", true) || it.timestamp.contains("today", true) }
+  val earlier = visible.filterNot { it in recent }
+  val back = LocalWorkspaceBack.current
+
+  @Composable fun InboxRow(notification: ErpNotification) {
+    val unread = !notification.isRead
+    val wash: Color
+    val tint: Color
+    val icon: androidx.compose.ui.graphics.vector.ImageVector
+    val label: String
+    when (notification.category) {
+      NotificationCategory.FEES -> {
+        wash = palette.coralWash; tint = palette.onCoral; icon = StudentIcons.Wallet; label = "FEES"
+      }
+      NotificationCategory.ATTENDANCE -> {
+        wash = palette.mintWash; tint = palette.onMint; icon = StudentIcons.Calendar; label = "ATTENDANCE"
+      }
+      NotificationCategory.EXAMS -> {
+        wash = palette.lavenderWash; tint = palette.onLavender; icon = StudentIcons.Results; label = "EXAMS"
+      }
+      NotificationCategory.HOMEWORK -> {
+        wash = palette.yellowWash; tint = palette.onYellow; icon = StudentIcons.Clipboard; label = "HOMEWORK"
+      }
+      else -> when {
+        notification.title.contains("PTM", true) || notification.title.contains("Meeting", true) -> {
+          wash = palette.lavenderWash; tint = palette.onLavender; icon = Icons.Outlined.Event; label = "MEETING"
+        }
+        notification.title.contains("Leave", true) -> {
+          wash = palette.mintWash; tint = palette.onMint; icon = Icons.Outlined.CheckCircle; label = "LEAVE"
+        }
+        else -> {
+          wash = palette.yellowWash; tint = palette.onYellow; icon = Icons.Outlined.Campaign; label = "NOTICE"
+        }
+      }
+    }
+
+    Surface(
+      onClick = {
+        if (!busy) {
+          busy = true; error = ""
+          scope.launch {
+            try {
+              if (!notification.isRead) repository.readNotificationConfirmed(notification.id)
+              val id = notification.actionableId
+              val destination = when (notification.category) {
+                NotificationCategory.HOMEWORK -> if (repository.assignments.value.any {
+                    it.id == id && student != null && it.schoolId == student.schoolId &&
+                      it.sessionId == student.sessionId && it.classGrade == student.classGrade &&
+                      it.division == student.division
+                  }
+                ) Screen.StudentAssignment.createRoute(id) else Screen.Homework.route
+                NotificationCategory.FEES -> if (repository.invoices.value.any {
+                    it.id == id && student != null && it.studentId == student.id
+                  }
+                ) Screen.StudentInvoice.createRoute(id) else Screen.Fees.route
+                NotificationCategory.ATTENDANCE -> Screen.Attendance.route
+                NotificationCategory.EXAMS -> Screen.ReportCard.route
+                else -> if (repository.notices.value.any { it.id == id && it.schoolId == actor.schoolId }) {
+                  Screen.StudentNotice.createRoute(id)
+                } else Screen.Notices.route
+              }
+              navigate(destination)
+            } catch (cancelled: CancellationException) {
+              throw cancelled
+            } catch (_: Exception) {
+              error = "Could not confirm read status. Tap the update to retry."
+            } finally {
+              busy = false
+            }
+          }
+        }
+      },
+      enabled = !busy,
+      modifier = Modifier
+        .fillMaxWidth()
+        .padding(horizontal = 16.dp)
+        .semantics { stateDescription = if (notification.isRead) "Read" else "Unread" },
+      shape = RoundedCornerShape(18.dp),
+      color = palette.card,
+      border = BorderStroke(
+        width = if (unread) 1.25.dp else 1.dp,
+        color = if (unread) tint.copy(alpha = if (dark) 0.55f else 0.35f) else palette.hairline
+      )
+    ) {
+      Row(
+        modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min),
+        verticalAlignment = Alignment.CenterVertically
+      ) {
+        // Slim semantic accent pill on unread rows (avoids clipping rounded corners)
+        if (unread) {
+          Box(
+            Modifier
+              .padding(start = 6.dp, top = 14.dp, bottom = 14.dp)
+              .width(3.5.dp)
+              .fillMaxHeight()
+              .background(if (dark) PanelColors.Yellow else tint, CircleShape)
+          )
+        }
+        Row(
+          modifier = Modifier
+            .weight(1f)
+            .padding(start = if (unread) 10.dp else 14.dp, end = 14.dp, top = 14.dp, bottom = 14.dp),
+          verticalAlignment = Alignment.Top,
+          horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+          Surface(shape = RoundedCornerShape(13.dp), color = wash) {
+            Box(Modifier.size(40.dp), contentAlignment = Alignment.Center) {
+              Icon(icon, contentDescription = null, modifier = Modifier.size(19.dp), tint = tint)
+            }
+          }
+          Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Row(
+              modifier = Modifier.fillMaxWidth(),
+              verticalAlignment = Alignment.CenterVertically,
+              horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+              Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(
+                  label,
+                  fontFamily = PanelFontFamily,
+                  fontWeight = FontWeight.Bold,
+                  fontSize = 9.5.sp,
+                  letterSpacing = 0.8.sp,
+                  color = if (unread) (if (dark) PanelColors.Yellow else tint) else palette.muted
+                )
+                if (unread) {
+                  Box(
+                    Modifier
+                      .size(6.dp)
+                      .background(if (dark) PanelColors.Yellow else tint, CircleShape)
+                  )
+                }
+              }
+              Text(
+                notification.timestamp,
+                fontFamily = PanelFontFamily,
+                fontWeight = if (unread) FontWeight.SemiBold else FontWeight.Medium,
+                fontSize = 11.sp,
+                color = palette.mutedSoft
+              )
+            }
+            Text(
+              notification.title,
+              fontFamily = PanelFontFamily,
+              fontWeight = if (unread) FontWeight.ExtraBold else FontWeight.Bold,
+              fontSize = 15.sp,
+              lineHeight = 19.sp,
+              color = palette.ink,
+              maxLines = 1,
+              overflow = TextOverflow.Ellipsis
+            )
+            Text(
+              notification.message,
+              fontFamily = PanelFontFamily,
+              fontSize = 12.5.sp,
+              lineHeight = 17.5.sp,
+              color = palette.muted,
+              maxLines = 2,
+              overflow = TextOverflow.Ellipsis
+            )
+          }
+        }
+      }
+    }
+  }
 
   LazyColumn(
     Modifier
       .fillMaxSize()
       .background(palette.canvas)
       .testTag("student_inbox"),
-    contentPadding = PaddingValues(bottom = 116.dp),
-    verticalArrangement = Arrangement.spacedBy(12.dp)
+    contentPadding = PaddingValues(top = 12.dp, bottom = 116.dp),
+    verticalArrangement = Arrangement.spacedBy(10.dp)
   ) {
+    // Clean, editorial top header (no oversized curved banner)
     item {
-      PanelParabolicBand(
-        overline = "Updates",
-        title = "Your inbox.",
-        tone = PanelUrgencyTone.LAVENDER_INFO,
-        palette = palette,
-        trailing = {
+      Row(
+        modifier = Modifier
+          .fillMaxWidth()
+          .padding(horizontal = 16.dp, vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
+      ) {
+        if (back != null) {
           Surface(
-            enabled = !busy,
-            onClick = {
-              if (!busy) {
-                busy = true; error = ""
-                scope.launch {
-                  try {
-                    repository.readAllNotificationsConfirmed()
-                  } catch (cancelled: CancellationException) {
-                    throw cancelled
-                  } catch (_: Exception) {
-                    error = "Read status could not be saved. Please try again."
-                  } finally {
-                    busy = false
-                  }
-                }
-              }
-            },
-            shape = CircleShape,
-            color = if (dark) Color.White.copy(alpha = 0.14f) else Color.White.copy(alpha = 0.72f)
+            onClick = back,
+            shape = RoundedCornerShape(12.dp),
+            color = palette.card,
+            border = BorderStroke(1.dp, palette.hairline),
+            modifier = Modifier.size(40.dp)
           ) {
-            Text(
-              "Mark all read",
-              modifier = Modifier.padding(horizontal = 11.dp, vertical = 6.dp),
-              fontFamily = PanelFontFamily,
-              fontWeight = FontWeight.Bold,
-              fontSize = 11.sp,
-              color = if (dark) Color(0xFFF3EEFF) else Color(0xFF221352)
-            )
+            Box(contentAlignment = Alignment.Center) {
+              Icon(Icons.AutoMirrored.Outlined.ArrowBack, "Back", Modifier.size(19.dp), tint = palette.ink)
+            }
           }
         }
-      ) { ink, muted ->
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-          PanelBandCounterPill("All", scoped.size.toString(), tab == 0, ink, muted, dark, Modifier.weight(1f)) { tab = 0 }
-          PanelBandCounterPill("Unread", unreadCount.toString(), tab == 1, ink, muted, dark, Modifier.weight(1f)) { tab = 1 }
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+          Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(
+              "Inbox",
+              fontFamily = PanelFontFamily,
+              fontWeight = FontWeight.ExtraBold,
+              fontSize = 24.sp,
+              letterSpacing = (-0.5).sp,
+              color = palette.ink
+            )
+            if (unreadCount > 0) {
+              Surface(
+                shape = CircleShape,
+                color = if (dark) PanelColors.Yellow else palette.lavenderWash
+              ) {
+                Text(
+                  "$unreadCount new",
+                  modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.5.dp),
+                  fontFamily = PanelFontFamily,
+                  fontWeight = FontWeight.Bold,
+                  fontSize = 10.5.sp,
+                  color = if (dark) Color(0xFF17161A) else palette.onLavender
+                )
+              }
+            }
+          }
+        }
+        Surface(
+          enabled = !busy && unreadCount > 0,
+          onClick = {
+            if (!busy && unreadCount > 0) {
+              busy = true; error = ""
+              scope.launch {
+                try {
+                  repository.readAllNotificationsConfirmed()
+                } catch (cancelled: CancellationException) {
+                  throw cancelled
+                } catch (_: Exception) {
+                  error = "Read status could not be saved. Please try again."
+                } finally {
+                  busy = false
+                }
+              }
+            }
+          },
+          shape = CircleShape,
+          color = if (unreadCount > 0) palette.card else Color.Transparent,
+          border = if (unreadCount > 0) BorderStroke(1.dp, palette.hairline) else null
+        ) {
+          Text(
+            "Mark all read",
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
+            fontFamily = PanelFontFamily,
+            fontWeight = FontWeight.Bold,
+            fontSize = 11.5.sp,
+            color = if (unreadCount > 0) palette.ink else palette.mutedSoft
+          )
         }
       }
     }
 
+    // Sleek compact filter pills
     item {
-      Text(
-        "In-app updates. Device push is not configured.",
-        modifier = Modifier.padding(horizontal = 18.dp),
-        fontFamily = PanelFontFamily,
-        fontSize = 12.sp,
-        color = palette.muted
-      )
+      Row(
+        modifier = Modifier
+          .fillMaxWidth()
+          .padding(horizontal = 16.dp, vertical = 2.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+      ) {
+        listOf(
+          Triple("All", scoped.size, 0),
+          Triple("Unread", unreadCount, 1)
+        ).forEach { (label, count, idx) ->
+          val active = tab == idx
+          Surface(
+            onClick = { tab = idx },
+            modifier = Modifier.semantics {
+              selected = active
+              role = Role.Tab
+            },
+            shape = CircleShape,
+            color = if (active) {
+              if (dark) PanelColors.Yellow else Color(0xFF17161A)
+            } else palette.card,
+            border = if (active) null else BorderStroke(1.dp, palette.hairline)
+          ) {
+            Row(
+              modifier = Modifier.padding(horizontal = 15.dp, vertical = 8.dp),
+              verticalAlignment = Alignment.CenterVertically,
+              horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+              Text(
+                label,
+                fontFamily = PanelFontFamily,
+                fontWeight = FontWeight.Bold,
+                fontSize = 12.5.sp,
+                color = if (active) (if (dark) Color(0xFF17161A) else Color.White) else palette.ink
+              )
+              Text(
+                count.toString(),
+                fontFamily = PanelFontFamily,
+                fontWeight = FontWeight.ExtraBold,
+                fontSize = 11.5.sp,
+                color = if (active) (if (dark) Color(0xFF3E2E00) else Color(0xFFD5CFC5)) else palette.muted
+              )
+            }
+          }
+        }
+      }
     }
 
     if (busy) item { LinearProgressIndicator(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) }
     if (error.isNotBlank()) item { Text(error, Modifier.padding(horizontal = 16.dp), color = MaterialTheme.colorScheme.error) }
     if (visible.isEmpty()) {
       item {
-        Box(Modifier.padding(horizontal = 16.dp)) {
-          EmptyStateView("No updates", "Your school updates will appear here.")
+        Box(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
+          EmptyStateView(
+            if (tab == 1) "All caught up" else "No updates",
+            if (tab == 1) "You have no unread school notifications." else "Your school updates will appear here."
+          )
         }
       }
     }
 
-    items(visible, key = { it.id }) { notification ->
-      val unread = !notification.isRead
-      val (badgeWash, badgeTint, badgeIcon) = when (notification.category) {
-        NotificationCategory.FEES -> Triple(palette.coralWash, palette.onCoral, StudentIcons.Wallet)
-        NotificationCategory.ATTENDANCE -> Triple(palette.mintWash, palette.onMint, StudentIcons.Calendar)
-        NotificationCategory.EXAMS -> Triple(palette.yellowWash, palette.onYellow, StudentIcons.Results)
-        else -> Triple(palette.lavenderWash, palette.onLavender, StudentIcons.Document)
+    if (recent.isNotEmpty()) {
+      item {
+        Text(
+          "RECENT",
+          modifier = Modifier.padding(start = 18.dp, end = 18.dp, top = 6.dp),
+          fontFamily = PanelFontFamily,
+          fontWeight = FontWeight.Bold,
+          fontSize = 10.sp,
+          letterSpacing = 0.9.sp,
+          color = palette.muted
+        )
       }
-      Surface(
-        onClick = {
-          if (!busy) {
-            busy = true; error = ""
-            scope.launch {
-              try {
-                if (!notification.isRead) repository.readNotificationConfirmed(notification.id)
-                val id = notification.actionableId
-                val destination = when (notification.category) {
-                  NotificationCategory.HOMEWORK -> if (repository.assignments.value.any {
-                      it.id == id && student != null && it.schoolId == student.schoolId &&
-                        it.sessionId == student.sessionId && it.classGrade == student.classGrade &&
-                        it.division == student.division
-                    }
-                  ) Screen.StudentAssignment.createRoute(id) else Screen.Homework.route
-                  NotificationCategory.FEES -> if (repository.invoices.value.any {
-                      it.id == id && student != null && it.studentId == student.id
-                    }
-                  ) Screen.StudentInvoice.createRoute(id) else Screen.Fees.route
-                  NotificationCategory.ATTENDANCE -> Screen.Attendance.route
-                  NotificationCategory.EXAMS -> Screen.ReportCard.route
-                  else -> if (repository.notices.value.any { it.id == id && it.schoolId == actor.schoolId }) {
-                    Screen.StudentNotice.createRoute(id)
-                  } else Screen.Notices.route
-                }
-                navigate(destination)
-              } catch (cancelled: CancellationException) {
-                throw cancelled
-              } catch (_: Exception) {
-                error = "Could not confirm read status. Tap the update to retry."
-              } finally {
-                busy = false
-              }
-            }
-          }
-        },
-        enabled = !busy,
+      items(recent, key = { it.id }) { notification -> InboxRow(notification) }
+    }
+
+    if (earlier.isNotEmpty()) {
+      item {
+        Text(
+          if (recent.isNotEmpty()) "EARLIER" else "UPDATES",
+          modifier = Modifier.padding(start = 18.dp, end = 18.dp, top = if (recent.isNotEmpty()) 10.dp else 6.dp),
+          fontFamily = PanelFontFamily,
+          fontWeight = FontWeight.Bold,
+          fontSize = 10.sp,
+          letterSpacing = 0.9.sp,
+          color = palette.muted
+        )
+      }
+      items(earlier, key = { it.id }) { notification -> InboxRow(notification) }
+    }
+
+    item {
+      Row(
         modifier = Modifier
           .fillMaxWidth()
-          .padding(horizontal = 16.dp)
-          .semantics { stateDescription = if (notification.isRead) "Read" else "Unread" },
-        shape = RoundedCornerShape(20.dp),
-        color = if (unread) (if (dark) Color(0xFF282242) else Color(0xFFF4F0FF)) else palette.card,
-        border = BorderStroke(1.dp, if (unread) palette.lavender.copy(alpha = 0.5f) else palette.hairline)
+          .padding(horizontal = 18.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp)
       ) {
-        Row(
-          modifier = Modifier.padding(14.dp),
-          verticalAlignment = Alignment.Top,
-          horizontalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-          PanelDiamondBadge(badgeIcon, badgeWash, badgeTint, size = 42.dp)
-          Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-              Text(
-                notification.title,
-                Modifier.weight(1f),
-                fontFamily = PanelFontFamily,
-                fontWeight = if (unread) FontWeight.ExtraBold else FontWeight.Bold,
-                fontSize = 14.5.sp,
-                color = palette.ink,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-              )
-              if (unread) {
-                Box(Modifier.size(8.dp).background(if (dark) PanelColors.Yellow else palette.onLavender, CircleShape))
-              }
-            }
-            Text(
-              notification.message,
-              fontFamily = PanelFontFamily,
-              fontSize = 12.5.sp,
-              lineHeight = 17.sp,
-              color = palette.muted,
-              maxLines = 2,
-              overflow = TextOverflow.Ellipsis
-            )
-            Text(
-              notification.timestamp,
-              fontFamily = PanelFontFamily,
-              fontWeight = FontWeight.Medium,
-              fontSize = 10.5.sp,
-              color = palette.mutedSoft
-            )
-          }
-        }
+        Icon(Icons.Outlined.Info, null, Modifier.size(13.dp), tint = palette.mutedSoft)
+        Text(
+          "In-app updates only. Device push is not configured.",
+          fontFamily = PanelFontFamily,
+          fontSize = 11.5.sp,
+          color = palette.mutedSoft
+        )
       }
     }
   }
