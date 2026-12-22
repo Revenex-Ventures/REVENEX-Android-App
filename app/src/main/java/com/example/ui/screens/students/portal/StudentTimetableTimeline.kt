@@ -31,6 +31,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.semantics
@@ -293,19 +294,23 @@ private fun ConvexArchDateHeader(
           moveTo(0f, 0f)
           lineTo(w, 0f)
           lineTo(w, h)
-          // Convex parabolic arch curving upward at center, deepest at both edges.
-          quadraticTo(w / 2f, h - sagittaPx * 1.9f, 0f, h)
+          // Convex quadratic curve: apex at center is (h - sagittaPx), edges at h.
+          quadraticTo(w / 2f, h - sagittaPx * 2f, 0f, h)
           close()
         }
         drawPath(path = path, color = headerBg)
       }
   ) {
     val horizontalCenterPad = ((maxWidth - capsuleWidth) / 2f).coerceAtLeast(16.dp)
+    val viewportWidthPx = with(density) { maxWidth.toPx() }.coerceAtLeast(1f)
+    val halfViewportPx = viewportWidthPx / 2f
 
     Column(
       modifier = Modifier
         .fillMaxWidth()
-        .padding(top = 12.dp, bottom = PanelDims.archSagitta + PanelDims.capsuleClearance),
+        // Sit snugly above the convex arch so the center capsule hugs the apex
+        // and outer capsules drop straight along the exact lower curve.
+        .padding(top = 12.dp, bottom = 14.dp),
       horizontalAlignment = Alignment.CenterHorizontally
     ) {
       // Top navigation row
@@ -380,60 +385,74 @@ private fun ConvexArchDateHeader(
 
       Spacer(Modifier.height(14.dp))
 
-      // Scrollable convex parabolic date capsule strip (5 in view, center tallest & highest).
+      // Scrollable convex parabolic date capsule strip following the EXACT lower arch equation:
+      // curve(u) = (h - sagitta) + sagitta * u^2  where u = (itemCenter - viewportCenter) / (width/2)
       LazyRow(
         state = listState,
         flingBehavior = snapFling,
         contentPadding = PaddingValues(horizontal = horizontalCenterPad),
         horizontalArrangement = Arrangement.spacedBy(capsuleGap),
-        verticalAlignment = Alignment.Top,
+        verticalAlignment = Alignment.Bottom,
         modifier = Modifier
           .fillMaxWidth()
-          .height(PanelDims.capsuleHeightSelected + 32.dp)
+          .height(PanelDims.capsuleHeightSelected + PanelDims.archSagitta + 6.dp)
       ) {
         itemsIndexed(dayRange, key = { _, offset -> offset }) { index, offset ->
           val date = today.plusDays(offset.toLong())
           val isSelected = offset == selectedOffset
 
-          // Real-time distance from viewport center drives height + parabolic arc drop:
-          // 0 (center): tall pill 92dp -> 1: 80dp -> 2: 64dp -> 3 (boundary): 51dp perfect circle!
-          val distFromCenter by remember {
+          val normalizedDist by remember {
             derivedStateOf {
               val info = listState.layoutInfo
-              val viewportCenter = (info.viewportStartOffset + info.viewportEndOffset) / 2f
+              val vpCenter = (info.viewportStartOffset + info.viewportEndOffset) / 2f
               val itemInfo = info.visibleItemsInfo.firstOrNull { it.index == index }
               if (itemInfo != null) {
                 val itemCenter = itemInfo.offset + itemInfo.size / 2f
                 val pitchPx = with(density) { PanelDims.capsulePitch.toPx() }.coerceAtLeast(1f)
-                abs(itemCenter - viewportCenter) / pitchPx
+                abs(itemCenter - vpCenter) / pitchPx
               } else {
                 abs(offset - selectedOffset).toFloat()
               }
             }
           }
 
-          val t = distFromCenter.coerceIn(0f, 3f)
+          val t = normalizedDist.coerceIn(0f, 3f)
           val targetHeight = when {
             t <= 1f -> PanelDims.capsuleHeightSelected + (PanelDims.capsuleHeightBeside - PanelDims.capsuleHeightSelected) * t
             t <= 2f -> PanelDims.capsuleHeightBeside + (PanelDims.capsuleHeightOuter - PanelDims.capsuleHeightBeside) * (t - 1f)
             else -> PanelDims.capsuleHeightOuter + (capsuleWidth - PanelDims.capsuleHeightOuter) * (t - 2f)
           }
-          val archDrop = (t * t * 4.8f).coerceAtMost(38f).dp
           val capsuleBg by animateColorAsState(
             targetValue = if (isSelected) activeCapsuleBg else inactiveCapsuleBg,
-            animationSpec = tween(220),
+            animationSpec = tween(180),
             label = "capsuleBg"
           )
           val capsuleHeight by animateDpAsState(
             targetValue = targetHeight,
-            animationSpec = spring(dampingRatio = 0.8f, stiffness = 380f),
+            animationSpec = spring(dampingRatio = 0.82f, stiffness = 460f),
             label = "capsuleH"
           )
           val weekdayAlpha = (1f - (t - 2.1f) * 1.4f).coerceIn(0f, 1f)
 
           Column(
             modifier = Modifier
-              .offset(y = archDrop)
+              // Compute exact lower-curve vertical offset strictly on the GPU render layer!
+              // Bottom alignment starts at (h - bottomPad). Moving UP by (sagitta * (1 - u^2))
+              // hugs the EXACT quadratic curve at every scroll pixel.
+              .graphicsLayer {
+                val info = listState.layoutInfo
+                val vpCenter = (info.viewportStartOffset + info.viewportEndOffset) / 2f
+                val itemInfo = info.visibleItemsInfo.firstOrNull { it.index == index }
+                val u = if (itemInfo != null) {
+                  val itemCenter = itemInfo.offset + itemInfo.size / 2f
+                  ((itemCenter - vpCenter) / halfViewportPx).coerceIn(-1.25f, 1.25f)
+                } else {
+                  val approxX = (offset - selectedOffset) * with(density) { PanelDims.capsulePitch.toPx() }
+                  (approxX / halfViewportPx).coerceIn(-1.25f, 1.25f)
+                }
+                val curveLiftPx = sagittaPx * (1f - u * u)
+                translationY = -curveLiftPx
+              }
               .width(capsuleWidth)
               .height(capsuleHeight)
               .clip(RoundedCornerShape(PanelDims.capsuleRadius))

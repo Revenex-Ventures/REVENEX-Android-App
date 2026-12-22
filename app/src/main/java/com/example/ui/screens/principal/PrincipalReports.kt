@@ -99,13 +99,26 @@ private data class PendingReport(val actor:String,val name:String,val csv:String
    }
   }
   if(!detail) {
+   item {
+    Row(Modifier.fillMaxWidth().padding(horizontal=16.dp),horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+     listOf(Triple("Students",students.size,palette.lavenderWash to palette.onLavender),Triple("Registers",registers.size,palette.mintWash to palette.onMint),Triple("Fees",fees.size,palette.coralWash to palette.onCoral)).forEach{(lbl,cnt,colors)->
+      Surface(Modifier.weight(1f),shape=RoundedCornerShape(16.dp),color=colors.first) {
+       Column(Modifier.padding(vertical=10.dp,horizontal=8.dp),horizontalAlignment=androidx.compose.ui.Alignment.CenterHorizontally) {
+        Text(cnt.toString(),fontFamily=PanelFontFamily,fontWeight=FontWeight.ExtraBold,fontSize=19.sp,color=colors.second)
+        Text(lbl.uppercase(),fontFamily=PanelFontFamily,fontWeight=FontWeight.Bold,fontSize=9.sp,letterSpacing=0.6.sp,color=colors.second.copy(alpha=0.78f))
+       }
+      }
+     }
+    }
+   }
    item {Box(Modifier.padding(horizontal=16.dp)){PrincipalModules(listOf(PrincipalModule("Attendance",PrincipalIcons.Students,"Attendance",0),PrincipalModule("Results",PrincipalIcons.Reports,"Results",2),PrincipalModule("Fees",Icons.Outlined.CurrencyRupee,"Fees",3),PrincipalModule("Admissions",Icons.Outlined.PersonAdd,"Admissions",3),PrincipalModule("Staff",Icons.Outlined.People,"Staff",0)),{category=it;detail=true;message=null},compact=true)}}
-   item {Column(Modifier.padding(horizontal=16.dp)) {PrincipalHeading("Recent") {
-    if(recent.isEmpty())Text("No reports exported in this visit.",fontFamily=PanelFontFamily,style=MaterialTheme.typography.bodyMedium,color=palette.muted)
+   item {Column(Modifier.padding(horizontal=16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) {
+    PanelSectionHeader("Recent",palette)
+    if(recent.isEmpty())PanelInfoCard(palette){Row(Modifier.padding(14.dp),verticalAlignment=androidx.compose.ui.Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(12.dp)){PanelDiamondBadge(Icons.Outlined.Description,palette.mintWash,palette.onMint,size=40.dp);Column(Modifier.weight(1f)){Text("No exports yet",fontFamily=PanelFontFamily,fontWeight=FontWeight.Bold,fontSize=14.sp,color=palette.ink);Text("Pick a category above to save a CSV summary.",fontFamily=PanelFontFamily,fontSize=12.sp,color=palette.muted)}}}
     recent.forEach {file->PanelInfoCard(palette=palette){SchoolRow(file.name,"CSV · ${file.bytes} bytes · ${file.date}",Icons.Outlined.Description,{
      try{context.startActivity(Intent(Intent.ACTION_VIEW).setDataAndType(file.uri,"text/csv").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION))}catch(e:Exception){message="No CSV reader installed. Open the file from your document app."}
     })}}
-   }}}
+   }}
   } else {
    item {Column(Modifier.padding(horizontal=16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){if(category in listOf("Attendance","Admissions"))PrincipalSelect(period,listOf("All records","This week","This month"),{period=it})}}
    if(rows.size==1)item {Box(Modifier.padding(horizontal=16.dp)){EmptyStateView("No records","No authorized records match this report scope.")}}

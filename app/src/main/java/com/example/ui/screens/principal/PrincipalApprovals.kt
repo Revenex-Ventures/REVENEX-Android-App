@@ -41,10 +41,44 @@ import kotlinx.coroutines.*
    }
   }
   if(rows.isEmpty())item {Box(Modifier.padding(horizontal=16.dp)){EmptyStateView("No requests","No leave requests in this view. Admission and fee-concession approvals are not configured.")}}
-  items(rows,key={it.id}){request->Box(Modifier.padding(horizontal=16.dp)){PrincipalRecordRow(request.applicantName,"${request.leaveType} · ${request.startDate}",{open(request.id)},Modifier.testTag("principal_approval_${request.id}")){
-   if(tab==0)Text("Review",fontFamily=PanelFontFamily,style=MaterialTheme.typography.labelMedium,fontWeight=FontWeight.Bold,color=palette.onYellow)
-   else StatusBadge(request.status.label)
-  }}}
+  items(rows,key={it.id}){request->
+   val isPending=request.status==LeaveStatus.PENDING
+   val isApproved=request.status==LeaveStatus.APPROVED
+   val badgeWash=when{isPending->palette.yellowWash;isApproved->palette.mintWash;else->palette.coralWash}
+   val badgeTint=when{isPending->palette.onYellow;isApproved->palette.onMint;else->palette.onCoral}
+   androidx.compose.material3.Surface(
+    onClick={open(request.id)},
+    modifier=Modifier.fillMaxWidth().padding(horizontal=16.dp).testTag("principal_approval_${request.id}"),
+    shape=androidx.compose.foundation.shape.RoundedCornerShape(20.dp),
+    color=palette.card,
+    border=androidx.compose.foundation.BorderStroke(1.dp,palette.hairline)
+   ) {
+    Column(Modifier.padding(14.dp),verticalArrangement=Arrangement.spacedBy(10.dp)) {
+     Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(12.dp)) {
+      PanelDiamondBadge(
+       icon=when{isPending->Icons.Outlined.EventNote;isApproved->Icons.Outlined.CheckCircle;else->Icons.Outlined.Cancel},
+       wash=badgeWash,
+       tint=badgeTint
+      )
+      Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(2.dp)) {
+       Text(request.leaveType.uppercase(),fontFamily=PanelFontFamily,fontWeight=FontWeight.Bold,fontSize=androidx.compose.ui.unit.TextUnit(9.5f,androidx.compose.ui.unit.TextUnitType.Sp),letterSpacing=androidx.compose.ui.unit.TextUnit(0.8f,androidx.compose.ui.unit.TextUnitType.Sp),color=badgeTint)
+       Text(request.applicantName,fontFamily=PanelFontFamily,fontWeight=FontWeight.ExtraBold,fontSize=androidx.compose.ui.unit.TextUnit(16f,androidx.compose.ui.unit.TextUnitType.Sp),color=palette.ink)
+       Text("${request.classOrDept} · ${request.startDate}",fontFamily=PanelFontFamily,fontSize=androidx.compose.ui.unit.TextUnit(12f,androidx.compose.ui.unit.TextUnitType.Sp),color=palette.muted)
+      }
+      if(isPending) {
+       androidx.compose.material3.Surface(shape=androidx.compose.foundation.shape.CircleShape,color=if(principalDark)PanelColors.Yellow else androidx.compose.ui.graphics.Color(0xFF17161A)) {
+        Text("Review",Modifier.padding(horizontal=13.dp,vertical=6.dp),fontFamily=PanelFontFamily,fontWeight=FontWeight.Bold,fontSize=androidx.compose.ui.unit.TextUnit(11.5f,androidx.compose.ui.unit.TextUnitType.Sp),color=if(principalDark)androidx.compose.ui.graphics.Color(0xFF17161A) else androidx.compose.ui.graphics.Color.White)
+       }
+      } else {
+       StatusBadge(request.status.label)
+      }
+     }
+     if(request.reason.isNotBlank()) {
+      Text(request.reason,fontFamily=PanelFontFamily,fontSize=androidx.compose.ui.unit.TextUnit(12.5f,androidx.compose.ui.unit.TextUnitType.Sp),color=palette.muted,maxLines=2)
+     }
+    }
+   }
+  }
  }
 }
 

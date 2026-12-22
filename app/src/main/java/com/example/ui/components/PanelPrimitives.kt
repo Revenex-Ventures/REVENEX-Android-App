@@ -1491,8 +1491,8 @@ fun PanelParabolicBand(
   overrideBlob: Color? = null,
   overrideInk: Color? = null,
   overrideMuted: Color? = null,
-  sagitta: Dp = 26.dp,
-  bottomPadding: Dp = 36.dp,
+  sagitta: Dp = 12.dp,
+  bottomPadding: Dp = 24.dp,
   content: @Composable ColumnScope.(ink: Color, muted: Color) -> Unit = { _, _ -> }
 ) {
   val dark = palette.isDark

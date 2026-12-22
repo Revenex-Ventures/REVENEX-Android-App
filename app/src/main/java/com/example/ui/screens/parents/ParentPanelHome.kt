@@ -223,9 +223,7 @@ fun ParentPanelHome(
                   verticalAlignment = Alignment.CenterVertically,
                   horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                  Surface(shape = CircleShape, color = iconBg) {
-                    Icon(icon, null, Modifier.padding(8.dp).size(18.dp), tint = iconTint)
-                  }
+                  PanelDiamondBadge(icon, iconBg, iconTint, size = 40.dp)
                   Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
                     Text(n.title, fontFamily = PanelFontFamily, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, color = palette.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Text(shortSchoolTimestamp(n.timestamp), fontFamily = PanelFontFamily, fontSize = 11.5.sp, color = palette.muted)
@@ -303,9 +301,7 @@ fun ParentPanelHome(
                   verticalAlignment = Alignment.CenterVertically,
                   horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                  Surface(shape = CircleShape, color = palette.yellowWash) {
-                    Icon(Icons.Outlined.CalendarMonth, null, Modifier.padding(8.dp).size(18.dp), tint = palette.onYellow)
-                  }
+                  PanelDiamondBadge(Icons.Outlined.CalendarMonth, palette.yellowWash, palette.onYellow, size = 40.dp)
                   Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
                     Text(ev.title, fontFamily = PanelFontFamily, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = palette.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Text("${ev.date}  ·  ${ev.time}  ·  ${ev.location}", fontFamily = PanelFontFamily, fontSize = 11.5.sp, color = palette.muted, maxLines = 1, overflow = TextOverflow.Ellipsis)

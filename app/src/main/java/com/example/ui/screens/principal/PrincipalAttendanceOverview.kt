@@ -72,17 +72,28 @@ import java.util.Locale
   }}
   items(students.map {it.fullClass}.distinct().sortedWith(compareByDescending<String> {c->records.any {"${it.classGrade}-${it.division}"==c}}.thenBy {it})) {cohort->
    val rows=records.filter {"${it.classGrade}-${it.division}"==cohort};val count=rows.sumOf {it.totalStudents};val p=rows.sumOf {it.presentCount+it.lateCount+it.excusedCount}
+   val pct=if(count==0)0 else (p*100/count)
+   val marked=count>0
    PanelInfoCard(palette=palette,modifier=Modifier.padding(horizontal=16.dp).testTag("principal_class_$cohort"),onClick={openClass(cohort,date.toString())}) {
-    Column(Modifier.padding(14.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) {
-     Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(Spacing.sm8)) {
-      Text("Class $cohort",Modifier.weight(1f),fontFamily=PanelFontFamily,style=MaterialTheme.typography.titleSmall,fontWeight=FontWeight.Bold,color=palette.ink)
-      Text(if(count==0)"No records" else "$p / $count",fontFamily=PanelFontFamily,style=MaterialTheme.typography.bodySmall,color=palette.muted)
-      Text(if(count==0)"—" else String.format(Locale.US,"%.0f%%",p*100.0/count),fontFamily=PanelFontFamily,style=MaterialTheme.typography.labelLarge,fontWeight=FontWeight.Bold,color=if(count==0)palette.muted else palette.onMint)
-      Icon(Icons.Outlined.ChevronRight,null,tint=palette.mutedSoft)
+    Row(Modifier.padding(14.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(12.dp)) {
+     PanelDiamondBadge(
+      icon=if(marked)Icons.Outlined.CheckCircle else Icons.Outlined.Schedule,
+      wash=if(marked)palette.mintWash else palette.yellowWash,
+      tint=if(marked)palette.onMint else palette.onYellow,
+      size=42.dp
+     )
+     Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(6.dp)) {
+      Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+       Text("Class $cohort",Modifier.weight(1f),fontFamily=PanelFontFamily,style=MaterialTheme.typography.titleSmall,fontWeight=FontWeight.ExtraBold,color=palette.ink)
+       androidx.compose.material3.Surface(shape=androidx.compose.foundation.shape.CircleShape,color=if(marked)palette.mintWash else palette.lavenderWash) {
+        Text(if(marked)"$p/$count · $pct%" else "Pending",Modifier.padding(horizontal=9.dp,vertical=3.dp),fontFamily=PanelFontFamily,fontWeight=FontWeight.Bold,fontSize=androidx.compose.ui.unit.TextUnit(10.5f,androidx.compose.ui.unit.TextUnitType.Sp),color=if(marked)palette.onMint else palette.onLavender)
+       }
+      }
+      Box(Modifier.fillMaxWidth().height(6.dp).background(if(marked)palette.mintWash else palette.hairline,RoundedCornerShape(50))) {
+       if(marked)Box(Modifier.fillMaxWidth((p.toFloat()/count).coerceIn(0.03f,1f)).fillMaxHeight().background(if(palette.isDark)palette.mint else Color(0xFF14543A),RoundedCornerShape(50)))
+      }
      }
-     Box(Modifier.fillMaxWidth().height(6.dp).background(palette.mintWash,RoundedCornerShape(50))) {
-      if(count>0)Box(Modifier.fillMaxWidth((p.toFloat()/count).coerceIn(0f,1f)).fillMaxHeight().background(if(palette.isDark)palette.mint else Color(0xFF14543A),RoundedCornerShape(50)))
-     }
+     Icon(Icons.Outlined.ChevronRight,null,tint=palette.mutedSoft)
     }
    }
   }

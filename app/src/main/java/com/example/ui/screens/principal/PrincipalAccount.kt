@@ -56,11 +56,11 @@ import com.example.ui.theme.*
    }
   }
   item {Column(Modifier.padding(horizontal=16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) {
-   AccountRow("My profile","Contact & role details",Icons.Outlined.Person){dialog="My profile"}
-   AccountRow("School",if(mode==DataMode.DEMO)"Local Demo"else"…${actor.schoolId.takeLast(6)}",Icons.Outlined.School){dialog="School"}
-   AccountRow("Academic year",year,Icons.Outlined.CalendarMonth){dialog="Academic year"}
-   AccountRow("Staff","Directory & allocations",Icons.Outlined.People){navigate(Screen.Teachers.route)}
-   AccountRow("Audit log","Your school activity",Icons.Outlined.History){navigate(Screen.Audit.route)}
+   PanelSettingRowCard("My profile",Icons.Outlined.Person,palette.yellowWash,palette.onYellow,palette,value="Contact & role details"){dialog="My profile"}
+   PanelSettingRowCard("School",Icons.Outlined.School,palette.mintWash,palette.onMint,palette,value=if(mode==DataMode.DEMO)"Local Demo"else"…${actor.schoolId.takeLast(6)}"){dialog="School"}
+   PanelSettingRowCard("Academic year",Icons.Outlined.CalendarMonth,palette.lavenderWash,palette.onLavender,palette,value=year){dialog="Academic year"}
+   PanelSettingRowCard("Staff",Icons.Outlined.People,palette.coralWash,palette.onCoral,palette,value="Directory & allocations"){navigate(Screen.Teachers.route)}
+   PanelSettingRowCard("Audit log",Icons.Outlined.History,palette.yellowWash,palette.onYellow,palette,value="Your school activity"){navigate(Screen.Audit.route)}
   }}
   item {
    val appearance=LocalAppearance.current
@@ -72,19 +72,35 @@ import com.example.ui.theme.*
        onClick = { appearance?.select(option) },
        icon = {}, shape = SegmentedButtonDefaults.itemShape(index, Appearance.entries.size),
        colors = SegmentedButtonDefaults.colors(activeContainerColor = MaterialTheme.colorScheme.primary, activeContentColor = MaterialTheme.colorScheme.onPrimary)
-      ) { Text(option.label, style = MaterialTheme.typography.labelMedium) }
+      ) { Text(option.label, fontFamily=PanelFontFamily, fontWeight=FontWeight.Bold, style = MaterialTheme.typography.labelMedium) }
      }
     }
    }
-   BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal=16.dp)) {
-    if(maxWidth<PrincipalLayout.appearanceBreakpoint||LocalDensity.current.fontScale>1.2f)Column(verticalArrangement=Arrangement.spacedBy(Spacing.sm8)){Text("Appearance",style=MaterialTheme.typography.bodyMedium);selector()}
-    else Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(Spacing.md12)){Icon(Icons.Outlined.LightMode,null);Text("Appearance",style=MaterialTheme.typography.bodyMedium);Box(Modifier.weight(1f)){selector()}}
+   PanelInfoCard(palette,Modifier.padding(horizontal=16.dp)) {
+    BoxWithConstraints(Modifier.fillMaxWidth().padding(14.dp)) {
+     if(maxWidth<PrincipalLayout.appearanceBreakpoint||LocalDensity.current.fontScale>1.2f)Column(verticalArrangement=Arrangement.spacedBy(Spacing.sm8)){Text("Appearance",fontFamily=PanelFontFamily,fontWeight=FontWeight.Bold,color=palette.ink);selector()}
+     else Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(Spacing.md12)){Icon(Icons.Outlined.LightMode,null,tint=palette.onYellow);Text("Appearance",fontFamily=PanelFontFamily,fontWeight=FontWeight.Bold,color=palette.ink);Box(Modifier.weight(1f)){selector()}}
+    }
    }
   }
   item {Box(Modifier.padding(horizontal=16.dp)) {
-   AccountRow("Language","English",Icons.Outlined.Language){dialog="Language"}
+   PanelSettingRowCard("Language",Icons.Outlined.Language,palette.mintWash,palette.onMint,palette,value="English"){dialog="Language"}
   }}
-  item {TextButton(onClick={repository.logout();navigate(Screen.Auth.route)},modifier=Modifier.padding(horizontal=16.dp).testTag("principal_sign_out"),colors=ButtonDefaults.textButtonColors(contentColor=MaterialTheme.colorScheme.error)){Icon(Icons.Outlined.Logout,null);Spacer(Modifier.width(Spacing.md12));Text("Sign out",fontFamily=PanelFontFamily,fontWeight=FontWeight.SemiBold)}}
+  item {
+   Surface(
+    onClick={repository.logout();navigate(Screen.Auth.route)},
+    modifier=Modifier.fillMaxWidth().padding(horizontal=16.dp).testTag("principal_sign_out"),
+    shape=androidx.compose.foundation.shape.RoundedCornerShape(16.dp),
+    color=palette.coralWash,
+    border=androidx.compose.foundation.BorderStroke(1.dp,palette.coral.copy(alpha=0.45f))
+   ) {
+    Row(Modifier.padding(vertical=13.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.Center) {
+     Icon(Icons.Outlined.Logout,null,Modifier.size(18.dp),tint=palette.onCoral)
+     Spacer(Modifier.width(8.dp))
+     Text("Sign out",fontFamily=PanelFontFamily,fontWeight=FontWeight.Bold,color=palette.onCoral)
+    }
+   }
+  }
  }
  dialog?.let {title->AlertDialog(onDismissRequest={dialog=null},title={Text(title)},text={Column(Modifier.heightIn(max=PrincipalLayout.historyHeight).verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(Spacing.sm8)) {when(title){
   "My profile"->{Text(actor.name);SchoolDetailRow("Email",actor.email);SchoolDetailRow("Phone",actor.phone.ifBlank{"Not provided"});SchoolDetailRow("Role",actor.role.displayName)

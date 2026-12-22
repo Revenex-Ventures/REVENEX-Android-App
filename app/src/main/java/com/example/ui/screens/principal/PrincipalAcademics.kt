@@ -51,10 +51,18 @@ import com.example.ui.theme.*
    PrincipalModule("Results",PrincipalIcons.Reports,Screen.ReportCard.route,2),
    PrincipalModule("Calendar",Icons.Outlined.CalendarToday,Screen.PrincipalCalendar.route,0)
   ),navigate,compact=true)}}
-  item {Column(Modifier.padding(horizontal=16.dp)) {PrincipalHeading("For review") {
-   if(ready>0)PanelInfoCard(palette=palette,onClick={navigate(Screen.ReportCard.route)}){SchoolRow("Results ready ($ready)","Review submitted drafts before publication",Icons.Outlined.BarChart,{navigate(Screen.ReportCard.route)})}
-   else Text("No submitted result drafts awaiting review.",fontFamily=PanelFontFamily,style=MaterialTheme.typography.bodyMedium,color=palette.muted)
-  }}}
+  item {Column(Modifier.padding(horizontal=16.dp),verticalArrangement=Arrangement.spacedBy(10.dp)) {
+   PanelSectionHeader("For review",palette)
+   PanelUrgencyCard(
+    overline=if(ready>0)"RESULT PUBLICATION" else "ACADEMICS STATUS",
+    title=if(ready>0)"$ready result draft(s) ready" else "All result drafts reviewed",
+    subtitle=if(ready>0)"Tap to review submitted scores before publishing" else "No submitted drafts awaiting approval right now",
+    tone=if(ready>0)PanelUrgencyTone.CORAL_URGENT else PanelUrgencyTone.MINT_CLEAR,
+    palette=palette,
+    buttonLabel=if(ready>0)"Review" else "Results",
+    onClick={navigate(Screen.ReportCard.route)}
+   )
+  }}
  }
 }
 

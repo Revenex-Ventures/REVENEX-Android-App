@@ -1,15 +1,19 @@
 package com.example.ui.screens.principal
 
 import androidx.annotation.DrawableRes
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -26,6 +30,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
@@ -163,7 +168,7 @@ fun PrincipalPanelHome(
               }
             }
           ).joinToString(" · "),
-          peekValue = req.leaveType.ifBlank { "Pending" },
+          peekValue = req.leaveType.substringBefore(' ').ifBlank { "Pending" },
           buttonLabel = "Approve leave",
           testTag = if (isEmpty()) "principal_attention_0" else "",
           onClick = { navigate(Screen.PrincipalApprovalDetail.createRoute(req.id)) }
@@ -202,8 +207,8 @@ fun PrincipalPanelHome(
     item.copy(indexLabel = (i + 1).toString().padStart(2, '0'))
   }
 
-  val actionListState = rememberLazyListState()
-  val activeActionIdx by remember { derivedStateOf { actionListState.firstVisibleItemIndex } }
+  var activeActionIdx by remember(actionItems.size) { mutableIntStateOf(0) }
+  var dragAccum by remember { mutableFloatStateOf(0f) }
 
   var contextOpen by remember { mutableStateOf(false) }
   if (contextOpen) {
@@ -457,7 +462,8 @@ fun PrincipalPanelHome(
                 }
               }
 
-              // Equal-height aligned 01 (white) & 02 (pale butter) cards sitting cleanly inside the hero.
+              // Equal-height aligned interactive swipe deck: swiping left/right OR tapping a peek card
+              // smoothly enlarges the selected card into the primary white slot while shrinking the other.
               if (actionItems.isEmpty()) {
                 Surface(
                   onClick = { navigate(Screen.Leaves.route) },
@@ -482,59 +488,89 @@ fun PrincipalPanelHome(
                     }
                   }
                 }
-              } else if (actionItems.size == 2) {
+              } else if (actionItems.size == 1) {
+                PrincipalExpandableActionCard(
+                  item = actionItems[0],
+                  expanded = true,
+                  peekBg = yellowPeekBg,
+                  yellowInk = yellowInk,
+                  yellowMuted = yellowMuted,
+                  onActivate = actionItems[0].onClick,
+                  modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 14.dp)
+                    .heightIn(min = 128.dp)
+                )
+              } else {
+                val safeActive = activeActionIdx.coerceIn(0, actionItems.lastIndex)
+                val pairStart = if (safeActive < actionItems.lastIndex) safeActive else (safeActive - 1).coerceAtLeast(0)
+                val pairIndices = listOf(pairStart, pairStart + 1)
+                val dragThresholdPx = with(LocalDensity.current) { 36.dp.toPx() }
+
                 Row(
                   modifier = Modifier
                     .fillMaxWidth()
                     .height(IntrinsicSize.Min)
-                    .padding(horizontal = 14.dp),
+                    .padding(horizontal = 14.dp)
+                    .pointerInput(actionItems.size) {
+                      detectHorizontalDragGestures(
+                        onDragStart = { dragAccum = 0f },
+                        onHorizontalDrag = { change, dragAmount ->
+                          change.consume()
+                          dragAccum += dragAmount
+                        },
+                        onDragEnd = {
+                          when {
+                            dragAccum < -dragThresholdPx && activeActionIdx < actionItems.lastIndex -> {
+                              activeActionIdx += 1
+                            }
+                            dragAccum > dragThresholdPx && activeActionIdx > 0 -> {
+                              activeActionIdx -= 1
+                            }
+                          }
+                          dragAccum = 0f
+                        },
+                        onDragCancel = { dragAccum = 0f }
+                      )
+                    },
                   horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                  PrincipalActiveInnerCard(
-                    item = actionItems[0],
-                    yellowInk = yellowInk,
-                    modifier = Modifier.weight(2.15f).fillMaxHeight()
-                  )
-                  PrincipalPeekInnerCard(
-                    item = actionItems[1],
-                    bg = yellowPeekBg,
-                    yellowInk = yellowInk,
-                    yellowMuted = yellowMuted,
-                    modifier = Modifier.weight(1f).fillMaxHeight()
-                  )
-                }
-              } else {
-                LazyRow(
-                  state = actionListState,
-                  contentPadding = PaddingValues(horizontal = 14.dp),
-                  horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                  itemsIndexed(actionItems) { idx, item ->
-                    val isActive = idx == activeActionIdx
-                    if (isActive) {
-                      PrincipalActiveInnerCard(
-                        item = item,
-                        yellowInk = yellowInk,
-                        modifier = Modifier.width(228.dp).height(128.dp)
-                      )
-                    } else {
-                      PrincipalPeekInnerCard(
-                        item = item,
-                        bg = yellowPeekBg,
-                        yellowInk = yellowInk,
-                        yellowMuted = yellowMuted,
-                        modifier = Modifier.width(106.dp).height(128.dp)
-                      )
-                    }
+                  pairIndices.forEach { idx ->
+                    val isExpanded = idx == safeActive
+                    val animatedWeight by animateFloatAsState(
+                      targetValue = if (isExpanded) 2.25f else 1f,
+                      animationSpec = spring(dampingRatio = 0.78f, stiffness = 460f),
+                      label = "principalCardWeight_$idx"
+                    )
+                    PrincipalExpandableActionCard(
+                      item = actionItems[idx],
+                      expanded = isExpanded,
+                      peekBg = yellowPeekBg,
+                      yellowInk = yellowInk,
+                      yellowMuted = yellowMuted,
+                      onActivate = {
+                        if (isExpanded) actionItems[idx].onClick()
+                        else activeActionIdx = idx
+                      },
+                      modifier = Modifier
+                        .weight(animatedWeight)
+                        .fillMaxHeight()
+                    )
                   }
                 }
               }
 
-              // Connected pill progress track + SWIPE › hint
+              // Connected animated pill progress track + interactive SWIPE › / ‹ BACK hint
               if (actionItems.size > 1) {
-                val trackWidth = 60.dp
-                val thumbFraction = (1f / actionItems.size.coerceAtLeast(2)).coerceIn(0.32f, 0.5f)
-                val thumbOffsetFraction = (activeActionIdx.toFloat() / actionItems.lastIndex.coerceAtLeast(1)) * (1f - thumbFraction)
+                val safeActive = activeActionIdx.coerceIn(0, actionItems.lastIndex)
+                val trackWidth = 64.dp
+                val thumbFraction = (1f / actionItems.size.coerceAtLeast(2)).coerceIn(0.28f, 0.5f)
+                val targetThumbOffset = trackWidth * ((safeActive.toFloat() / actionItems.lastIndex.coerceAtLeast(1)) * (1f - thumbFraction))
+                val animThumbOffset by animateDpAsState(
+                  targetValue = targetThumbOffset,
+                  animationSpec = spring(dampingRatio = 0.78f, stiffness = 520f),
+                  label = "principalTrackThumb"
+                )
                 Row(
                   modifier = Modifier
                     .fillMaxWidth()
@@ -542,24 +578,46 @@ fun PrincipalPanelHome(
                   verticalAlignment = Alignment.CenterVertically,
                   horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                  Box(
-                    modifier = Modifier
-                      .width(trackWidth)
-                      .height(6.dp)
-                      .clip(CircleShape)
-                      .background(yellowInk.copy(alpha = 0.16f))
+                  Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                   ) {
                     Box(
                       modifier = Modifier
-                        .fillMaxWidth(thumbFraction)
-                        .fillMaxHeight()
-                        .offset(x = trackWidth * thumbOffsetFraction)
+                        .width(trackWidth)
+                        .height(6.dp)
                         .clip(CircleShape)
-                        .background(yellowInk)
+                        .background(yellowInk.copy(alpha = 0.16f))
+                    ) {
+                      Box(
+                        modifier = Modifier
+                          .fillMaxWidth(thumbFraction)
+                          .fillMaxHeight()
+                          .offset(x = animThumbOffset)
+                          .clip(CircleShape)
+                          .background(yellowInk)
+                      )
+                    }
+                    Text(
+                      "${safeActive + 1}/${actionItems.size}",
+                      fontFamily = PanelFontFamily,
+                      fontWeight = FontWeight.Bold,
+                      fontSize = 9.5.sp,
+                      color = yellowMuted
                     )
                   }
                   Text(
-                    "SWIPE ›",
+                    when {
+                      safeActive == actionItems.lastIndex -> "‹ BACK"
+                      safeActive == 0 -> "SWIPE ›"
+                      else -> "‹ SWIPE ›"
+                    },
+                    modifier = Modifier
+                      .clip(CircleShape)
+                      .clickable {
+                        activeActionIdx = if (safeActive < actionItems.lastIndex) safeActive + 1 else 0
+                      }
+                      .padding(horizontal = 6.dp, vertical = 2.dp),
                     fontFamily = PanelFontFamily,
                     fontWeight = FontWeight.Bold,
                     fontSize = 9.5.sp,
@@ -891,128 +949,126 @@ fun PrincipalPanelHome(
 }
 
 @Composable
-private fun PrincipalActiveInnerCard(
+private fun PrincipalExpandableActionCard(
   item: PrincipalActionCardItem,
+  expanded: Boolean,
+  peekBg: Color,
   yellowInk: Color,
+  yellowMuted: Color,
+  onActivate: () -> Unit,
   modifier: Modifier = Modifier
 ) {
+  val bg by animateColorAsState(
+    targetValue = if (expanded) Color.White else peekBg,
+    animationSpec = tween(220),
+    label = "principalCardBg"
+  )
+  val elevation by animateDpAsState(
+    targetValue = if (expanded) 3.dp else 0.dp,
+    animationSpec = tween(220),
+    label = "principalCardElev"
+  )
+
   Surface(
-    onClick = item.onClick,
+    onClick = onActivate,
     modifier = modifier.then(if (item.testTag.isNotBlank()) Modifier.testTag(item.testTag) else Modifier),
     shape = RoundedCornerShape(20.dp),
-    color = Color.White,
-    shadowElevation = 2.dp
+    color = bg,
+    shadowElevation = elevation
   ) {
     Column(
       modifier = Modifier
         .fillMaxSize()
-        .padding(horizontal = 14.dp, vertical = 12.dp),
+        .padding(horizontal = if (expanded) 14.dp else 12.dp, vertical = 12.dp),
       verticalArrangement = Arrangement.SpaceBetween
     ) {
-      Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-        Row(
-          verticalAlignment = Alignment.CenterVertically,
-          horizontalArrangement = Arrangement.spacedBy(6.dp)
-        ) {
+      if (expanded) {
+        Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+          Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
+          ) {
+            Text(
+              item.indexLabel,
+              fontFamily = PanelFontFamily,
+              fontWeight = FontWeight.ExtraBold,
+              fontSize = 18.sp,
+              color = yellowInk
+            )
+            Text(
+              item.overline,
+              fontFamily = PanelFontFamily,
+              fontWeight = FontWeight.Bold,
+              fontSize = 9.sp,
+              letterSpacing = 0.6.sp,
+              color = Color(0xFF8A7E6E),
+              maxLines = 1,
+              overflow = TextOverflow.Ellipsis
+            )
+          }
           Text(
-            item.indexLabel,
+            item.title,
             fontFamily = PanelFontFamily,
             fontWeight = FontWeight.ExtraBold,
-            fontSize = 18.sp,
-            color = yellowInk
+            fontSize = 14.5.sp,
+            lineHeight = 17.sp,
+            color = yellowInk,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
           )
+          Text(
+            item.meta,
+            fontFamily = PanelFontFamily,
+            fontSize = 10.5.sp,
+            color = Color(0xFF7B7062),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+          )
+        }
+        Spacer(Modifier.height(6.dp))
+        Surface(
+          onClick = item.onClick,
+          shape = CircleShape,
+          color = Color(0xFF17161A)
+        ) {
+          Text(
+            item.buttonLabel,
+            modifier = Modifier.padding(horizontal = 15.dp, vertical = 7.dp),
+            fontFamily = PanelFontFamily,
+            fontWeight = FontWeight.SemiBold,
+            fontSize = 11.5.sp,
+            color = Color.White
+          )
+        }
+      } else {
+        Text(
+          item.indexLabel,
+          fontFamily = PanelFontFamily,
+          fontWeight = FontWeight.ExtraBold,
+          fontSize = 18.sp,
+          color = yellowInk
+        )
+        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
           Text(
             item.overline,
             fontFamily = PanelFontFamily,
             fontWeight = FontWeight.Bold,
             fontSize = 9.sp,
-            letterSpacing = 0.6.sp,
-            color = Color(0xFF8A7E6E),
+            lineHeight = 11.sp,
+            letterSpacing = 0.5.sp,
+            color = yellowMuted,
+            maxLines = 2
+          )
+          Text(
+            item.peekValue,
+            fontFamily = PanelFontFamily,
+            fontWeight = FontWeight.ExtraBold,
+            fontSize = 13.5.sp,
+            color = yellowInk,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
           )
         }
-        Text(
-          item.title,
-          fontFamily = PanelFontFamily,
-          fontWeight = FontWeight.ExtraBold,
-          fontSize = 14.5.sp,
-          lineHeight = 17.sp,
-          color = yellowInk,
-          maxLines = 1,
-          overflow = TextOverflow.Ellipsis
-        )
-        Text(
-          item.meta,
-          fontFamily = PanelFontFamily,
-          fontSize = 10.5.sp,
-          color = Color(0xFF7B7062),
-          maxLines = 1,
-          overflow = TextOverflow.Ellipsis
-        )
-      }
-      Spacer(Modifier.height(6.dp))
-      Surface(shape = CircleShape, color = Color(0xFF17161A)) {
-        Text(
-          item.buttonLabel,
-          modifier = Modifier.padding(horizontal = 15.dp, vertical = 7.dp),
-          fontFamily = PanelFontFamily,
-          fontWeight = FontWeight.SemiBold,
-          fontSize = 11.5.sp,
-          color = Color.White
-        )
-      }
-    }
-  }
-}
-
-@Composable
-private fun PrincipalPeekInnerCard(
-  item: PrincipalActionCardItem,
-  bg: Color,
-  yellowInk: Color,
-  yellowMuted: Color,
-  modifier: Modifier = Modifier
-) {
-  Surface(
-    onClick = item.onClick,
-    modifier = modifier.then(if (item.testTag.isNotBlank()) Modifier.testTag(item.testTag) else Modifier),
-    shape = RoundedCornerShape(20.dp),
-    color = bg
-  ) {
-    Column(
-      modifier = Modifier
-        .fillMaxSize()
-        .padding(horizontal = 12.dp, vertical = 12.dp),
-      verticalArrangement = Arrangement.SpaceBetween
-    ) {
-      Text(
-        item.indexLabel,
-        fontFamily = PanelFontFamily,
-        fontWeight = FontWeight.ExtraBold,
-        fontSize = 18.sp,
-        color = yellowInk
-      )
-      Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        Text(
-          item.overline,
-          fontFamily = PanelFontFamily,
-          fontWeight = FontWeight.Bold,
-          fontSize = 9.sp,
-          lineHeight = 11.sp,
-          letterSpacing = 0.5.sp,
-          color = yellowMuted,
-          maxLines = 2
-        )
-        Text(
-          item.peekValue,
-          fontFamily = PanelFontFamily,
-          fontWeight = FontWeight.ExtraBold,
-          fontSize = 13.5.sp,
-          color = yellowInk,
-          maxLines = 1,
-          overflow = TextOverflow.Ellipsis
-        )
       }
     }
   }
