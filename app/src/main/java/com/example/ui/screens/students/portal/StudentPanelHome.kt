@@ -267,12 +267,12 @@ internal fun StudentPanelHome(
 
             Surface(
               onClick = { navigate(Screen.StudentAssignment.createRoute(assignment.id)) },
-              modifier = Modifier.widthIn(min = 304.dp, max = 330.dp),
+              modifier = Modifier.widthIn(min = 304.dp, max = 330.dp).clip(RoundedCornerShape(20.dp)),
               shape = RoundedCornerShape(20.dp),
               color = bg,
               shadowElevation = if (palette.isDark) 0.dp else 2.dp
             ) {
-              Box(modifier = Modifier.fillMaxWidth()) {
+              Box(modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp))) {
                 // Hero-style soft organic background blobs inside the solid task card.
                 Canvas(modifier = Modifier.matchParentSize()) {
                   drawCircle(

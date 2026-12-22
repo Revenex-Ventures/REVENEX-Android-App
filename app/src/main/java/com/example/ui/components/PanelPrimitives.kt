@@ -815,12 +815,12 @@ fun PanelUrgencyCard(
 
   Surface(
     onClick = onClick,
-    modifier = modifier,
+    modifier = modifier.clip(RoundedCornerShape(20.dp)),
     shape = RoundedCornerShape(20.dp),
     color = bg,
     shadowElevation = if (dark) 0.dp else 2.dp
   ) {
-    Box(modifier = Modifier.fillMaxWidth()) {
+    Box(modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp))) {
       Canvas(modifier = Modifier.matchParentSize()) {
         drawCircle(
           color = blob.copy(alpha = 0.72f),
@@ -1350,11 +1350,11 @@ fun PanelHeroSummaryBanner(
   val iconWell = if (dark) Color.White.copy(alpha = 0.12f) else Color.White.copy(alpha = 0.65f)
 
   Surface(
-    modifier = modifier.fillMaxWidth(),
+    modifier = modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)),
     shape = RoundedCornerShape(22.dp),
     color = bg
   ) {
-    Box(modifier = Modifier.fillMaxWidth()) {
+    Box(modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp))) {
       Canvas(modifier = Modifier.matchParentSize()) {
         drawCircle(
           color = blob.copy(alpha = 0.75f),

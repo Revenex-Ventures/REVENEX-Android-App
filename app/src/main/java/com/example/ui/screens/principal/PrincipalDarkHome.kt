@@ -738,11 +738,11 @@ fun PrincipalPanelHome(
           // 4. Lavender Register Card with subtle top-right corner arc + nested Mint notice banner
           Surface(
             onClick = { navigate(Screen.PrincipalAttendance.route) },
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)),
             shape = RoundedCornerShape(24.dp),
             color = lavCardBg
           ) {
-            Box(modifier = Modifier.fillMaxWidth()) {
+            Box(modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp))) {
               Canvas(modifier = Modifier.matchParentSize()) {
                 drawCircle(
                   color = lavBlob.copy(alpha = 0.72f),

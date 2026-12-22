@@ -70,8 +70,8 @@ internal fun studentPublishedReports(student:Student?,reports:List<ReportCard>)=
    Column(Modifier.fillMaxWidth().padding(horizontal=16.dp),verticalArrangement=Arrangement.spacedBy(12.dp)){
     tiles.chunked(2).forEach{row->Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(12.dp)){
      row.forEach{tile->
-      Surface(onClick={navigate(tile.route)},modifier=Modifier.weight(1f).heightIn(min=146.dp),shape=androidx.compose.foundation.shape.RoundedCornerShape(22.dp),color=tile.bg,border=androidx.compose.foundation.BorderStroke(1.dp,tile.iconBg.copy(alpha=if(dark)0.24f else 0.42f))){
-       Box(Modifier.fillMaxSize()){
+      Surface(onClick={navigate(tile.route)},modifier=Modifier.weight(1f).heightIn(min=146.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(22.dp)),shape=androidx.compose.foundation.shape.RoundedCornerShape(22.dp),color=tile.bg,border=androidx.compose.foundation.BorderStroke(1.dp,tile.iconBg.copy(alpha=if(dark)0.24f else 0.42f))){
+       Box(Modifier.fillMaxSize().clip(androidx.compose.foundation.shape.RoundedCornerShape(22.dp))){
         androidx.compose.foundation.Canvas(Modifier.matchParentSize()){drawCircle(color=tile.blob.copy(alpha=0.65f),radius=size.width*0.44f,center=androidx.compose.ui.geometry.Offset(size.width*0.92f,size.height*0.12f))}
         Column(Modifier.fillMaxSize().padding(16.dp),verticalArrangement=Arrangement.SpaceBetween){
          Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween,verticalAlignment=Alignment.Top){
