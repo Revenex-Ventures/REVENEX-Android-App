@@ -1,40 +1,34 @@
-# scripts/
+# Verification utilities
 
-Utility scripts for project maintenance and security tooling.
+| Script | Purpose |
+|---|---|
+| `write_public_android_config.py` | Write only public Android Supabase configuration from CI variables |
+| `check_secrets.py` | Redacted credential scan, optionally including Git history |
+| `check_apk_boundary.py` | Reject server prompt/private configuration markers in an APK |
+| `prepare_demo_release.py` | Read-only Git source selection, SHA-256 manifest and immutable ignored server export; refuses source drift and performs no hosted operation |
+| `check_docs.py` | Check maintained documentation links |
+| `check_integration_health.py` | Read-only Auth/data/payment/AI/inspect-document reachability; status-only output, no authenticated acceptance |
+| `check_deployed_functions.py` | Read-only unsigned POST probes require HTTP 401 from AI, payments and inspect-document after gated deployment; no provider calls or login |
 
-## Files
+Run commands from the repository root. See [testing](../docs/TESTING.md). Scripts must not print secret values, migrate/reset hosted data or invent successful provider verification.
 
-### `scan-secrets.js`
 
-Pre-commit credential scanner. Walks the working tree and scans all text files for accidentally committed secrets.
+## Commands and evidence
 
-**Hard findings (exit code 1 — blocks commit):**
-
-- Private keys (`-----BEGIN ... PRIVATE KEY-----`)
-- AWS access key IDs and secret keys
-- GitHub Personal Access Tokens (`ghp_...`)
-- Stripe live secret keys (`sk_live_...`)
-- Razorpay live secret keys (`rzp_live_...`)
-- Slack tokens
-- Raw JWTs (three-part base64 strings)
-
-**Review-level findings (warning only):**
-
-- Generic `password =` or `passwd =` literals in code
-- Patterns matching `api_key`, `apiKey`, `API_KEY` assignments
-- Broad `secret` variable name patterns
-
-**Skipped paths:**
-
-- `node_modules/`, `build/`, `.gradle/`, `.git/`
-- `.env` files (intentionally secrets)
-- `*.keystore`, `*.jks` binary files
-- Known binary/media file extensions
-
-**Usage:**
-
-```bash
-node scripts/scan-secrets.js
+```powershell
+python scripts/check_docs.py
+python scripts/check_secrets.py --history
+python -m unittest discover -s supabase/tests -p test_verify_hosted.py
 ```
 
-Returns exit code `0` if clean, `1` if hard findings are detected. Integrate into a git pre-commit hook or CI pipeline to prevent secret leakage.
+The hosted verification tool lives at [supabase/verify_hosted.py](../supabase/verify_hosted.py), not this directory. Use the exact command, roles, hidden local credential-entry instructions and read-only limits in the [Supabase README](../supabase/README.md). Generated progress files stay ignored under `app/build/reports/`; never commit private reports.
+
+For GitHub verification, authenticated `gh run list --branch codex/project-review-2026-10-29` identifies runs; `gh run view RUN_ID` shows backend/Android/deployment conclusions. Inspect failures and commit identity before claiming success. A missing branch run is not green CI. Network or credentials problems must be reported without printing tokens.
+
+31 October update: scripts documentation now covers all three deployed handlers and separates anonymous rejection from authenticated acceptance. Update this README and the [root change record](../README.md) whenever a script, flag, output contract or verification step changes, including small changes. See [pipeline configuration](../.github/workflows/ci.yml) and [verification history](../docs/VERIFICATION.md).
+
+
+Latest probe coverage includes `inspect-document`. On 31 October the payment route rejected anonymous access (401); AI and inspection were unavailable (404). `python scripts/check_integration_health.py` uses only ignored public configuration and writes a sanitized ignored report; its process exit does not certify integration readiness. Review each status and [the security findings](../docs/BACKEND_SECURITY_REVIEW.md), never call 404 successful setup.
+
+
+Release preparation: after committing and verifying source, run `python scripts/prepare_demo_release.py --source HEAD`. It selects a descendant of `f7b881d1`, hashes the actual function/helper/prompt/config/migration files, exports them under ignored `app/build/release/source-<commit>` and emits structured deploy arguments requiring later reconciliation. It does not migrate, deploy, seed, enable AI or infer pending migrations. The separate [operator inventory script](../supabase/release_inspect.py) uses hidden local input and read-only management endpoints. Exact prerequisites, compatibility, failure containment and acceptance gates are in the [coordinated release plan](../docs/DEMO_COORDINATED_RELEASE.md).

@@ -1,17 +1,14 @@
+import {BodyReadError,readBoundedBytes,fetchBoundedJson} from '../_shared/bounded-body.mjs';
 // Portable Web API handler, exercised by Node tests and hosted by Deno.
 class PaymentError extends Error {
  constructor(status,message){super(message);this.status=status;}
 }
 const fail=(status,message)=>{throw new PaymentError(status,message);};
-const json=(body,status=200)=>Response.json(body,{status,headers:{'Cache-Control':'no-store'}});
+const json=(body,status=200)=>Response.json(body,{status,headers:{'Cache-Control':'no-store',...(status===429?{'Retry-After':'60'}:{})}});
 const validId=(value,prefix)=>typeof value==='string' && new RegExp('^'+prefix+'_[A-Za-z0-9]+$').test(value);
 const uuid=value=>typeof value==='string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value);
 async function limitedText(request,limit) {
- if(!request.body) return '';
- const reader=request.body.getReader();let size=0;const chunks=[];
- while(true){const {value,done}=await reader.read();if(done)break;size+=value.length;if(size>limit){await reader.cancel();fail(413,'Request too large');}chunks.push(value);}
- const bytes=new Uint8Array(size);let offset=0;for(const part of chunks){bytes.set(part,offset);offset+=part.length;}
- return new TextDecoder().decode(bytes);
+ return new TextDecoder().decode(await readBoundedBytes(request.body,limit));
 }
 async function validSignature(secret,text,signature) {
  if(!secret || typeof signature!=='string' || !/^[0-9a-f]{64}$/i.test(signature))return false;
@@ -54,18 +51,33 @@ export async function handlePaymentRequest(request,deps) {
   const user=await deps.auth(bearer);
   if(!user?.id)fail(401,'School session expired. Sign in again.');
   testConfig(deps);
-  let body;try{body=JSON.parse(await limitedText(request,8192));}catch(e){if(e instanceof PaymentError)throw e;fail(400,'Invalid JSON');}
+  let body;try{body=JSON.parse(await limitedText(request,8192));}catch(e){if(e instanceof PaymentError || e instanceof BodyReadError)throw e;fail(400,'Invalid JSON');}
   const allowed={create:['action','fee_id'],verify:['action','reference','payment_id','provider_order_id','signature'],status:['action','reference']};
   if(!body || !Object.hasOwn(allowed,body.action) || Object.keys(body).some(key=>!allowed[body.action].includes(key)))fail(400,'Invalid payment request.');
+  if(typeof deps.quota!=='function')fail(503,'Payment protection is unavailable. No payment action was performed.');
+  if((await deps.quota(user.id,'payment_'+body.action)) !== true)fail(429,'Payment request limit reached. Wait before retrying the existing reference.');
   if(body.action==='create'){
    if(typeof body.fee_id!=='string' || !body.fee_id || body.fee_id.length>200)fail(400,'Select a fee record.');
    let order=await deps.db.reserve(body.fee_id,user.id,deps.keyId);
+   if(order.key_id!==deps.keyId)fail(409,'Order key changed; server reconciliation required.');
    if(order.new_reservation){
     const created=await deps.provider.create({amount:order.amount,currency:'INR',receipt:order.id,partial_payment:false});
     if(!validId(created.id,'order') || created.amount!==order.amount || created.currency!=='INR')fail(502,'Invalid provider order.');
     order=await deps.db.bind(order.id,created.id);
    }
-   if(!order.provider_order_id)fail(409,'Order is still being prepared. Retry later; do not pay another order.');
+   if(!order.provider_order_id){
+    // A provider POST may have succeeded before the connection/bind was interrupted.
+    // Recover only its exact server-generated receipt; never blindly POST again.
+    const found=await deps.provider.ordersByReceipt(order.id);
+    const matches=found.items?.filter(candidate=>candidate.receipt===order.id)??[];
+    if(matches.length!==1 || found.items.length>=100)fail(409,'Order outcome needs reconciliation. Keep this reference: '+order.id+'. Do not pay another order.');
+    const recovered=matches[0];
+    if(!validId(recovered.id,'order') || recovered.amount!==order.amount || recovered.currency!=='INR')
+     fail(409,'Recovered provider order does not match this invoice. Contact the school with reference '+order.id+'.');
+    order=await deps.db.bind(order.id,recovered.id);
+    if(recovered.status==='paid')fail(409,'This order already has a payment. Check payment status for the verified receipt.');
+   }
+   if(!order.provider_order_id)fail(409,'Order binding was not confirmed. Check the existing payment reference before retrying.');
    return json({reference:order.id,order_id:order.provider_order_id,key_id:order.key_id,amount:order.amount,currency:'INR'});
   }
   if(!uuid(body.reference))fail(400,'Invalid payment reference.');
@@ -84,7 +96,7 @@ export async function handlePaymentRequest(request,deps) {
   if(failed) return await settle(order,failed,deps);
   return json({status:'pending',reference:order.id,message:'No captured payment yet. You can retry checkout or check status later.'});
  }catch(error){
-  if(error instanceof PaymentError)return json({message:error.message},error.status);
+  if(error instanceof PaymentError || error instanceof BodyReadError)return json({message:error.message},error.status);
   if(error?.code==='42501')return json({message:'Fee access denied.'},403);
   if(['23514','23505'].includes(error?.code))return json({message:'Fee balance or pending order changed. Reconcile the existing payment first.'},409);
   return json({message:'Payment service unavailable. Check server deployment and retry; no success was assumed.'},503);
@@ -97,8 +109,7 @@ export function createServerDependencies(env,fetcher=fetch) {
  const service=env.SUPABASE_SERVICE_ROLE_KEY;
  const anon=env.SUPABASE_ANON_KEY;
  const request=async(url,headers,body)=>{
-  const response=await fetcher(url,{method:body===undefined?'GET':'POST',headers:{...headers,'Content-Type':'application/json'},body:body===undefined?undefined:JSON.stringify(body),signal:AbortSignal.timeout(15000)});
-  let data;try{data=await response.json();}catch{throw new Error('Invalid service response');}
+  const {response,data}=await fetchBoundedJson(fetcher,url,{method:body===undefined?'GET':'POST',headers:{...headers,'Content-Type':'application/json'},body:body===undefined?undefined:JSON.stringify(body)});
   if(!response.ok){const error=new Error('Service request failed');error.code=data?.code;throw error;}return data;
  };
  const admin={apikey:service,Authorization:'Bearer '+service};
@@ -108,6 +119,7 @@ export function createServerDependencies(env,fetcher=fetch) {
  return {
   keyId:env.RAZORPAY_KEY_ID,keySecret:env.RAZORPAY_KEY_SECRET,webhookSecret:env.RAZORPAY_WEBHOOK_SECRET,
   auth:async bearer=>{try{return await request(base+'/auth/v1/user',{apikey:anon,Authorization:bearer});}catch{return null;}},
+  quota:(actor,operation)=>rpc('reserve_backend_request',{p_actor_id:actor,p_operation:operation}),
   db:{
    reserve:(fee,actor,key)=>rpc('reserve_razorpay_order',{p_fee_id:fee,p_actor_id:actor,p_key_id:key}),
    bind:(id,provider)=>rpc('bind_razorpay_order',{p_reference:id,p_provider_id:provider}),
@@ -118,6 +130,7 @@ export function createServerDependencies(env,fetcher=fetch) {
   },
   provider:{
    create:body=>request('https://api.razorpay.com/v1/orders',providerHeaders,body),
+   ordersByReceipt:receipt=>request('https://api.razorpay.com/v1/orders?receipt='+encodeURIComponent(receipt)+'&count=100',providerHeaders),
    payment:id=>request('https://api.razorpay.com/v1/payments/'+encodeURIComponent(id),providerHeaders),
    payments:id=>request('https://api.razorpay.com/v1/orders/'+encodeURIComponent(id)+'/payments',providerHeaders)
   }

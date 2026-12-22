@@ -1,34 +1,31 @@
-# docs/
+# Project documentation
 
-Project documentation. All documents here are written for developers, DevOps, and contributors.
+Use these documents as the current entry points. Historical delivery reports and duplicated directory READMEs were removed from the active tree; Git history and the ignored local cleanup backup retain them.
 
-## Index
-
-| File | Description |
+| Document | Purpose |
 |---|---|
-| `README.md` | Docs home — overview and navigation guide for this directory |
-| `ARCHITECTURE.md` | System architecture: MVVM-Repository pattern, data flow diagrams, component boundaries |
-| `AUTHENTICATION.md` | Auth flows for all four roles (Principal, Teacher, Student, Parent), custom JWT claims, session restoration |
-| `CHANGELOG.md` | Version history and release notes |
-| `CODEBASE_INVENTORY.md` | Full inventory of every source file with a one-line description |
-| `DATA_MODEL.md` | Domain model reference — all entities, fields, types, and relationships |
-| `DEPLOYMENT.md` | Step-by-step deployment guide for Android APK, Firebase Functions, and Firestore rules |
-| `DESIGN_SYSTEM.md` | Design token reference: colors, typography, spacing, elevation, motion, role-accent colors |
-| `ENVIRONMENT.md` | Environment variables, `.env` setup, secrets management, and emulator configuration |
-| `FEATURE_COMPLETION_MATRIX.md` | Feature-by-feature completion status matrix (implemented / in-progress / planned) |
-| `FEATURES.md` | Detailed description of all implemented features by module |
-| `FINAL_IMPLEMENTATION_REPORT.md` | End-of-phase implementation summary |
-| `FIREBASE_SETUP.md` | Firebase project setup guide: creating the project, enabling services, downloading `google-services.json` |
-| `FIRESTORE_SCHEMA.md` | Full Firestore collection and document schema reference with field types |
-| `FUTURE_INTEGRATIONS.md` | Planned third-party integrations: FCM push notifications, SMS gateway, biometric attendance, LMS |
-| `PHASE_2_AUDIT.md` | Phase 2 code and security audit findings |
-| `PHASE_3_FINAL_REPORT.md` | Phase 3 implementation final report |
-| `PHASE_3_VERIFICATION_REPORT.md` | Phase 3 verification and test results |
-| `PHASE_4_FINAL_REPORT.md` | Phase 4 implementation final report |
-| `PRODUCTION_READINESS.md` | Production readiness checklist: security, performance, monitoring, and deployment gates |
-| `PROJECT_AUDIT.md` | Comprehensive project audit: code quality, security, test coverage, and open issues |
-| `RUNBOOK.md` | Operational runbook: incident response, common failure modes, and remediation steps |
-| `SECURITY_RULES.md` | Firestore and Storage security rules explained: design decisions, role matrix, and rule rationale |
-| `TESTING.md` | Testing strategy: unit tests, screenshot tests, Roborazzi golden images, rules tests |
-| `TROUBLESHOOTING.md` | Common errors and solutions: Firebase init failures, Gradle build issues, Razorpay callback problems |
-| `USER_ROLES.md` | Role-based access control matrix — what each role can read, write, and manage |
+| [Development](DEVELOPMENT.md) | Tools, structure, build commands and conventions |
+| [Architecture](ARCHITECTURE.md) | Android/backend boundaries and synchronization |
+| [Testing](TESTING.md) | Automated checks and verification rules |
+| [Device testing](DEVICE_TESTING.md) | Manual cross-portal acceptance checklist |
+| [Screens and workflows](SCREENS_AND_WORKFLOWS.md) | Routed actions, permissions and honest gaps |
+| [Backend remediation](BACKEND_REMEDIATION.md) | Attendance, complete reads, stored-object and publication fixes; synthetic hosted-test plan |
+| [Coordinated demo release](DEMO_COORDINATED_RELEASE.md) | Conditional migration/function order, immutable source manifest, operator access and synthetic acceptance gates |
+| [Backend security review](BACKEND_SECURITY_REVIEW.md) | Stream/quota fixes, fresh integration probes and remaining security gaps |
+| [Backend hardening](BACKEND_HARDENING.md) | Quotas, object-version inspection, rollout order and remaining operator work |
+| [Deployment](DEPLOYMENT.md) | Exact CI triggers, quality/deployment gates and operator prerequisites |
+| [Security](SECURITY.md) | Credentials, RLS, private files and payment boundaries |
+| [Known limitations](KNOWN_LIMITATIONS.md) | Unfinished and unverified capabilities |
+| [Verification](VERIFICATION.md) | Dated implementation/test evidence |
+| [Design system](DESIGN_SYSTEM.md) | Shared Compose presentation and appearance |
+| [Assets](ASSETS.md) | Photograph attribution and original motion references |
+| [Architecture decision](decisions/001-separate-school-administrator-role.md) | Principal versus administrator responsibilities |
+
+Backend-specific operator instructions live beside their implementation: [Supabase](../supabase/README.md), [payments](../supabase/RAZORPAY_SETUP.md), [server AI and deployment](DEPLOYMENT.md).
+
+
+## Documentation maintenance — 31 October 2026
+
+The [root README change record](../README.md) is the A-to-Z backend/configuration change index. Update it and the relevant directory README with every change, including small behavior, command, prerequisite, compatibility or limitation changes. Link detailed technical evidence here instead of duplicating conflicting claims. Keep historical checkpoints dated; source implementation, local checks, exact-commit GitHub CI and authenticated hosted verification are different states.
+
+Current distinction: migrations 20–24 are prepared only; the prior hosted checkpoint remains 1–19 with later role read evidence. [Verification](VERIFICATION.md) records reruns/failures and GitHub run links. [Known limits](KNOWN_LIMITATIONS.md) and [security](SECURITY.md) track pending rollout, transport, restore, MFA, alerting and school-policy work. No frontend/UI edits are part of this backend follow-up.

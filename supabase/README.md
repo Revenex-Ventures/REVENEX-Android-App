@@ -1,125 +1,90 @@
-> Current action-workflow update: enrollment is now supported for principal/admin through migration 7, with optional initial invoice and server-generated school notifications. Optional Razorpay TEST capture/failure notifications require migrations 6–7 and the deployed Edge Function; see [RAZORPAY_SETUP.md](RAZORPAY_SETUP.md). Older read-only fee/enrollment limitations below describe the earlier migration stage. For the reported sign-in failure, run `diagnose_setup.sql` in SQL Editor and use the exact Auth account/password, not a local demo persona. No private values should be shared.
+# Supabase demo backend
 
-# Revenex Supabase Backend Setup Guide
+Supabase Auth, PostgreSQL/RLS, private Storage, a recipient-specific database inbox and Realtime are the active cloud path. Local Demo remains separate and offline. No Firebase configuration or billing is required.
 
-This guide walks through configuring Supabase for the Revenex Android School ERP.
-All setup is performed directly through the **Supabase Dashboard** by the project operator.
-Android requires only public-facing credentials (`SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY`).
-**Never share or place database passwords, service_role keys, or private secrets in Android code, build configs, or chat.**
+## Existing demo project
 
----
+The 26 October operator checkpoint reports migrations 1–19 applied. Principal/Teacher/Student authenticated reads were recorded on 30 October; capability 19 is not a comparison of deployed definitions. Migrations 20–24 are prepared source only, not applied hosted by this work. Hosted assignment, connected-workflow and versioned-marks rollback acceptance passed. **Do not rerun deployed migrations or seed this project.** Inspect actual schema/history before any new deployment. Older APKs using direct writes must be updated; do not restore broad write grants to accommodate them.
 
-## Architecture & Security Boundary
+## New empty demo project only
 
-1. **Row Level Security (RLS)** is the sole authorization authority:
-   - Tenant isolation is strictly enforced via composite foreign keys (`school_id`, `session_id`).
-   - Android client role switching cannot elevate privileges; database profiles and JWT `sub` determine access.
-   - Teachers only access their assigned sections and classes.
-   - Students and parents can access only their own records and linked children.
-   - Marks are hidden from students and parents until published by assigned faculty.
-   - Fee records are read-only; no client-side balance modifications are allowed.
-2. **Private Storage**:
-   - Bucket `erp-documents` is strictly private (public = false).
-   - Storage upload checks `file_metadata` manifest ownership before persisting.
-   - Assignments store durable `supabase://erp-documents/...` references. The app requests a fresh 1-hour signed link only when a permitted user opens the file. Class recipients gain access through database-managed grants; removing an attachment revokes the grant. A signed link already issued remains usable until its expiry.
-3. **Database-Driven Inbox**:
-   - Notifications and audit logs are generated server-side via PostgreSQL triggers.
-   - Clients cannot forge inbox rows or modify notification recipients.
-   - Clients are granted `UPDATE(is_read)` only on their own inbox rows.
+1. Create a dedicated synthetic project and enable Auth, PostgreSQL, Storage and Realtime.
+2. Apply the files in [migrations](migrations) once in filename order, 1–24 after reviewing prerequisites. Existing projects must instead compare actual history/definitions and apply only confirmed missing versions. Keep `erp_private` out of Data API exposed schemas. Public ERP reads/writes require a protected authenticated profile and restrictive policies.
+3. Create the four synthetic Auth users below in the operator console, choosing passwords privately and confirming their emails. Do not commit or send those passwords.
+4. Run [seed.sql](seed.sql) once on this new empty demo. It requires those Auth users and links protected profiles, school/session, a class, teacher/subject allocation and a guardian-child relation.
+5. Copy [the public Android template](../supabase.local.properties.example) to ignored `supabase.local.properties` and configure only the HTTPS URL/publishable key.
+6. Use school sign-in. Selecting a portal never provisions a user or grants its role.
 
----
+| Synthetic Auth email | Protected role |
+|---|---|
+| principal@revenex.demo | PRINCIPAL |
+| teacher@revenex.demo | TEACHER |
+| student@revenex.demo | STUDENT |
+| parent@revenex.demo | PARENT |
 
-## Operator Setup Checklist
+An Administrator cloud account or other role requires explicit operator provisioning; the offline persona selector is not authorization. Additional enum roles do not imply implemented Android portals.
 
-### Step 1: Create a Supabase Project
-1. Log in to [Supabase](https://supabase.com).
-2. Create a new project (e.g., `revenex-demo`).
-3. Note your project URL and publishable API key (under Project Settings > API).
+## Migration areas
 
-### Step 2: Apply Database Schema & Policies
-1. In the Supabase Dashboard, navigate to the **SQL Editor**.
-2. Open `supabase/migrations/202610200001_schema_rls.sql`, copy its entire content, paste into the SQL Editor, and click **Run**.
-   - This creates all ERP tables, foreign keys, private security functions, and RLS policies.
-3. Open `supabase/migrations/202610200002_events_storage.sql`, copy its entire content, paste into the SQL Editor, and click **Run**.
-   - This configures audit/notification triggers, Realtime publication, and private storage bucket policies.
-4. Run `supabase/migrations/202610200003_document_access.sql` next, then `supabase/migrations/202610200004_integrity.sql`. These add scoped document grants, integrity constraints, independent roll-call sessions, and leave-request identity protection.
-5. Run `supabase/migrations/202610200005_student_privacy.sql`. This removes duplicated fee fields from student payloads, enforces their removal on future writes, and upgrades no-op notification handling. Financial summaries come only from permitted fee records.
-6. Apply each numbered migration once, in order, to a dedicated demo database. Keep `erp_private` out of Data API exposed schemas. Expose `public` in Data API; no anonymous ERP grants are needed. The migration enables the intended Realtime tables in `supabase_realtime`.
+| Versions | Purpose |
+|---|---|
+| 1–5 | Schema/RLS, private storage/events, document grants, integrity and student privacy |
+| 6–10 | TEST payment settlement, enrollment/actions, assistant security, result notifications and confirmed staff workflows |
+| 11–14 | Leadership publication boundary, private submissions/reviews, versioned assignment drafts/publication and subject-scoped marks |
+| 15–19 | Versioned marks/review, capability metadata, atomic/versioned attendance, targeted notices and confirmed leave requests |
+| 20 | DRAFT defaults, actual stored-object validation and historical publication preservation |
+| 21 | Operator-defined reporting periods and scoped server attendance aggregates |
+| 22 | Roster/subject-complete, submitted, atomic/versioned leadership result publication |
+| 23 | Service-only actor/tenant quotas and sanitized scoped denial events |
+| 24 | Object-version inspection guards and server-managed staging timestamps |
 
-### Step 3: Provision Demo Auth Accounts
-Go to **Authentication > Users** in the Supabase Dashboard and click **Add User > Create User** for each of the following:
+Capability metadata reports available functions only; it grants no access. School/session, teacher allocation and guardian links remain server authority. Cloud failures must remain visible instead of falling back to sample success.
 
-| Email | Role | Recommended Password | Notes |
-|---|---|---|---|
-| `principal@revenex.demo` | Principal / Administrator | Locally chosen strong password | Executive access |
-| `teacher@revenex.demo` | Teacher (Class 10-A Mentor) | Locally chosen strong password | Assigned to Section 10-A |
-| `student@revenex.demo` | Student (Class 10-A) | Locally chosen strong password | Enrolled as Demo Student |
-| `parent@revenex.demo` | Parent | Locally chosen strong password | Linked to Demo Student |
+## Operator diagnostics and acceptance
 
-Choose **Auto Confirm User** when creating these synthetic demo users so no email delivery service is needed. Public signup is not used by this app; profiles and roles are provisioned by the operator, never via user-editable metadata.
+- [diagnose_setup.sql](diagnose_setup.sql): setup booleans/counts; never share passwords/tokens.
+- [verify_hosted.py](verify_hosted.py): inspect its options; authenticated checks need local operator configuration.
+- [assignment rollback acceptance](verify_assignment_workflows_rollback.sql), [connected workflows](verify_connected_workflows_rollback.sql), [versioned marks](verify_versioned_marks_rollback.sql) and [staff workflows](verify_staff_workflows_rollback.sql): review preconditions and use only authorized synthetic records. Their temporary writes roll back.
+- [payment acceptance read-only SQL](payment_acceptance_readonly.sql): inspect recorded payment state without changing balances.
 
-*Note: Choose passwords locally and provide them directly to the device user. Passwords must never be embedded in the repository.*
+Run isolated tests through [tests/package.json](tests/package.json). See [testing commands](../docs/TESTING.md), [device checklist](../docs/DEVICE_TESTING.md), [verification evidence](../docs/VERIFICATION.md) and [known limits](../docs/KNOWN_LIMITATIONS.md).
 
-### Step 4: Seed Initial School Data
-1. In the Supabase Dashboard, navigate back to the **SQL Editor**.
-2. Open `supabase/seed.sql`, paste into the SQL Editor, and click **Run**.
-   - The script verifies that all 4 demo users exist in `auth.users`.
-   - It links the users to `profiles`, sets up school `revenex_demo`, session `demo_2026`, section `10-A`, student `demo_student`, teacher `demo_teacher`, parent link, timetable, sample notice, and fee record.
+Payment/model/service-role/webhook/database secrets belong only in server/CI secret stores. See [Razorpay TEST setup](RAZORPAY_SETUP.md) and [deployment](../docs/DEPLOYMENT.md). No actual captured TEST payment or physical-device end-to-end acceptance is claimed by this setup guide.
 
-### Step 5: Configure Android Client
-1. In the root of this project, copy `supabase.local.properties.example` to `supabase.local.properties`:
-   ```properties
-   SUPABASE_URL=https://<your-project-id>.supabase.co
-   SUPABASE_PUBLISHABLE_KEY=sb_publishable_<your-key>
-   ```
-2. Rebuild and launch the Android application:
-   ```powershell
-   .\gradlew.bat assembleDebug
-   ```
-3. Open the app, toggle to **Supabase Demo**, enter the email and chosen password for any of the four demo accounts, and sign in.
+## Current operator commands and rollout
 
----
+From the repository root in PowerShell:
 
-## Verification & Troubleshooting
+```powershell
+Set-Location -LiteralPath 'D:\VS Code\Revenex Android'
+python .\supabase\verify_hosted.py --roles PRINCIPAL TEACHER STUDENT --required-schema 19
+npm test --prefix supabase/tests
+```
 
-- **Test Suite**: Run `npm ci --ignore-scripts --prefix supabase/tests`, then `npm test --prefix supabase/tests` to run the PostgreSQL/RLS checks against PGlite (64 passed in the latest run). This engine supplies test doubles for Supabase Auth/Storage schemas; it does not verify those hosted services or websocket delivery.
-- **Android verification**: Final `assembleDebug`, all 47 unit tests, and `lintDebug` passed (zero lint errors, 66 warnings). An isolated API 34 emulator verified installation, local administrator access and inbox read interaction (badge 2 to 1). See `docs/PROJECT_CHANGES_AND_STATUS.md` for exact evidence and hosted limitations.
-- **Unconfigured State**: If `supabase.local.properties` is missing or contains dummy keys, the app clearly alerts you that configuration is required, while preserving full functionality in **Local Demo** mode.
-- **Session Caches**: Cloud source data is cleared on sign-in/logout and repository collectors clear their cloud caches. This is covered by focused Android tests when they pass; see the status notes for the current result.
+The first command requires the corresponding synthetic Principal, Teacher and Student accounts. It enters passwords through hidden local prompts and performs read-only Auth/profile/scoped data/inbox checks. No passwords, tokens or private keys belong in command arguments, README, reports or chat. It does not prove newer schema definitions, hosted writes, file HTTP delivery or two-device Realtime. Local Demo needs no cloud password; do not disable cloud Auth to mimic it.
+
+Before hosted changes, run [read-only schema/tenant preflight](remediation_preflight_readonly.sql) as the authorized project operator and compare actual definitions/history with source. Confirm project `nhaxnuaxyqkgnlkwpqkw`, tenant `revenex_demo`, session `demo_2026` and the synthetic marker. Keep current school data, RLS and historical publications intact.
+
+Follow [hardening rollout](../docs/BACKEND_HARDENING.md) and the [disposable synthetic-record plan](../docs/BACKEND_REMEDIATION.md). Migrations 23/24, the payment/inspection functions and compatible Android uploader must be coordinated: missing server protections deliberately fail closed. A capability value alone does not certify deployment. [Read-only monitoring](security_monitor_readonly.sql) requires 23/24 and creates no cleanup scheduler or external alerts.
+
+The new file handler performs format inspection only; antivirus/content-disarm service is not configured. Undefined absence/exemption/correction rules, privileged MFA, external alerting, restore rehearsal, concurrent PostgreSQL load and actual private delivery remain explicit operator/testing work. See [security](../docs/SECURITY.md).
+
+## Change documentation
+
+Update this README's migration/command/compatibility entries and the [root change record](../README.md) for every backend change. Record exact-commit tests separately from authenticated hosted evidence; never label prepared migrations as applied. CI/push changes are explained in [deployment](../docs/DEPLOYMENT.md).
 
 
-## Hosted verification after setup
+## Latest security review
 
-Run `python supabase/verify_hosted.py` from your terminal. It reads the ignored public configuration and prompts locally for each of the four demo account passwords using hidden input. Passwords/tokens are never written to the report. This verifies real password login, protected profiles and scoped reads; it does not claim to test writes, websocket delivery or Storage delivery.
+[31 October findings](../docs/BACKEND_SECURITY_REVIEW.md): payment/webhook, AI and inspection now use a shared bounded reader with a 15-second total read deadline, existing byte limits, 16,384-chunk limit and cancellation that cannot hold the error response open. AI quota requires explicit boolean true. These are handler source fixes, requiring coordinated redeployment; no additional SQL migration is prepared or applied.
 
-Then use two devices/emulators:
+Fresh anonymous hosted probes reject students/fees/orders/payment requests with 401, but **AI and inspect-document return 404**. Auth health is reachable. No current hosted AI execution, successful new inspection upload, captured payment or authenticated write/Realtime acceptance is established. The source-level CI pass does not close these integration gaps.
 
-1. Sign in as teacher on device A and parent on device B. Create an assignment for 10-A; confirm it appears on B without reopening the page and that B receives its own inbox row.
-2. Save a roll call, switch its session slot, save again and verify both records remain after sign-out/sign-in. Simulate network loss: no success banner should appear for an unconfirmed write; retry after reconnecting.
-3. Save draft marks. Student/parent must not see drafts. Publish the report; recheck access. Change term and verify distinct marks.
-4. Attach a small PDF to a teacher assignment. Parent/student in that class should open it; a different school/session/account must be denied. Wait/re-sign links; durable references should continue working. Files are limited to 10 MB and PDF/PNG/JPEG/DOCX.
-5. Mark a parent notification read. Student's copy must remain unread. Verify inbox persists after signing in again.
-6. View fees; no checkout or fee balance write may occur. No Android push permission, FCM token or Firebase configuration is needed.
-7. Sign out and switch roles. No prior account's records may remain. Reopen the app and verify the local demo still works without any cloud configuration.
 
-## Scope and limitations
+## Coordinated release preparation from f7b881d1
 
-- Local demo remains the default. Supabase is opt-in and is not a production migration or an import of Firebase data.
-- SQL contains all nine requested roles. Android currently supports its existing principal/admin/teacher/student/parent dashboards; other roles fail sign-in clearly until dedicated routing is implemented. The seed provisions four separate accounts.
-- Enrollment, account provisioning and parent links remain operator-managed in the cloud demo. Library circulation and leave approval UI writes are not enabled; data reads come from PostgreSQL and unsupported actions fail rather than mutating local samples.
-- Fees are read-only. No payment integration, device push, paid service, or Edge Function is implemented. Edge Functions are reserved for future secure server work.
-- Auth sessions stay in memory and can refresh while the app is running; process restart requires sign-in. No offline write queue is provided.
-- Live flows currently load the demo dataset into memory without pagination. Test reconnect/access changes explicitly; this design is for the small demo, not production scale. Re-sign in after changing roles/class membership from the dashboard.
-- Some existing UI headings describe the earlier demo cycle. Loaded record collections and financial balances in cloud mode come from Supabase; unsupported GPA/rank values are labelled unavailable.
-- The Firebase and Razorpay SDK source/dependencies are retained for comparison. App Google Services/.env plugins are not applied, Firebase auto-init provider is removed, messaging service is disabled and demo checkout is guarded.
-- A failed file upload can leave an unused metadata row; an uploaded file whose subsequent assignment save fails can be an orphan. Review/delete these through the project operator; no broad client delete policy is granted.
-- Cloud RLS, file service behavior and Realtime must still be verified against your hosted project. A successful Android build or local PostgreSQL suite alone does not establish that.
+Follow the [ordered release and acceptance plan](../docs/DEMO_COORDINATED_RELEASE.md), not a blanket migration replay. The prepared [SELECT-only inventory](release_preflight_readonly.sql) captures schema fingerprints and publication preservation evidence; missing migration-history rows do not imply unapplied DDL. Local `release-preflight.test.mjs` generates stage-19–24 comparison snapshots with non-empty published fixtures and unchanged existing policies.
 
-## Sources used
+The exact read-only operator command is `python .\supabase\release_inspect.py` from the repository root in an interactive local terminal. It requires an existing project operator token with project/function/database read rights, entered at a hidden prompt; no token is saved or printed, and the script never applies/deploys/repairs anything. If the read-only SQL role cannot confirm the synthetic marker, run the prepared SELECT in the authorized project's SQL editor. Current operator login/schema/function versions remain blocked; historical capability 19 is not fresh reconciliation.
 
-- [Supabase Kotlin installation and Android compatibility](https://supabase.com/docs/reference/kotlin/installing)
-- [Kotlin password login](https://supabase.com/docs/reference/kotlin/auth-signinwithpassword)
-- [Kotlin live table flows](https://supabase.com/docs/reference/kotlin/stream)
-- [PostgreSQL row-level security](https://supabase.com/docs/guides/database/postgres/row-level-security)
-- [Private Storage access control](https://supabase.com/docs/guides/storage/security/access-control)
-- [Realtime Postgres Changes](https://supabase.com/docs/guides/realtime/postgres-changes)
+The selected server source adds bounded upstream JSON (2 MiB), total fetch/body deadlines with transport abort and non-hanging cancellation. AI remains planned disabled (`REVENEX_AI_ENABLED=false`); no paid configuration is introduced. Existing target probes show exact AI/inspection route `NOT_FOUND`, but absent versus renamed/inactive status cannot be certified without management inventory. No device is connected, so installed-client compatibility and connected acceptance are not claimed.

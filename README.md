@@ -1,100 +1,102 @@
-> Server AI and delivery update: [security architecture, activation and CI/CD](docs/SERVER_AI_AND_CICD.md). The supplied assistant prompt is server-only; Android sends text through Auth, and the backend derives every permission from school data. Live AI is unavailable until server secrets and migration 8 are configured. GitHub Actions builds the APK and gates optional Supabase function deployment on tests/lint/security checks.
+# Revenex School ERP
 
-# REVENEX SCHOOL ERP — ENTERPRISE EDITION
+Native Android school ERP built with Kotlin and Jetpack Compose. It supports school leadership, school administrators, teachers, students and guardians through role-aware portals.
 
-> **Unified Digital Operating System for Modern Educational Institutions**
+The active cloud backend is Supabase: Auth, PostgreSQL with RLS, private Storage, database inboxes and Realtime. Local Demo is a separate offline experience with synthetic personas. Razorpay is TEST-only and server-verified. Firebase is not part of the application or deployment.
 
-Revenex School ERP is an Android school ERP prototype for principals, teachers, students and parents, built with Jetpack Compose (Material Design 3), Kotlin Coroutines and repository/data-source adapters.
+## Project layout
 
-Current readiness, known gaps, test evidence and the implementation roadmap are recorded in [the ERP audit](docs/ERP_AUDIT.md). Feature descriptions below include demo behavior and do not certify live integrations.
-
-## Current demo backend migration
-
-The default local demo remains available. **Supabase Demo** adds email/password login, PostgreSQL data with RLS, private file storage and a database notification inbox with live subscriptions. The Supabase path has no Firebase startup, billing or FCM dependency. Razorpay test checkout is optional and requires the separate server setup below. Legacy SDK code remains for comparison; it has not been deleted.
-
-- [What changed, previous architecture, actual checks and remaining limitations](docs/PROJECT_CHANGES_AND_STATUS.md)
-- [Supabase setup, SQL migrations, account provisioning and verification](supabase/README.md)
-- [Public local configuration template](supabase.local.properties.example)
-- [Next-agent handoff prompt](docs/NEXT_AGENT_PROMPT.md)
-
-Use a dedicated synthetic demo project. Configure only the URL and **publishable** key locally. Do not put private keys, service-role credentials or passwords in Android, BuildConfig, Git or chat. Supabase mode does not silently fall back to sample data.
-
----
-
-## 🎯 Core Goals & Design Philosophy
-
-1. **Academic Trust & Integrity**: Ensure every evaluation metric, marks statement, and attendance registry is accurate, validated, and securely stored without client-side tampering.
-2. **Strict Role-Based Access Control (RBAC)**: Ensure that users only access resources corresponding to their roles. Principals oversee the institution; Teachers record attendance and input marks; Students/Parents manage personal details, view academic files, and pay fees.
-3. **Seamless Cloud Sync & Offline Fallback**: Local demo remains usable without configuration; Supabase Demo reads and writes the cloud database and displays failures honestly. It has no offline write queue or silent cloud-to-sample fallback.
-4. **Unified Mobile Experience**: Supabase student and parent accounts are separate identities. RLS restricts each parent to explicitly linked children.
-
----
-
-## 🚀 Current Implementation & Features
-
-### 🔐 1. Authentication & Session Lifecycles
-* Local demo: choose a sample role.
-* Supabase demo: email/password, with role, school and session loaded from protected profiles. Roles cannot be chosen by the cloud client.
-* Sessions are memory-only; process restart requires sign-in. Auth can refresh while running.
-* Legacy Firebase login source is retained but unreachable from demo mode.
-
-### 📊 2. Principal Dashboard & Attendance Hub
-* **Real-time snapshot**: Quick overview of student counts, faculty attendance rate, and collected fees.
-* **Hierarchical Attendance Registry**:
-  * **Level 1**: Overall school attendance average presented in a visual, animated progress ring.
-  * **Level 2**: Class-wise attendance breakdown (Class 10-A, 10-B, 9-A, etc.) dynamically calculated from actual database records.
-  * **Level 3**: Student-wise percentages inside the selected class, with clickable overlays showing detailed chronological attendance logs.
-
-### 📝 3. Faculty Marks & Evaluations Desk
-* **Marks Entry registry**: Teachers select class, exam term, and subject to record marks for every student, with input limits strictly validated (`obtained <= max`).
-* **Checked Papers Upload**: Allows teachers to upload scans or photos of a student's evaluated examination paper. Students/parents can open it directly from their marks sheet.
-* **Answer Key Attachment**: Class-wide answers and solution booklets can be uploaded by the teacher and downloaded/viewed by all enrolled students.
-
-### 💳 4. Demo Fee Ledger
-* Fee records are read from Supabase and mapped into the existing ledger UI.
-* Supabase fee balances can only be credited by the payment server after verified test capture. Optional Razorpay test checkout and status reconciliation are documented in [supabase/RAZORPAY_SETUP.md](supabase/RAZORPAY_SETUP.md). No private key belongs in Android.
-
-### 📚 5. Homework Tracker
-* **Attachments Support**: Supports attaching reference PDF/DOCX booklets to homework assignments.
-* **Private Documents**: The app resolves a managed file reference on open; Storage verifies access before issuing a temporary link. Hosted delivery is part of the remaining verification checklist.
-
----
-
-## 🛠️ Local Development & CLI Instructions
-
-### Run Unit Tests
-Verify core business logic, permissions, and attendance calculations:
-```bash
-.\gradlew.bat test
-```
-See [the current verification record](docs/ERP_AUDIT.md#verification-record) for executed checks and remaining blockers.
-
-### Compile & Build Kotlin Source
-Verify source code syntax compile correctness:
-```bash
-.\gradlew.bat compileDebugKotlin
+```text
+app/
+  src/main/java/com/example/
+    data/                 # Models, data sources and repository
+    ui/                   # Theme, components, navigation and role screens
+  src/main/res/           # Bundled brand/photo assets, icons and Android resources
+  src/test/               # JVM, Compose interaction and native render tests
+  src/review/             # Optional side-by-side review build resources
+supabase/
+  migrations/             # Ordered schema, RLS and RPC migrations
+  functions/              # Server-only payment, AI and document inspection handlers
+  tests/                  # Isolated PostgreSQL and handler tests
+scripts/                  # Public configuration, security and verification utilities
+docs/                     # Current setup, architecture, workflows and limitations
+.github/                  # CI/CD and dependency update configuration
+gradle/                   # Wrapper and version catalog
+AGENTS.md                 # Repository working rules
 ```
 
-### Clean & Assemble Fresh Debug APK
-Build a fresh, updated debug APK reflecting current code changes:
-```bash
-# Clean previous build artifacts
-.\gradlew.bat clean
+Build output, APKs, logs, caches, local configuration and historical cleanup backups are ignored by Git. Keep the existing package/application ID when updating installed demo devices.
 
-# Assemble the fresh debug package
+## Build and run
+
+Use JDK 21 and the Android SDK/build tools declared in the Gradle project (compile SDK 36.1, minimum Android API 24). Open the project root in Android Studio or use the wrapper.
+
+1. Copy [supabase.local.properties.example](supabase.local.properties.example) to ignored `supabase.local.properties`.
+2. For cloud sign-in, set only `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY`. Without cloud configuration, use Try demo.
+3. Build and install:
+
+```powershell
 .\gradlew.bat assembleDebug
+adb install -r app\build\outputs\apk\debug\app-debug.apk
 ```
-*Expected output after a successful build*: `app/build/outputs/apk/debug/app-debug.apk`.
 
-Demo builds use checked-in public defaults from `secrets.defaults.properties` and Android's standard debug signing configuration. Configure the local Android SDK through `ANDROID_HOME` or ignored `local.properties`. Live Firebase services additionally require your project's ignored `app/google-services.json`. Keep all gateway and webhook secrets on the backend.
+Install as an update to preserve app data. Stop on a signature/package conflict; do not uninstall or reset school data to work around it.
 
----
+## Documentation
 
-## 📈 Next verification steps
+- [Documentation index](docs/README.md)
+- [Development and project conventions](docs/DEVELOPMENT.md)
+- [Architecture and security boundaries](docs/ARCHITECTURE.md)
+- [Supabase setup](supabase/README.md)
+- [Razorpay TEST setup](supabase/RAZORPAY_SETUP.md)
+- [Testing commands](docs/TESTING.md) and [device acceptance checklist](docs/DEVICE_TESTING.md)
+- [Screens and connected workflows](docs/SCREENS_AND_WORKFLOWS.md)
+- [Known limitations](docs/KNOWN_LIMITATIONS.md) and [verification evidence](docs/VERIFICATION.md)
+- [Visual system and asset attribution](docs/DESIGN_SYSTEM.md)
 
-1. Apply the Supabase demo migrations, provision the four synthetic Auth accounts, then run the seed.
-2. Run the local hidden-password hosted verification script and the two-device workflow checklist from `supabase/README.md`.
-3. Verify live updates, private file access, offline errors and every supported role before replacing the local demo as the default.
-4. Design future secure server operations with Edge Functions after the demo is verified. Payments and device push are deferred.
+## Backend change record — 31 October 2026
 
-Firebase rule deployment and FCM setup are not part of the demo path.
+This is an Android **prototype with synthetic demo data**. UI/frontend is preserved. Local Demo works offline without cloud credentials; school cloud sign-in still uses Supabase Auth. No password is hardcoded, published, or added to this README. Forgotten cloud credentials are handled privately by the authorized operator; a new self-service password-reset flow is outside this change.
+
+Every backend/configuration change, including small changes, must update this record and the relevant directory README with its behavior, validation and remaining limits. Git history provides the exact line-level diff. [Repository rules](AGENTS.md) retain this requirement for future work.
+
+| Source change | Behavior and protection |
+|---|---|
+| `f03a648`: migration 20 | Future assignments default to DRAFT; new/changed or newly published attachment references require a real stored object, with a transaction lock; unchanged historical published references are preserved. |
+| `f03a648`: migration 21 | Operator-defined school/session reporting periods and server attendance aggregates align dashboard/report attendance. Explicit term ranges are inclusive; legacy terms retain clearly identified session-to-date scope. No invented term dates/backfill. |
+| `f03a648`: migration 22 | Leadership-only atomic result batches validate eligible roster × required subjects, submitted valid marks, configured exam maxima and expected versions. Zero differs from missing. Submitted edits return to DRAFT; published marks cannot be silently overwritten or automatically unpublished. |
+| `ec906b6`: complete reads | Unique-ID keyset pagination and exact counts reject missing/duplicate/truncated/drifting pages and the 100,000-row safety limit. Partial totals are not returned as complete; separate pages are not a database-wide point-in-time snapshot. |
+| `ec906b6`: scope/readiness | Shared attendance scope is used by data consumers; result batches carry observed versions; integration configuration is distinguished from verification; historical sample assignments remain explicitly PUBLISHED. |
+| `26da5a1`, `900f193`: hosted verification | Hidden local password prompts, role selection, per-run progress reports and sanitized Auth diagnostics; previously recorded Teacher/Student reads passed on capability 19, and Principal console success was supplied by the user. |
+| `8624605`: migration 23 and payments | Service-only actor/school/session fixed-minute quotas: create 5, verify 15, status 30, document inspect 5; tenant/operation ceiling 200. Payment work fails closed before provider access if the limiter is unavailable. Denials are deduplicated scoped events without request contents or credentials. Signed webhook settlement retains its own verification/replay controls. |
+| `18c0c93`: migration 24 and inspection | New/changed assignment, material, marks and submission references require inspection matching the Storage object UUID/update timestamp. Service-only confirmation records SHA-256. Replacement invalidates approval; old unchanged published references survive. |
+| `18c0c93`: private upload handshake | Authenticated inspection downloads with the caller's bearer token; validates ownership/path/size; bounds streams/ZIP expansion and rejects malformed, encrypted or traversing DOCX entries. Uploader returns a stable reference only after explicit confirmation; failure uses existing RLS-limited staging cleanup. |
+| `18c0c93`: honest file safety | PDF/JPEG signature checks, PNG chunk integrity and bounded DOCX structure checks are **format inspection only**, not antivirus, content disarm or proof a file is safe to open. |
+| `18c0c93`: operations/CI | Read-only counts for abuse, pending orders, missing receipts, stale inspection and staging age; new regression suites and Deno checks; coordinated migration/function/client rollout documented. Deployment additionally requires explicit schema confirmation variable `24`. |
+| Current CI follow-up | Checks now run on `main` and `codex/**` pushes, all PRs, and manual dispatch. Previously this branch had no run because only `main` pushes matched and it had no PR. Deployment remains main-only and requires both quality jobs and operator configuration. No checks are skipped to obtain green status. |
+| Coordinated release preparation | From `f7b881d1`: immutable source/hash manifest, SELECT-only migration-stage inventory and hidden local operator inspection; exact 20–24 reconciliation/rollout and disposable acceptance plan. Added 2 MiB upstream JSON ceilings, total fetch/body aborts and quota/database failure regressions required by release acceptance. No hosted migration/deployment or installed-device acceptance has occurred. [Prepared release](docs/DEMO_COORDINATED_RELEASE.md). |
+| Current security review | Shared 15-second total stream deadlines, non-blocking cancellation and 16,384-chunk ceilings protect payment/webhook, AI and inspection reads; AI quota requires boolean true; health probes now include inspection. Eleven stream regressions and malformed-quota regression added; full local run passed 142 schema/RLS, 22 payment, 68 backend, 17 AI and 3 Python checks plus the Deno smoke test. Source fix `a4a8ef10` passed [backend and Android CI](https://github.com/Revenex-Ventures/REVENEX-Android-App/actions/runs/41114149537); deployment was skipped. Fresh hosted AI/inspection probes return 404: unavailable, not verified integrations. [Findings and limits](docs/BACKEND_SECURITY_REVIEW.md). |
+| Current runner follow-up | All three jobs use explicit `ubuntu-24.04` rather than a moving OS alias during GitHub's Ubuntu 26.04 migration. Source checks, timeouts and main-only deployment protections remain enforced. This improves reproducibility; it does not prove the cause of a stalled hosted runner. |
+| Current documentation follow-up | All four READMEs, security/limitations/testing/deployment guidance and dated verification are synchronized; future updates must record small changes and distinguish source/local/CI/hosted evidence. |
+
+Detailed implementation and safe rollout: [backend remediation](docs/BACKEND_REMEDIATION.md), [backend hardening](docs/BACKEND_HARDENING.md), [Supabase README](supabase/README.md). Undefined absence, exemption and published-result correction rules remain school-policy blockers; no academic behavior is invented.
+
+## Verification and CI/CD
+
+- **Source/push:** backend commits through `18c0c93` were confirmed on the remote working branch on 31 October 2026. Documentation/CI commit `c99df93` was also pushed; both backend and Android jobs passed in run `41109276114`; deployment was correctly skipped. Fresh local checks and current branch CI are distinguished in [dated evidence](docs/VERIFICATION.md).
+- **Locally verified baseline:** 142 PostgreSQL policy/schema checks, 22 payment tests, 57 backend regressions, 16 AI tests, 15 focused Kotlin tests and 3 Python tests passed for the hardening patch. This is not a full Android build or hosted acceptance. Current reruns and exact commit/run links belong in the evidence record.
+- **Hosted evidence:** the existing demo checkpoint reports migrations 1–19; Principal/Teacher/Student authenticated reads passed as recorded. Migrations **20–24 are prepared, not applied hosted**. New payment protection and uploads require their matching migrations/functions before compatible clients are demonstrated.
+- **CI status:** see [Actions](https://github.com/Revenex-Ventures/REVENEX-Android-App/actions) and [CI definition](.github/workflows/ci.yml). Check the exact branch and commit, both backend and Android jobs, and report deployment as skipped when gated. Older green runs do not verify newer backend commits.
+- **Protection:** checks remain mandatory in the workflow. Repository-owner branch/ruleset enforcement and deployment-environment approvals must be confirmed separately; writing a workflow does not configure those settings.
+
+## Security requirements and remaining backend work
+
+No system can be promised unhackable. The prototype must still reject unauthorized cloud access. [Security boundaries and prioritized operator work](docs/SECURITY.md) cover tenant/role isolation, draft privacy, private files, secrets, payments, AI and incident handling.
+
+Before a broader demonstration: confirm deployed definitions and Auth/Storage/Realtime isolation with disposable synthetic records; configure privileged-account MFA and restricted operator access; review Supabase security/performance advisors, Auth abuse settings and database network/SSL controls; enable an approved monitoring destination; rehearse backup/Storage restoration in a separate disposable environment; and test real multi-connection concurrency and bounded load. These are tracked requirements, not claims of deployment or tests already completed. See the [official Supabase checklist](https://supabase.com/docs/guides/deployment/going-into-prod).
+
+## Readiness
+
+This is a demo acceptance-test candidate, not a production certification. Hosted SQL permission/workflow checks have passed, but a captured device Razorpay TEST payment, real webhook delivery and full two-account Android transport acceptance remain unverified. Hosted AI is unavailable until an operator configures/deploys it. See the limitations before demonstrating cloud behavior.
+
+Secrets belong only in server secret stores or CI environments. Never commit private credentials or place model, payment, service-role or database secrets in Android.
