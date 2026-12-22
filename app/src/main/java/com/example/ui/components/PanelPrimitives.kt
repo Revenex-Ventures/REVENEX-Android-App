@@ -1519,20 +1519,20 @@ fun PanelParabolicBand(
   }
   val muted = overrideMuted ?: ink.copy(alpha = 0.72f)
 
+  val bandPath = remember { Path() }
   Box(modifier = modifier.fillMaxWidth()) {
     Canvas(modifier = Modifier.matchParentSize()) {
       val s = sagitta.toPx()
       val w = size.width
       val h = size.height
-      val path = Path().apply {
-        moveTo(0f, 0f)
-        lineTo(w, 0f)
-        lineTo(w, h)
-        quadraticTo(w / 2f, h - s * 2f, 0f, h)
-        close()
-      }
-      drawPath(path, color = bg)
-      clipPath(path) {
+      bandPath.reset()
+      bandPath.moveTo(0f, 0f)
+      bandPath.lineTo(w, 0f)
+      bandPath.lineTo(w, h)
+      bandPath.quadraticTo(w / 2f, h - s * 2f, 0f, h)
+      bandPath.close()
+      drawPath(bandPath, color = bg)
+      clipPath(bandPath) {
         drawCircle(color = blob.copy(alpha = 0.72f), radius = w * 0.34f, center = Offset(w * 0.90f, h * 0.16f))
         drawCircle(color = blob.copy(alpha = 0.36f), radius = w * 0.22f, center = Offset(w * 0.08f, h * 0.70f))
       }

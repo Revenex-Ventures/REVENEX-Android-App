@@ -90,18 +90,35 @@ internal fun studentLessonProgress(date: LocalDate, now: ZonedDateTime, start: S
   }
 }
 
-@Composable internal fun rememberIndiaClock(clock: Clock = Clock.systemUTC()): State<ZonedDateTime> {
+private val scheduleClockFormat: DateTimeFormatter = DateTimeFormatter.ofPattern("HH:mm", Locale.US)
+private val scheduleIstFormat: DateTimeFormatter = DateTimeFormatter.ofPattern("HH:mm:ss", Locale.US)
+private val scheduleMonthYearFormat: DateTimeFormatter = DateTimeFormatter.ofPattern("MMMM uuuu", Locale.US)
+
+@Composable internal fun rememberIndiaClock(clock: Clock = Clock.systemUTC(), intervalMs: Long = 1000L): State<ZonedDateTime> {
   val owner = LocalLifecycleOwner.current
-  return key(owner, clock) {
-    produceState(studentIndiaNow(clock), owner, clock) {
+  return key(owner, clock, intervalMs) {
+    produceState(studentIndiaNow(clock), owner, clock, intervalMs) {
       owner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
         while (isActive) {
           value = studentIndiaNow(clock)
-          delay(1000L)
+          delay(intervalMs)
         }
       }
     }
   }
+}
+
+/** Leaf composable so the 1-second IST tick never recomposes the entire Schedule screen. */
+@Composable private fun IndiaClockLabel(clock: Clock, color: Color) {
+  val now by rememberIndiaClock(clock, intervalMs = 1000L)
+  Text(
+    "India time · ${now.format(scheduleIstFormat)} IST",
+    modifier = Modifier.testTag("student_ist_clock"),
+    fontFamily = PanelFontFamily,
+    fontWeight = FontWeight.SemiBold,
+    fontSize = 11.5.sp,
+    color = color
+  )
 }
 
 /**
@@ -115,20 +132,23 @@ fun StudentTimetable(repository: ErpDataRepository, clock: Clock = Clock.systemU
   val palette = panelPalette(dark)
   val student = ownStudent(repository)
   val slots by repository.timetable.collectAsState()
-  val now by rememberIndiaClock(clock)
+  // Refresh lesson progress every 30s (not 1s!) so scrolling stays butter smooth.
+  val now by rememberIndiaClock(clock, intervalMs = 30_000L)
 
   // Day offset relative to today (-14..+14). 0 follows the live Indian school day.
   var selectedDayOffset by rememberSaveable(student?.id) { mutableIntStateOf(0) }
   val today = now.toLocalDate()
   val selectedDate = today.plusDays(selectedDayOffset.toLong())
-  val visible = slots.filter {
-    student != null &&
-      it.schoolId == student.schoolId &&
-      it.sessionId == student.sessionId &&
-      it.classGrade == student.classGrade &&
-      it.division == student.division &&
-      it.dayOfWeek.equals(selectedDate.dayOfWeek.name, true)
-  }.sortedWith(compareBy<TimetableSlot> { studentLessonTime(it.startTime) ?: LocalTime.MAX }.thenBy { it.periodNumber })
+  val visible = remember(slots, student?.schoolId, student?.sessionId, student?.classGrade, student?.division, selectedDate.dayOfWeek) {
+    slots.filter {
+      student != null &&
+        it.schoolId == student.schoolId &&
+        it.sessionId == student.sessionId &&
+        it.classGrade == student.classGrade &&
+        it.division == student.division &&
+        it.dayOfWeek.equals(selectedDate.dayOfWeek.name, true)
+    }.sortedWith(compareBy<TimetableSlot> { studentLessonTime(it.startTime) ?: LocalTime.MAX }.thenBy { it.periodNumber })
+  }
 
   LazyColumn(
     modifier = Modifier
@@ -160,14 +180,7 @@ fun StudentTimetable(repository: ErpDataRepository, clock: Clock = Clock.systemU
         horizontalArrangement = Arrangement.SpaceBetween
       ) {
         Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
-          Text(
-            "India time · ${now.format(DateTimeFormatter.ofPattern("HH:mm:ss", Locale.US))} IST",
-            modifier = Modifier.testTag("student_ist_clock"),
-            fontFamily = PanelFontFamily,
-            fontWeight = FontWeight.SemiBold,
-            fontSize = 11.5.sp,
-            color = palette.mutedDeep
-          )
+          IndiaClockLabel(clock = clock, color = palette.mutedDeep)
           if (student != null) {
             Text(
               "Class ${student.fullClass}  ·  ${selectedDate.dayOfWeek.getDisplayName(TextStyle.FULL, Locale.US)}",
@@ -284,21 +297,21 @@ private fun ConvexArchDateHeader(
     }
   }
 
+  val archPath = remember { Path() }
   BoxWithConstraints(
     modifier = Modifier
       .fillMaxWidth()
       .drawBehind {
         val w = size.width
         val h = size.height
-        val path = Path().apply {
-          moveTo(0f, 0f)
-          lineTo(w, 0f)
-          lineTo(w, h)
-          // Convex quadratic curve: apex at center is (h - sagittaPx), edges at h.
-          quadraticTo(w / 2f, h - sagittaPx * 2f, 0f, h)
-          close()
-        }
-        drawPath(path = path, color = headerBg)
+        archPath.reset()
+        archPath.moveTo(0f, 0f)
+        archPath.lineTo(w, 0f)
+        archPath.lineTo(w, h)
+        // Convex quadratic curve: apex at center is (h - sagittaPx), edges at h.
+        archPath.quadraticTo(w / 2f, h - sagittaPx * 2f, 0f, h)
+        archPath.close()
+        drawPath(path = archPath, color = headerBg)
       }
   ) {
     val horizontalCenterPad = ((maxWidth - capsuleWidth) / 2f).coerceAtLeast(16.dp)
@@ -368,7 +381,7 @@ private fun ConvexArchDateHeader(
         horizontalArrangement = Arrangement.spacedBy(6.dp)
       ) {
         Text(
-          selectedDate.format(DateTimeFormatter.ofPattern("MMMM uuuu", Locale.US)),
+          selectedDate.format(scheduleMonthYearFormat),
           fontFamily = PanelFontFamily,
           fontWeight = FontWeight.ExtraBold,
           fontSize = 22.sp,
@@ -397,89 +410,115 @@ private fun ConvexArchDateHeader(
           .fillMaxWidth()
           .height(PanelDims.capsuleHeightSelected + PanelDims.archSagitta + 6.dp)
       ) {
-        itemsIndexed(dayRange, key = { _, offset -> offset }) { index, offset ->
-          val date = today.plusDays(offset.toLong())
-          val isSelected = offset == selectedOffset
+        val pitchPx = with(density) { PanelDims.capsulePitch.toPx() }.coerceAtLeast(1f)
+        val widthPx = with(density) { capsuleWidth.toPx() }
+        val hSelectedPx = with(density) { PanelDims.capsuleHeightSelected.toPx() }
+        val hBesidePx = with(density) { PanelDims.capsuleHeightBeside.toPx() }
+        val hOuterPx = with(density) { PanelDims.capsuleHeightOuter.toPx() }
+        val radiusPx = with(density) { PanelDims.capsuleRadius.toPx() }
 
-          val normalizedDist by remember {
-            derivedStateOf {
-              val info = listState.layoutInfo
-              val vpCenter = (info.viewportStartOffset + info.viewportEndOffset) / 2f
-              val itemInfo = info.visibleItemsInfo.firstOrNull { it.index == index }
-              if (itemInfo != null) {
-                val itemCenter = itemInfo.offset + itemInfo.size / 2f
-                val pitchPx = with(density) { PanelDims.capsulePitch.toPx() }.coerceAtLeast(1f)
-                abs(itemCenter - vpCenter) / pitchPx
-              } else {
-                abs(offset - selectedOffset).toFloat()
-              }
+        itemsIndexed(dayRange, key = { _, offset -> offset }) { index, offset ->
+          val date = remember(today, offset) { today.plusDays(offset.toLong()) }
+          val dayText = remember(date) { date.dayOfMonth.toString() }
+          val weekdayText = remember(date) { date.dayOfWeek.getDisplayName(TextStyle.SHORT, Locale.US) }
+          val isSelected = offset == selectedOffset
+          val capsuleBg by animateColorAsState(
+            targetValue = if (isSelected) activeCapsuleBg else inactiveCapsuleBg,
+            animationSpec = tween(160),
+            label = "capsuleBg"
+          )
+
+          fun currentItemDist(): Float {
+            val info = listState.layoutInfo
+            val vpCenter = (info.viewportStartOffset + info.viewportEndOffset) / 2f
+            val itemInfo = info.visibleItemsInfo.firstOrNull { it.index == index }
+            return if (itemInfo != null) {
+              abs(itemInfo.offset + itemInfo.size / 2f - vpCenter) / pitchPx
+            } else {
+              abs(offset - selectedOffset).toFloat()
             }
           }
 
-          val t = normalizedDist.coerceIn(0f, 3f)
-          val targetHeight = when {
-            t <= 1f -> PanelDims.capsuleHeightSelected + (PanelDims.capsuleHeightBeside - PanelDims.capsuleHeightSelected) * t
-            t <= 2f -> PanelDims.capsuleHeightBeside + (PanelDims.capsuleHeightOuter - PanelDims.capsuleHeightBeside) * (t - 1f)
-            else -> PanelDims.capsuleHeightOuter + (capsuleWidth - PanelDims.capsuleHeightOuter) * (t - 2f)
+          fun currentItemU(): Float {
+            val info = listState.layoutInfo
+            val vpCenter = (info.viewportStartOffset + info.viewportEndOffset) / 2f
+            val itemInfo = info.visibleItemsInfo.firstOrNull { it.index == index }
+            val dx = if (itemInfo != null) {
+              (itemInfo.offset + itemInfo.size / 2f) - vpCenter
+            } else {
+              (offset - selectedOffset) * pitchPx
+            }
+            return (dx / halfViewportPx).coerceIn(-1.25f, 1.25f)
           }
-          val capsuleBg by animateColorAsState(
-            targetValue = if (isSelected) activeCapsuleBg else inactiveCapsuleBg,
-            animationSpec = tween(180),
-            label = "capsuleBg"
-          )
-          val capsuleHeight by animateDpAsState(
-            targetValue = targetHeight,
-            animationSpec = spring(dampingRatio = 0.82f, stiffness = 460f),
-            label = "capsuleH"
-          )
-          val weekdayAlpha = (1f - (t - 2.1f) * 1.4f).coerceIn(0f, 1f)
 
-          Column(
+          // Fixed layout size: ZERO relayout & ZERO recomposition while scrolling!
+          // Both the curved parabolic drop AND capsule-to-circle morph run purely on GPU draw/layer phases.
+          Box(
             modifier = Modifier
-              // Compute exact lower-curve vertical offset strictly on the GPU render layer!
-              // Bottom alignment starts at (h - bottomPad). Moving UP by (sagitta * (1 - u^2))
-              // hugs the EXACT quadratic curve at every scroll pixel.
-              .graphicsLayer {
-                val info = listState.layoutInfo
-                val vpCenter = (info.viewportStartOffset + info.viewportEndOffset) / 2f
-                val itemInfo = info.visibleItemsInfo.firstOrNull { it.index == index }
-                val u = if (itemInfo != null) {
-                  val itemCenter = itemInfo.offset + itemInfo.size / 2f
-                  ((itemCenter - vpCenter) / halfViewportPx).coerceIn(-1.25f, 1.25f)
-                } else {
-                  val approxX = (offset - selectedOffset) * with(density) { PanelDims.capsulePitch.toPx() }
-                  (approxX / halfViewportPx).coerceIn(-1.25f, 1.25f)
-                }
-                val curveLiftPx = sagittaPx * (1f - u * u)
-                translationY = -curveLiftPx
-              }
               .width(capsuleWidth)
-              .height(capsuleHeight)
-              .clip(RoundedCornerShape(PanelDims.capsuleRadius))
-              .background(capsuleBg)
+              .height(PanelDims.capsuleHeightSelected)
+              .graphicsLayer {
+                val u = currentItemU()
+                translationY = -(sagittaPx * (1f - u * u))
+              }
+              .drawBehind {
+                val t = currentItemDist().coerceIn(0f, 3f)
+                val pillH = when {
+                  t <= 1f -> hSelectedPx + (hBesidePx - hSelectedPx) * t
+                  t <= 2f -> hBesidePx + (hOuterPx - hBesidePx) * (t - 1f)
+                  else -> hOuterPx + (widthPx - hOuterPx) * (t - 2f)
+                }
+                val top = size.height - pillH
+                val corner = radiusPx.coerceAtMost(pillH / 2f)
+                drawRoundRect(
+                  color = capsuleBg,
+                  topLeft = Offset(0f, top),
+                  size = androidx.compose.ui.geometry.Size(size.width, pillH),
+                  cornerRadius = androidx.compose.ui.geometry.CornerRadius(corner, corner)
+                )
+              }
               .clickable {
                 onSelectOffset(offset)
                 scope.launch { listState.animateScrollToItem(index) }
               },
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center
+            contentAlignment = Alignment.BottomCenter
           ) {
-            Text(
-              date.dayOfMonth.toString(),
-              fontFamily = PanelFontFamily,
-              fontWeight = if (isSelected) FontWeight.ExtraBold else FontWeight.Bold,
-              fontSize = if (isSelected) 19.sp else if (t > 2.2f) 14.5.sp else 16.sp,
-              lineHeight = 20.sp,
-              color = if (isSelected) activeCapsuleInk else onHeader.copy(alpha = (0.90f - t * 0.14f).coerceAtLeast(0.48f))
-            )
-            if (weekdayAlpha > 0.05f) {
+            Column(
+              modifier = Modifier
+                .fillMaxWidth()
+                .graphicsLayer {
+                  val t = currentItemDist().coerceIn(0f, 3f)
+                  val pillH = when {
+                    t <= 1f -> hSelectedPx + (hBesidePx - hSelectedPx) * t
+                    t <= 2f -> hBesidePx + (hOuterPx - hBesidePx) * (t - 1f)
+                    else -> hOuterPx + (widthPx - hOuterPx) * (t - 2f)
+                  }
+                  val weekdayAlpha = (1f - (t - 2.1f) * 1.4f).coerceIn(0f, 1f)
+                  // Exact vertical centering inside the morphing pill using the Column's own measured height!
+                  translationY = -((pillH - size.height) / 2f) + (1f - weekdayAlpha) * 6f * this.density
+                },
+              horizontalAlignment = Alignment.CenterHorizontally,
+              verticalArrangement = Arrangement.Center
+            ) {
+              Text(
+                dayText,
+                fontFamily = PanelFontFamily,
+                fontWeight = if (isSelected) FontWeight.ExtraBold else FontWeight.Bold,
+                fontSize = if (isSelected) 19.sp else 16.sp,
+                lineHeight = 20.sp,
+                color = if (isSelected) activeCapsuleInk else onHeader.copy(alpha = 0.86f)
+              )
               Spacer(Modifier.height(2.dp))
               Text(
-                date.dayOfWeek.getDisplayName(TextStyle.SHORT, Locale.US),
+                weekdayText,
+                modifier = Modifier.graphicsLayer {
+                  val t = currentItemDist().coerceIn(0f, 3f)
+                  alpha = (1f - (t - 2.1f) * 1.4f).coerceIn(0f, 1f)
+                },
                 fontFamily = PanelFontFamily,
                 fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
                 fontSize = 11.5.sp,
-                color = (if (isSelected) activeCapsuleSub else onHeaderMuted.copy(alpha = (0.95f - t * 0.12f).coerceAtLeast(0.55f))).copy(alpha = weekdayAlpha)
+                color = if (isSelected) activeCapsuleSub else onHeaderMuted.copy(alpha = 0.9f)
               )
             }
           }
@@ -576,25 +615,15 @@ private fun TabbedLessonTimelineRow(
     null -> "Scheduled"
   }
 
+  // Keep each subject's OWN distinct color across Ended, Live, and Upcoming states!
+  // Same subject (e.g. Physics / Physics Lab) ALWAYS shares the same color; different subjects stay distinct.
   val tint = panelSubjectTint(slot.subject, palette.isDark)
-  val cardBg = if (palette.isDark) {
-    when {
-      isLive -> tint.edge.copy(alpha = 0.92f)
-      isEnded -> Color(0xFFBFE9A3)
-      else -> tint.wash.copy(alpha = 0.95f)
-    }
-  } else {
-    when {
-      isLive -> tint.edge
-      isEnded -> Color(0xFFD5F1BD)
-      else -> tint.wash
-    }
-  }
-  val inkOnCard = if (palette.isDark && !isLive && !isEnded) Color(0xFFF6F2FF) else Color(0xFF17161A)
-  val mutedOnCard = if (palette.isDark && !isLive && !isEnded) Color(0xFFC0B8D4) else Color(0xFF3E3A47)
-  val diamondBg = if (palette.isDark && !isLive && !isEnded) Color(0xFFF5F0FF) else Color(0xFF17161A)
-  val diamondIcon = if (palette.isDark && !isLive && !isEnded) Color(0xFF17161A) else cardBg
-  val dashColor = if (isLive) palette.yellow else palette.railDot
+  val cardBg = if (isLive) tint.edge else tint.wash
+  val inkOnCard = if (palette.isDark && !isLive) Color(0xFFF6F2FF) else Color(0xFF17161A)
+  val mutedOnCard = if (palette.isDark && !isLive) Color(0xFFC4BBD8) else Color(0xFF3E3A47)
+  val diamondBg = if (palette.isDark && !isLive) tint.edge.copy(alpha = 0.24f) else Color(0xFF17161A)
+  val diamondIcon = if (palette.isDark && !isLive) tint.edge else cardBg
+  val dashColor = if (isLive) tint.edge else palette.railDot
 
   Row(
     modifier = Modifier
@@ -664,7 +693,7 @@ private fun TabbedLessonTimelineRow(
                 .fillMaxWidth((percent / 100f).coerceIn(0.06f, 1f))
                 .fillMaxHeight()
                 .clip(CircleShape)
-                .background(if (isEnded) Color(0xFFBFE9A3) else if (isLive) palette.yellow else tint.edge)
+                .background(if (isEnded) (if (palette.isDark) tint.edge.copy(alpha = 0.85f) else tint.edge) else if (isLive) palette.yellow else tint.edge)
             )
           }
         }
@@ -683,6 +712,7 @@ private fun TabbedLessonTimelineRow(
       val radiusPx = with(LocalDensity.current) { 18.dp.toPx() }
       val joinPx = with(LocalDensity.current) { 16.dp.toPx() }
 
+      val tabPath = remember { Path() }
       Box(
         modifier = Modifier
           .fillMaxWidth()
@@ -690,21 +720,20 @@ private fun TabbedLessonTimelineRow(
             val w = size.width
             val h = size.height
             val tw = tabWidthPx.coerceAtMost(w * 0.48f)
-            val path = Path().apply {
-              moveTo(0f, radiusPx)
-              quadraticTo(0f, 0f, radiusPx, 0f)
-              lineTo(tw - joinPx, 0f)
-              quadraticTo(tw, 0f, tw + joinPx * 0.4f, tabHeightPx * 0.5f)
-              quadraticTo(tw + joinPx * 0.8f, tabHeightPx, tw + joinPx * 1.8f, tabHeightPx)
-              lineTo(w - radiusPx, tabHeightPx)
-              quadraticTo(w, tabHeightPx, w, tabHeightPx + radiusPx)
-              lineTo(w, h - radiusPx)
-              quadraticTo(w, h, w - radiusPx, h)
-              lineTo(radiusPx, h)
-              quadraticTo(0f, h, 0f, h - radiusPx)
-              close()
-            }
-            drawPath(path = path, color = cardBg)
+            tabPath.reset()
+            tabPath.moveTo(0f, radiusPx)
+            tabPath.quadraticTo(0f, 0f, radiusPx, 0f)
+            tabPath.lineTo(tw - joinPx, 0f)
+            tabPath.quadraticTo(tw, 0f, tw + joinPx * 0.4f, tabHeightPx * 0.5f)
+            tabPath.quadraticTo(tw + joinPx * 0.8f, tabHeightPx, tw + joinPx * 1.8f, tabHeightPx)
+            tabPath.lineTo(w - radiusPx, tabHeightPx)
+            tabPath.quadraticTo(w, tabHeightPx, w, tabHeightPx + radiusPx)
+            tabPath.lineTo(w, h - radiusPx)
+            tabPath.quadraticTo(w, h, w - radiusPx, h)
+            tabPath.lineTo(radiusPx, h)
+            tabPath.quadraticTo(0f, h, 0f, h - radiusPx)
+            tabPath.close()
+            drawPath(path = tabPath, color = cardBg)
           }
           .padding(start = 16.dp, end = 14.dp, top = 6.dp, bottom = 14.dp)
       ) {

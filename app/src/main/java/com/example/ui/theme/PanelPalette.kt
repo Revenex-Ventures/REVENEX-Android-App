@@ -70,22 +70,28 @@ data class SubjectTint(val wash: Color, val edge: Color)
  */
 object PanelSubjects {
   private val Mathematics = SubjectTint(Color(0xFFE3D9FF), Color(0xFFC3B2FF))
-  private val Physics = SubjectTint(Color(0xFFFFDFD3), Color(0xFFFFC0AE))
-  private val EnglishLiterature = SubjectTint(Color(0xFFFBE6B8), Color(0xFFF9DBA6))
-  private val SocialStudies = SubjectTint(Color(0xFFD5F1E1), Color(0xFFA8E6C1))
-  private val ComputerScience = SubjectTint(Color(0xFFD9E2EC), Color(0xFFB7C6D8))
-  private val PhysicalEducation = SubjectTint(Color(0xFFF1E2CB), Color(0xFFE0CDB4))
-  private val Neutral = SubjectTint(Color(0xFFF1EADF), Color(0xFFEFE5D6))
+  private val Physics = SubjectTint(Color(0xFFFFDFD3), Color(0xFFFFB7A1))
+  private val Chemistry = SubjectTint(Color(0xFFFCE0EC), Color(0xFFF2AECB))
+  private val Biology = SubjectTint(Color(0xFFD6F0EE), Color(0xFF96D6D1))
+  private val EnglishLiterature = SubjectTint(Color(0xFFFBE6B8), Color(0xFFF5CF84))
+  private val HindiLanguage = SubjectTint(Color(0xFFFFE5CC), Color(0xFFF5BC87))
+  private val SocialStudies = SubjectTint(Color(0xFFD5F1E1), Color(0xFF98DFB5))
+  private val ComputerScience = SubjectTint(Color(0xFFDCE9F8), Color(0xFFA0C4EB))
+  private val PhysicalEducation = SubjectTint(Color(0xFFF1E2CB), Color(0xFFDCC39E))
+  private val Neutral = SubjectTint(Color(0xFFF1EADF), Color(0xFFE2D7C5))
 
   fun of(subject: String): SubjectTint {
     val s = subject.trim().lowercase()
     return when {
       s.contains("math") -> Mathematics
-      s.contains("physics") || s.contains("chemistry") || s.contains("science") && !s.contains("social") && !s.contains("computer") -> Physics
-      s.contains("english") || s.contains("hindi") || s.contains("literature") || s.contains("language") -> EnglishLiterature
+      s.contains("chemistry") || s.contains("chem lab") || s == "chem" -> Chemistry
+      s.contains("biology") || s.contains("bio lab") || s.contains("botany") || s.contains("zoology") -> Biology
+      s.contains("physics") || (s.contains("science") && !s.contains("social") && !s.contains("computer")) -> Physics
+      s.contains("hindi") || s.contains("sanskrit") || s.contains("marathi") || s.contains("regional") -> HindiLanguage
+      s.contains("english") || s.contains("literature") || s.contains("language") -> EnglishLiterature
       s.contains("social") || s.contains("history") || s.contains("civics") || s.contains("geography") -> SocialStudies
-      s.contains("computer") || s.contains("python") || s.contains("coding") -> ComputerScience
-      s.contains("physical education") || s.contains("sport") -> PhysicalEducation
+      s.contains("computer") || s.contains("python") || s.contains("coding") || s.contains("it ") -> ComputerScience
+      s.contains("physical education") || s.contains("sport") || s.contains("pe ") -> PhysicalEducation
       else -> Neutral
     }
   }
@@ -301,11 +307,14 @@ fun panelSubjectTint(subject: String, dark: Boolean): SubjectTint {
   val s = subject.trim().lowercase()
   return when {
     s.contains("math") -> SubjectTint(Color(0xFF2B2447), PanelColors.Lavender)
-    s.contains("physics") || s.contains("chemistry") || (s.contains("science") && !s.contains("social") && !s.contains("computer")) -> SubjectTint(Color(0xFF3A211B), PanelColors.Coral)
-    s.contains("english") || s.contains("hindi") || s.contains("literature") || s.contains("language") -> SubjectTint(Color(0xFF362C12), Color(0xFFF9DBA6))
+    s.contains("chemistry") || s.contains("chem lab") || s == "chem" -> SubjectTint(Color(0xFF3E2031), Color(0xFFF2AECB))
+    s.contains("biology") || s.contains("bio lab") || s.contains("botany") || s.contains("zoology") -> SubjectTint(Color(0xFF173634), Color(0xFF8CD5CF))
+    s.contains("physics") || (s.contains("science") && !s.contains("social") && !s.contains("computer")) -> SubjectTint(Color(0xFF3A211B), PanelColors.Coral)
+    s.contains("hindi") || s.contains("sanskrit") || s.contains("marathi") || s.contains("regional") -> SubjectTint(Color(0xFF3A2818), Color(0xFFF5BC87))
+    s.contains("english") || s.contains("literature") || s.contains("language") -> SubjectTint(Color(0xFF362C12), Color(0xFFF5CF84))
     s.contains("social") || s.contains("history") || s.contains("civics") || s.contains("geography") -> SubjectTint(Color(0xFF173326), PanelColors.Mint)
-    s.contains("computer") || s.contains("python") || s.contains("coding") -> SubjectTint(Color(0xFF1E2A36), Color(0xFF8FA7BF))
-    s.contains("physical education") || s.contains("sport") -> SubjectTint(Color(0xFF31281E), Color(0xFFCBB294))
+    s.contains("computer") || s.contains("python") || s.contains("coding") || s.contains("it ") -> SubjectTint(Color(0xFF1B2B3D), Color(0xFF9AC2EC))
+    s.contains("physical education") || s.contains("sport") || s.contains("pe ") -> SubjectTint(Color(0xFF31281E), Color(0xFFCBB294))
     else -> SubjectTint(Color(0xFF242130), Color(0xFF3E394E))
   }
 }
