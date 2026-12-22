@@ -1,16 +1,24 @@
 package com.example.data.datasource
 
 import com.example.data.model.*
+import com.example.data.push.PushRegistrar
 import com.squareup.moshi.Moshi
 import com.squareup.moshi.kotlin.reflect.KotlinJsonAdapterFactory
 import io.github.jan.supabase.annotations.SupabaseExperimental
 import io.github.jan.supabase.auth.auth
+import io.github.jan.supabase.functions.functions
+import io.ktor.client.statement.bodyAsText
+import io.github.jan.supabase.auth.mfa.AuthenticatorAssuranceLevel
+import io.github.jan.supabase.auth.mfa.FactorType
 import io.github.jan.supabase.auth.providers.builtin.Email
 import io.github.jan.supabase.postgrest.from
 import io.github.jan.supabase.postgrest.postgrest
 import io.github.jan.supabase.postgrest.query.Count
 import io.github.jan.supabase.postgrest.query.Order
-import io.github.jan.supabase.realtime.selectAsFlow
+import io.github.jan.supabase.postgrest.query.filter.FilterOperator
+import io.github.jan.supabase.realtime.PostgresAction
+import io.github.jan.supabase.realtime.channel
+import io.github.jan.supabase.realtime.postgresChangeFlow
 import io.github.jan.supabase.realtime.realtime
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.*
@@ -72,6 +80,37 @@ data class SupabaseRow(
   val record_id: String = ""
 )
 
+@Serializable
+data class ChildTransportSummary(
+  val routeNumber: String? = null,
+  val routeName: String? = null,
+  val vehicleNumber: String? = null,
+  val pickupStartTime: String? = null,
+  val dropStartTime: String? = null,
+  val stops: List<String>? = null,
+)
+
+internal fun normalizedModelPayload(row: SupabaseRow, model: kotlin.reflect.KClass<*>): JsonObject {
+  val data = row.payload.toMutableMap()
+  data["id"] = JsonPrimitive(row.id)
+  data["schoolId"] = JsonPrimitive(row.school_id)
+  data["sessionId"] = JsonPrimitive(row.session_id)
+  if (model == FeeRecord::class) {
+    row.student_id?.let { data["studentId"] = JsonPrimitive(it) }
+  }
+  if (model == Student::class) {
+    data["feeStatus"] = JsonPrimitive("PENDING")
+    data["feePendingAmount"] = JsonPrimitive(0L)
+    data["feeSummaryAvailable"] = JsonPrimitive(false)
+  }
+  if (model == ExamSchedule::class) {
+    if (!data.containsKey("title")) data["title"] = data["name"] ?: JsonPrimitive("")
+    if (!data.containsKey("startDate")) data["startDate"] = data["examDate"] ?: JsonPrimitive("")
+    if (!data.containsKey("endDate")) data["endDate"] = data["examDate"] ?: JsonPrimitive("")
+  }
+  return JsonObject(data)
+}
+
 data class BackendSyncState(val busy: Boolean = false, val message: String = "", val failed: Boolean = false)
 
 /** Derive summaries only from rows already authorized by PostgreSQL RLS. */
@@ -129,17 +168,21 @@ class SupabaseDataSource : ErpDataSource {
     all[table].orEmpty().map { row -> decode<T>(row) }
   }
   private inline fun <reified T:Any> decode(row: SupabaseRow): T {
-    val data = row.payload.toMutableMap().apply {
-      put("id",JsonPrimitive(row.id)); put("schoolId",JsonPrimitive(row.school_id)); put("sessionId",JsonPrimitive(row.session_id))
-      if (T::class==Student::class) {
-        // Mandatory legacy model fields; real summaries are derived separately.
-        put("feeStatus",JsonPrimitive("PENDING")); put("feePendingAmount",JsonPrimitive(0L))
-        put("feeSummaryAvailable",JsonPrimitive(false))
-      }
-    }
-    return requireNotNull(moshi.adapter(T::class.java).fromJson(JsonObject(data).toString()))
+    val data = normalizedModelPayload(row, T::class)
+    return requireNotNull(moshi.adapter(T::class.java).fromJson(data.toString()))
   }
   private fun table(name: String) = rows.value[name].orEmpty()
+  suspend fun childTransport(studentId: String): ChildTransportSummary? {
+    requireSession()
+    check(user.value.role == UserRole.PARENT && table("students").any { it.id == studentId })
+    val revision = sessionRevision.get()
+    val value = client.postgrest.rpc("child_transport", buildJsonObject {
+      put("p_student", studentId)
+    }).decodeAs<JsonElement>()
+    check(authenticated && sessionRevision.get() == revision)
+    return if (value == JsonNull) null else SupabaseProvider.json.decodeFromJsonElement<ChildTransportSummary>(value)
+  }
+
   suspend fun refreshVerifiedPaymentData() {
     requireSession()
     listOf("fee_records","notifications","audit_logs").forEach { refresh(it) }
@@ -187,21 +230,46 @@ class SupabaseDataSource : ErpDataSource {
     validateAttendanceSummaryCompleteness(snapshot)
     return snapshot to available
   }
-  suspend fun authenticate(email: String, password: String) = lifecycleLock.withLock {
-    authenticateSession(email,password)
+  private val mfaPrompt = MutableStateFlow<PrincipalMfaPrompt?>(null)
+  val principalMfaPrompt = mfaPrompt.asStateFlow()
+  private var pendingPrincipal: SupabaseRow? = null
+  private var unverifiedFactor: String? = null
+  private var securityPendingFactor: Pair<String, String>? = null
+
+  private fun hasVerifiedAssurance() =
+    client.auth.mfa.getAuthenticatorAssuranceLevel().current == AuthenticatorAssuranceLevel.AAL2
+
+  suspend fun authenticate(email: String, password: String, schoolCode: String? = null): Boolean = lifecycleLock.withLock {
+    authenticateSession(email,password,schoolCode)
   }
   @OptIn(SupabaseExperimental::class)
-  private suspend fun authenticateSession(email: String, password: String) {
+  private suspend fun authenticateSession(email: String, password: String, schoolCode: String? = null): Boolean {
     SupabaseProvider.configuration.validate()
     liveJob?.cancelAndJoin()
     sessionRevision.incrementAndGet()
     rows.value=emptyMap();presentationStudent.value=""; authenticated=false;user.value=signedOutUser();activeSession="";capabilities.value=SchoolBackendCapabilities()
     runCatching { client.realtime.removeAllChannels() }
+    discardPendingMfa()
+    discardSecurityEnrollment()
+    securityPendingFactor = null
     client.auth.clearSession()
     syncState.value=BackendSyncState(true,"Signing in and loading school data…")
     var signInStage="auth"
     try {
-      client.auth.signInWith(Email) { this.email=email.trim(); this.password=password }
+      if (schoolCode == null) {
+        client.auth.signInWith(Email) { this.email=email.trim(); this.password=password }
+      } else {
+        val body = buildJsonObject {
+          put("school_code", schoolCode.trim())
+          put("login_id", email.trim())
+          put("password", password)
+        }
+        val response = client.functions.invoke("login-id", body = body)
+        check(response.status.value in 200..299) { "School Code, ID or password is incorrect, or ID sign-in is unavailable." }
+        val session = SupabaseProvider.json.decodeFromString<io.github.jan.supabase.auth.user.UserSession>(response.bodyAsText())
+        client.auth.importSession(session)
+        client.auth.retrieveUserForCurrentSession(updateSession = true)
+      }
       val uid = requireNotNull(client.auth.currentUserOrNull()).id
       signInStage="profile"
       val profile = client.from("profiles").select { filter { eq("id",uid) } }.decodeList<SupabaseRow>().singleOrNull() ?: error("School profile not provisioned")
@@ -211,77 +279,274 @@ class SupabaseDataSource : ErpDataSource {
         ?: error("This account role does not have a supported demo dashboard.")
       // Preserve the backend ADMIN identity, but never load or route its mobile portal.
       MobileRoleAccess.requireSupported(role)
-      user.value=UserProfile(uid,profile.name,profile.email,role,role.displayName,"",profile.name.split(" ").mapNotNull { it.firstOrNull() }.joinToString("").take(2),schoolId=profile.school_id)
-      activeSession=profile.session_id
-      signInStage="school data"
-      val snapshot=fetchSchoolSnapshot(user.value,activeSession){signInStage=it}
-      rows.value=snapshot.first
-      capabilities.value=snapshot.second
-      val students=table("students")
-      val own = students.firstOrNull { it.profile_id==uid } ?: if(role==UserRole.PARENT) students.firstOrNull() else null
-      val section = table("sections").firstOrNull { it.id==own?.section_id }
-        ?: if(role==UserRole.TEACHER) table("sections").firstOrNull() else null
-      val grade = table("classes").firstOrNull { it.id==section?.class_id }?.grade
-      user.value=user.value.copy(associatedStudentId=own?.id.orEmpty(),
-        associatedClass=if(grade!=null) "$grade-${section?.division}" else "",
-        associatedChildNames=if(role==UserRole.PARENT) students.map { it.id } else emptyList())
-      authenticated=true
-      syncState.value=BackendSyncState(message="School data loaded. Connecting live updates…")
-      val liveRevision=sessionRevision.get()
-      val ready=java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
-      val interrupted=java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
-      liveJob=CoroutineScope(Dispatchers.IO+SupervisorJob()).launch {
-        // Realtime is a hint, not a durable inbox. Re-read authorized rows after
-        // interrupted delivery; this child job is cancelled on every identity change.
-        launch {
-          while (isActive && sessionRevision.get()==liveRevision) {
-            delay(30_000)
-            try {
-              reconcileSchoolData()
-              if (sessionRevision.get()==liveRevision && !syncState.value.busy) {
-                syncState.value=BackendSyncState(message="School inbox and task data reconciled")
-              }
-            } catch (e: Exception) {
-              if (e is CancellationException) throw e
-              if (sessionRevision.get()==liveRevision) syncState.value=BackendSyncState(
-                message="Unable to refresh school updates. Displayed data may be stale; retrying automatically.",failed=true)
-            }
+      signInStage="MFA"
+      if (requiresPrincipalMfa(role, role == UserRole.PRINCIPAL && hasVerifiedAssurance())) {
+        preparePrincipalMfa(profile)
+        syncState.value=BackendSyncState(message="Authenticator verification required")
+        return false
+      }
+      finishSchoolSignIn(profile,role){signInStage=it}
+      return true
+    } catch (e: Exception) {
+      failSignIn(signInStage,e)
+    }
+  }
+
+  private suspend fun preparePrincipalMfa(profile: SupabaseRow) {
+    pendingPrincipal = profile
+    val prompt = withTimeoutOrNull(15_000) {
+      val verified = client.auth.mfa.retrieveFactorsForCurrentUser().filter { it.isVerified }
+      val choices = verified.filter { it.factorType == "totp" }.mapIndexed { index, factor ->
+        AuthenticatorChoice(factor.id, factor.friendlyName?.takeIf { it.isNotBlank() } ?: "Authenticator ${index + 1}")
+      }
+      if (choices.isNotEmpty()) {
+        PrincipalMfaPrompt(choices)
+      } else {
+        check(verified.isEmpty()) { "A verified factor exists but is unsupported on Android." }
+        val factor = client.auth.mfa.enroll(FactorType.TOTP)
+        unverifiedFactor = factor.id
+        PrincipalMfaPrompt(listOf(AuthenticatorChoice(factor.id,"New authenticator")), factor.data.secret, factor.data.uri)
+      }
+    } ?: error("Authenticator setup timed out.")
+    mfaPrompt.value = prompt
+  }
+
+  suspend fun verifyPrincipalMfa(factorId: String, code: String): Unit = lifecycleLock.withLock {
+    val profile = pendingPrincipal ?: error("Sign in again to verify your authenticator.")
+    check(mfaPrompt.value?.factors?.any { it.id == factorId } == true && isAuthenticatorCode(code)) {
+      "Choose an authenticator and enter its six-digit code."
+    }
+    if (client.auth.currentUserOrNull()?.id != profile.id) {
+      failSignIn("MFA",IllegalStateException("The sign-in session changed."))
+    }
+    try {
+      // Each attempt uses a fresh challenge, including a retry after a timeout.
+      val verified = withTimeoutOrNull(15_000) {
+        client.auth.mfa.createChallengeAndVerify(factorId,code)
+        isVerifiedPrincipalSession(profile.id,client.auth.currentUserOrNull()?.id,hasVerifiedAssurance())
+      } ?: false
+      check(verified)
+    } catch (e: CancellationException) {
+      throw e
+    } catch (_: Exception) {
+      error("Could not verify that code. Try a fresh code, or cancel and sign in again.")
+    }
+    unverifiedFactor = null
+    var stage = "school data"
+    try {
+      finishSchoolSignIn(profile,UserRole.PRINCIPAL){stage=it}
+      pendingPrincipal = null
+      mfaPrompt.value = null
+    } catch (e: Exception) {
+      failSignIn(stage,e)
+    }
+  }
+
+  private suspend fun discardPendingMfa() {
+    val pendingFactor = unverifiedFactor
+    val owner = pendingPrincipal?.id
+    unverifiedFactor = null
+    pendingPrincipal = null
+    mfaPrompt.value = null
+    if (pendingFactor != null && owner != null && client.auth.currentUserOrNull()?.id == owner) {
+      withContext(NonCancellable) {
+        runCatching { withTimeout(5_000) {
+          val factor = client.auth.mfa.retrieveFactorsForCurrentUser().firstOrNull { it.id == pendingFactor }
+          if (factor?.isVerified == false) client.auth.mfa.unenroll(pendingFactor)
+        } }
+      }
+    }
+  }
+
+  // ---- Verified authenticator management (same-account AAL2 session only) ----
+
+  private fun requireFactorManager(): String {
+    val actor = user.value
+    val sameUser = client.auth.currentUserOrNull()?.id == actor.id && actor.id.isNotBlank()
+    check(authenticated && canManagePrincipalFactors(actor.role, cloud = true, verified = hasVerifiedAssurance(), sameUser = sameUser)) {
+      "Sign in again to manage your authenticators."
+    }
+    return actor.id
+  }
+
+  suspend fun listAuthenticators(): List<AuthenticatorChoice> = lifecycleLock.withLock {
+    val owner = requireFactorManager()
+    val factors = withTimeout(15_000) { client.auth.mfa.retrieveFactorsForCurrentUser() }
+    check(requireFactorManager() == owner)
+    factors.filter { it.isVerified && it.factorType == "totp" }.mapIndexed { index, factor ->
+      AuthenticatorChoice(factor.id, factor.friendlyName?.takeIf { it.isNotBlank() } ?: "Authenticator ${index + 1}")
+    }
+  }
+
+  suspend fun beginAddAuthenticator(): AuthenticatorEnrollment = lifecycleLock.withLock {
+    val owner = requireFactorManager()
+    discardSecurityEnrollment()
+    check(securityPendingFactor == null && requireFactorManager() == owner)
+    withTimeout(15_000) {
+      val factor = client.auth.mfa.enroll(FactorType.TOTP)
+      securityPendingFactor = owner to factor.id
+      check(requireFactorManager() == owner)
+      AuthenticatorEnrollment(factor.id, factor.data.secret, factor.data.uri)
+    }
+  }
+
+  suspend fun confirmAddAuthenticator(factorId: String, code: String) = lifecycleLock.withLock {
+    val owner = requireFactorManager()
+    check(securityPendingFactor == (owner to factorId) && isAuthenticatorCode(code))
+    val verified = withTimeoutOrNull(15_000) {
+      client.auth.mfa.createChallengeAndVerify(factorId, code)
+      isVerifiedPrincipalSession(owner, client.auth.currentUserOrNull()?.id, hasVerifiedAssurance())
+    } ?: false
+    check(verified)
+    securityPendingFactor = null
+  }
+
+  suspend fun removeAuthenticator(factorId: String) = lifecycleLock.withLock {
+    val owner = requireFactorManager()
+    withTimeout(15_000) {
+      val verified = client.auth.mfa.retrieveFactorsForCurrentUser()
+        .filter { it.isVerified && it.factorType == "totp" }
+        .map { it.id }
+      check(requireFactorManager() == owner && canRemoveAuthenticator(factorId, verified))
+      client.auth.mfa.unenroll(factorId)
+    }
+    Unit
+  }
+
+  suspend fun cancelAddAuthenticator(factorId: String) = lifecycleLock.withLock {
+    if (securityPendingFactor?.second == factorId) discardSecurityEnrollment()
+  }
+
+  private suspend fun discardSecurityEnrollment() {
+    val (owner, factorId) = securityPendingFactor ?: return
+    securityPendingFactor = null
+    if (client.auth.currentUserOrNull()?.id != owner) return
+    withContext(NonCancellable) {
+      runCatching {
+        withTimeout(5_000) {
+          val pending = client.auth.mfa.retrieveFactorsForCurrentUser().firstOrNull { it.id == factorId }
+          // Verification might have succeeded remotely even if its response never arrived.
+          if (pending?.isVerified == false && client.auth.currentUserOrNull()?.id == owner) {
+            client.auth.mfa.unenroll(factorId)
           }
         }
-        tables.forEach { name ->
-          launch {
-            client.from(name).selectAsFlow(SupabaseRow::id)
-              .retryWhen { _, attempt ->
-                if(sessionRevision.get()!=liveRevision) return@retryWhen false
-                interrupted.add(name)
-                syncState.value=BackendSyncState(message="Live sync interrupted. Retrying; displayed data may be stale. Reopen Supabase demo if access has changed.",failed=true)
-                delay(minOf(30000L,1000L*(attempt+1))); true
-              }.collect { updated ->
-                if(sessionRevision.get()!=liveRevision) return@collect
-                // Realtime's local cache can retain rows after scope changes. Re-read through RLS.
-                refresh(name)
-                ready.add(name)
-                val recovered=interrupted.remove(name)
-                if(ready.size==tables.size && interrupted.isEmpty() && !syncState.value.busy &&
-                  (recovered || syncState.value.message.contains("Connecting live updates"))) {
-                  syncState.value=BackendSyncState(message="School data loaded • in-app updates enabled")
-                }
-              }
+      }.onFailure {
+        // Retry this known enrollment before the next add or when signing out.
+        securityPendingFactor = owner to factorId
+      }
+    }
+  }
+
+  private suspend fun failSignIn(stage: String, e: Exception): Nothing {
+    discardPendingMfa()
+    liveJob?.cancel()
+    liveJob = null
+    authenticated = false
+    rows.value = emptyMap()
+    capabilities.value=SchoolBackendCapabilities()
+    user.value = signedOutUser()
+    activeSession = ""
+    withContext(NonCancellable){runCatching{withTimeout(5000){client.realtime.removeAllChannels();client.auth.clearSession()}}}
+    if(e is CancellationException){syncState.value=BackendSyncState();throw e}
+    syncState.value = BackendSyncState(message = supabaseSignInFailure(stage,e), failed = true)
+    throw IllegalStateException(syncState.value.message)
+  }
+
+  @OptIn(SupabaseExperimental::class, ExperimentalCoroutinesApi::class)
+  private suspend fun finishSchoolSignIn(profile: SupabaseRow, role: UserRole, beforeRead: (String) -> Unit) {
+    val uid = profile.id
+    if (role == UserRole.PRINCIPAL) {
+      check(isVerifiedPrincipalSession(uid,client.auth.currentUserOrNull()?.id,hasVerifiedAssurance())) {
+        "Authenticator verification is required."
+      }
+    }
+    val actor=UserProfile(uid,profile.name,profile.email,role,role.displayName,"",profile.name.split(" ").mapNotNull { it.firstOrNull() }.joinToString("").take(2),schoolId=profile.school_id)
+    beforeRead("school data")
+    val snapshot=fetchSchoolSnapshot(actor,profile.session_id,beforeRead)
+    if (role == UserRole.PRINCIPAL) {
+      check(isVerifiedPrincipalSession(uid,client.auth.currentUserOrNull()?.id,hasVerifiedAssurance())) {
+        "Authenticator verification is required."
+      }
+    }
+    activeSession=profile.session_id
+    rows.value=snapshot.first
+    capabilities.value=snapshot.second
+    val students=table("students")
+    val own = students.firstOrNull { it.profile_id==uid } ?: if(role==UserRole.PARENT) students.firstOrNull() else null
+    val section = table("sections").firstOrNull { it.id==own?.section_id }
+      ?: if(role==UserRole.TEACHER) table("sections").firstOrNull() else null
+    val grade = table("classes").firstOrNull { it.id==section?.class_id }?.grade
+    authenticated=true
+    user.value=actor.copy(associatedStudentId=own?.id.orEmpty(),
+      associatedClass=if(grade!=null) "$grade-${section?.division}" else "",
+      associatedChildNames=if(role==UserRole.PARENT) students.map { it.id } else emptyList())
+    PushRegistrar.registerAsync()
+    syncState.value=BackendSyncState(message="School data loaded. Connecting live updates…")
+    val liveRevision=sessionRevision.get()
+    liveJob=CoroutineScope(Dispatchers.IO+SupervisorJob()).launch {
+      // Realtime is a hint, not a durable inbox. Re-read authorized rows after
+      // interrupted delivery; this child job is cancelled on every identity change.
+      launch {
+        while (isActive && sessionRevision.get()==liveRevision) {
+          delay(30_000)
+          try {
+            reconcileSchoolData()
+            if (sessionRevision.get()==liveRevision && !syncState.value.busy) {
+              syncState.value=BackendSyncState(message="School inbox and task data reconciled")
+            }
+          } catch (e: Exception) {
+            if (e is CancellationException) throw e
+            if (sessionRevision.get()==liveRevision) syncState.value=BackendSyncState(
+              message="Unable to refresh school updates. Displayed data may be stale; retrying automatically.",failed=true)
           }
         }
       }
-    } catch (e: Exception) {
-      liveJob?.cancel()
-      liveJob = null
-      authenticated = false
-      rows.value = emptyMap()
-      capabilities.value=SchoolBackendCapabilities()
-      user.value = signedOutUser()
-      activeSession = ""
-      withContext(NonCancellable){runCatching{withTimeout(5000){client.realtime.removeAllChannels();client.auth.clearSession()}}}
-      if(e is CancellationException){syncState.value=BackendSyncState();throw e}
-      syncState.value = BackendSyncState(message = supabaseSignInFailure(signInStage,e), failed = true)
-      throw IllegalStateException(syncState.value.message)
+      // DELETE messages do not have row-level authorization in Postgres Changes.
+      // Periodic and foreground reconciliation above handles removals through RLS.
+      val channel = client.channel("school:${actor.schoolId}:${profile.session_id}")
+      try {
+        for (name in tables) {
+          val inserts = channel.postgresChangeFlow<PostgresAction.Insert>(schema = "public") {
+            table = name
+            filter("school_id", FilterOperator.EQ, actor.schoolId)
+          }
+          val updates = channel.postgresChangeFlow<PostgresAction.Update>(schema = "public") {
+            table = name
+            filter("school_id", FilterOperator.EQ, actor.schoolId)
+          }
+          launch(start = CoroutineStart.UNDISPATCHED) {
+            merge(inserts, updates).conflate().collect {
+              if (sessionRevision.get() != liveRevision) return@collect
+              try {
+                refresh(name)
+              } catch (e: CancellationException) {
+                throw e
+              } catch (_: Exception) {
+                if (sessionRevision.get() == liveRevision) {
+                  syncState.value = BackendSyncState(message = "Live refresh failed. The next school sync will retry.", failed = true)
+                }
+              }
+            }
+          }
+        }
+        try {
+          withTimeout(15_000) { channel.subscribe(blockUntilSubscribed = true) }
+          if (sessionRevision.get() == liveRevision && !syncState.value.busy) {
+            syncState.value = BackendSyncState(message = "School data loaded • live updates connected")
+          }
+        } catch (_: TimeoutCancellationException) {
+          if (sessionRevision.get() == liveRevision) syncState.value = BackendSyncState(
+            message = "Live connection is delayed. School data refresh will continue.")
+        } catch (e: CancellationException) {
+          throw e
+        } catch (_: Exception) {
+          if (sessionRevision.get() == liveRevision) syncState.value = BackendSyncState(
+            message = "Live connection is unavailable. School data refresh will continue.")
+        }
+        awaitCancellation()
+      } finally {
+        withContext(NonCancellable) { runCatching { withTimeout(5_000) { client.realtime.removeChannel(channel) } } }
+      }
     }
   }
   private var activeSession=""
@@ -320,6 +585,10 @@ class SupabaseDataSource : ErpDataSource {
   override suspend fun login(email:String,role:UserRole,name:String):Unit=error("Use your Supabase email and password.")
   override suspend fun logout() = lifecycleLock.withLock {
     sessionRevision.incrementAndGet()
+    discardPendingMfa()
+    discardSecurityEnrollment()
+    securityPendingFactor = null
+    if (authenticated) PushRegistrar.unregister()
     liveJob?.cancelAndJoin();liveJob=null;authenticated=false;rows.value=emptyMap();presentationStudent.value="";user.value=signedOutUser();activeSession=""
     syncState.value=BackendSyncState();capabilities.value=SchoolBackendCapabilities()
     runCatching { client.realtime.removeAllChannels() }

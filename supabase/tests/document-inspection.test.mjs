@@ -89,6 +89,12 @@ test('errors never expose service responses, credentials or metadata',async()=>{
  const {deps}=fixture();deps.confirm=async()=>{throw Error('PRIVATE_RESPONSE_SENTINEL');};const response=await handleDocumentInspection(request(),deps);
  assert.equal(response.status,503);assert.equal((await response.text()).includes('PRIVATE_RESPONSE_SENTINEL'),false);
 });
+
+test('a non-retrying object-version conflict returns 409 without exposing the upstream error',async()=>{
+ const {deps}=fixture();deps.confirm=async()=>{throw Object.assign(Error('PRIVATE_OBJECT_DETAIL'),{code:'PT409'});};
+ const response=await handleDocumentInspection(request(),deps);
+ assert.equal(response.status,409);assert.equal((await response.text()).includes('PRIVATE_OBJECT_DETAIL'),false);
+});
 test('service adapter uses caller authorization to download and service authorization only for protected RPCs',async()=>{
  const seen=[];const deps=createInspectionDependencies({SUPABASE_URL:'https://example.supabase.co',SUPABASE_ANON_KEY:'public-test',SUPABASE_SERVICE_ROLE_KEY:'server-test'},async(url,init)=>{
   seen.push({url,init});return Response.json(url.includes('file_metadata')?[{id:file}]:{validated:true});

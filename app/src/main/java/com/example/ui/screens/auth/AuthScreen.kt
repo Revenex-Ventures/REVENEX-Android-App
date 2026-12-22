@@ -53,6 +53,7 @@ private enum class Portal(val label: String, val detail: String) {
 @Composable
 fun AuthScreen(repository: ErpDataRepository, onLoginSuccess: () -> Unit) {
   val mode by repository.dataMode.collectAsState()
+  val principalMfa by repository.principalMfaPrompt.collectAsState()
   var portalName by rememberSaveable { mutableStateOf<String?>(null) }
   val portal = Portal.entries.firstOrNull { it.name == portalName }
   var demo by rememberSaveable { mutableStateOf(false) }
@@ -60,24 +61,47 @@ fun AuthScreen(repository: ErpDataRepository, onLoginSuccess: () -> Unit) {
   var busy by remember { mutableStateOf(false) }
   var error by remember { mutableStateOf<String?>(null) }
   var email by rememberSaveable { mutableStateOf("") }
+  var useSchoolId by rememberSaveable { mutableStateOf(false) }
+  var schoolCode by rememberSaveable { mutableStateOf("") }
+  var loginId by rememberSaveable { mutableStateOf("") }
   // Password intentionally does not survive process/activity recreation.
   var password by remember { mutableStateOf("") }
   var visible by remember { mutableStateOf(false) }
   var help by remember { mutableStateOf(false) }
+  var forgot by rememberSaveable { mutableStateOf(false) }
   val focus = LocalFocusManager.current
   val back: () -> Unit = { if (!busy) { portalName=null;demo=false;password="";error=null } }
   BackHandler(portal != null || demo) { back() }
   val signIn: () -> Unit = {
-    if (!busy && email.isNotBlank() && password.isNotBlank()) {
+    if (!busy && (if (useSchoolId) schoolCode.isNotBlank() && loginId.isNotBlank() else email.isNotBlank()) && password.isNotBlank()) {
       focus.clearFocus();busy=true;error=null
       if (mode != DataMode.SUPABASE_DEMO) repository.setDataMode(DataMode.SUPABASE_DEMO)
       // No portal, role, school or child identifier is passed to authentication.
-      repository.loginWithSupabase(email.trim(), password) { ok, message ->
+      val result: (Boolean, String?) -> Unit = { ok, message ->
         busy=false
-        if (ok) { password="";onLoginSuccess() } else error=message ?: "Sign-in was not confirmed. Check your connection and account."
+        password=""
+        if (ok) onLoginSuccess() else error=message
       }
+      if (useSchoolId) repository.loginWithSchoolId(schoolCode, loginId, password, result)
+      else repository.loginWithSupabase(email.trim(), password, result)
     }
   }
+  principalMfa?.let { prompt ->
+    PrincipalMfaScreen(prompt, busy, error, onCancel = {
+      busy=true
+      repository.cancelPrincipalMfa { busy=false;error=null }
+    }, onVerify = { factorId, code ->
+      if (!busy) {
+        busy=true;error=null
+        repository.verifyPrincipalMfa(factorId, code) { ok, message ->
+          busy=false
+          if (ok) onLoginSuccess() else error=message
+        }
+      }
+    })
+    return
+  }
+  if (forgot) { ForgotPasswordScreen(if (useSchoolId) "" else email) { forgot=false }; return }
   Surface(Modifier.fillMaxSize(),color=MaterialTheme.colorScheme.background) {
     if (portal == null && !demo) {
       PhotoPortalEntry(onPortal={portalName=it.name},onDemo={demo=true})
@@ -119,18 +143,27 @@ fun AuthScreen(repository: ErpDataRepository, onLoginSuccess: () -> Unit) {
                   val fieldContainer=if(MaterialTheme.colorScheme.background.luminance()>.5f)EntryTokens.fieldLight else MaterialTheme.colorScheme.surfaceVariant
                   val fieldColors=TextFieldDefaults.colors(focusedContainerColor=fieldContainer,unfocusedContainerColor=fieldContainer,
                     focusedIndicatorColor=Color.Transparent,unfocusedIndicatorColor=Color.Transparent,disabledIndicatorColor=Color.Transparent)
-                  TextField(email,{email=it;error=null},Modifier.fillMaxWidth().testTag("login_email"),label={Text("Email")},singleLine=true,enabled=!busy,leadingIcon={Icon(Icons.Default.AlternateEmail,null)},
+                  TextButton(onClick={useSchoolId=!useSchoolId;error=null},enabled=!busy) {
+                    Text(if (useSchoolId) "Sign in with email instead" else "Sign in with school ID")
+                  }
+                  if (useSchoolId) {
+                    TextField(schoolCode,{schoolCode=it;error=null},Modifier.fillMaxWidth(),label={Text("School code")},singleLine=true,enabled=!busy,colors=fieldColors)
+                    TextField(loginId,{loginId=it;error=null},Modifier.fillMaxWidth(),label={Text("Student or teacher ID")},singleLine=true,enabled=!busy,colors=fieldColors)
+                  } else TextField(email,{email=it;error=null},Modifier.fillMaxWidth().testTag("login_email"),label={Text("Email")},singleLine=true,enabled=!busy,leadingIcon={Icon(Icons.Default.AlternateEmail,null)},
                     trailingIcon={if(email.isNotBlank())IconButton(onClick={email=""},enabled=!busy){Icon(Icons.Default.Close,"Clear email")}},
                     keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Email,imeAction=ImeAction.Next),shape=RoundedCornerShape(Radius.input),colors=fieldColors)
                   TextField(password,{password=it;error=null},Modifier.fillMaxWidth().testTag("login_password"),label={Text("Password")},singleLine=true,enabled=!busy,leadingIcon={Icon(Icons.Default.Lock,null)},
                     visualTransformation=if(visible)VisualTransformation.None else PasswordVisualTransformation(),trailingIcon={IconButton(onClick={visible=!visible},enabled=!busy){Icon(if(visible)Icons.Default.VisibilityOff else Icons.Default.Visibility,if(visible)"Hide password" else "Show password")}},
                     keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Password,imeAction=ImeAction.Done),keyboardActions=KeyboardActions(onDone={signIn()}),shape=RoundedCornerShape(Radius.input),colors=fieldColors)
                   error?.let {message->Surface(color=MaterialTheme.colorScheme.errorContainer,shape=RoundedCornerShape(Radius.sm)){Text(message,Modifier.padding(Spacing.md12),style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onErrorContainer)}}
-                  Button(onClick=signIn,enabled=!busy&&email.isNotBlank()&&password.isNotBlank(),modifier=Modifier.fillMaxWidth().heightIn(min=Spacing.xxxl48).testTag("submit_supabase_login"),shape=RoundedCornerShape(Radius.input)) {
+                  Button(onClick=signIn,enabled=!busy&&(if(useSchoolId) schoolCode.isNotBlank()&&loginId.isNotBlank() else email.isNotBlank())&&password.isNotBlank(),modifier=Modifier.fillMaxWidth().heightIn(min=Spacing.xxxl48).testTag("submit_supabase_login"),shape=RoundedCornerShape(Radius.input)) {
                     if(busy){CircularProgressIndicator(Modifier.size(Spacing.xl20),strokeWidth=2.dp);Spacer(Modifier.width(Spacing.sm8))}
                     Text(if(busy)"Signing in…" else "Sign in")
                   }
-                  TextButton(onClick={help=true},enabled=!busy){Text("Sign-in help")}
+                  Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween) {
+                    TextButton(onClick={forgot=true},enabled=!busy,modifier=Modifier.testTag("forgot_password")){Text("Forgot password?")}
+                    TextButton(onClick={help=true},enabled=!busy){Text("Sign-in help")}
+                  }
                 }
                 HorizontalDivider()
                 Column(verticalArrangement=Arrangement.spacedBy(Spacing.sm8)) {

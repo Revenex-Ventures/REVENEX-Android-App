@@ -58,12 +58,14 @@ class SupabaseDataIntegrationTest {
     assertTrue(runCatching { SupabaseFileStore.resolveUrl("http://example.com/file") }.isFailure)
     assertTrue(runCatching { SupabaseFileStore.resolveUrl("javascript:alert(1)") }.isFailure)
   }
-  @Test fun firebaseComponentsAreAbsent() {
+  @Test fun retiredFirebaseBackendsAreAbsent() {
     val context=androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>()
     val flags=android.content.pm.PackageManager.GET_PROVIDERS or android.content.pm.PackageManager.GET_SERVICES or android.content.pm.PackageManager.GET_RECEIVERS
     val info=context.packageManager.getPackageInfo(context.packageName,flags)
     val names=info.providers.orEmpty().map { it.name } + info.services.orEmpty().map { it.name } + info.receivers.orEmpty().map { it.name }
-    assertTrue(names.none { it.startsWith("com.google.firebase.") || it.endsWith("MyFirebaseMessagingService") })
+    // FCM is the only allowed Firebase product; the retired backends must stay off the classpath.
+    assertTrue(names.any { it == "com.example.data.push.RevenexMessagingService" })
+    assertTrue(runCatching { Class.forName("com.google.firebase.messaging.RemoteMessage") }.isSuccess)
     assertTrue(runCatching { Class.forName("com.google.firebase.auth.FirebaseAuth") }.isFailure)
   }
 }

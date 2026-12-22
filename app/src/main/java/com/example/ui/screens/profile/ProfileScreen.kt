@@ -34,6 +34,12 @@ fun ProfileScreen(repository: ErpDataRepository, onBack: () -> Unit, onNavigateT
   var details by remember { mutableStateOf(false) }
   var help by remember { mutableStateOf(false) }
   var security by remember(user.id) {mutableStateOf(false)}
+  var manageAuthenticators by remember(user.id, cloud) { mutableStateOf(false) }
+  val canManageAuthenticators = cloud && user.role == UserRole.PRINCIPAL && user.id.isNotBlank()
+  if (canManageAuthenticators && manageAuthenticators) {
+    AuthenticatorSettings(repository.supabaseDataSource, onBack = { manageAuthenticators = false })
+    return
+  }
   Scaffold(topBar={TopAppBar(title={Text("Settings",style=MaterialTheme.typography.titleMedium,fontWeight=FontWeight.Bold)},navigationIcon={IconButton(onClick=onBack){Icon(Icons.Default.ArrowBack,"Back")}})}) { padding ->
     LazyColumn(Modifier.fillMaxSize().padding(padding).testTag("profile_screen_list"),contentPadding=PaddingValues(Spacing.screenPadding),verticalArrangement=Arrangement.spacedBy(Spacing.xl24)) {
       item { SchoolGroup {
@@ -64,6 +70,10 @@ fun ProfileScreen(repository: ErpDataRepository, onBack: () -> Unit, onNavigateT
         }
       } }
       item {SchoolGroup {
+        if (canManageAuthenticators) {
+          SchoolRow("Authenticators", "Add or replace a verified authenticator", Icons.Default.Security, { manageAuthenticators = true })
+          HorizontalDivider()
+        }
         SchoolRow("App lock",if(locked)"On" else "Off",Icons.Default.Fingerprint,{security=true})
         HorizontalDivider()
         SchoolRow("School",if(cloud)"ID …${user.schoolId.takeLast(6)} · Session …${session.takeLast(6)}" else "Revenex Public School · sample",Icons.Default.School,{details=true})

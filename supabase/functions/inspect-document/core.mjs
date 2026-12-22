@@ -107,7 +107,7 @@ export async function handleDocumentInspection(request,deps){
  }catch(error){
   if(error instanceof InspectionError)return json({message:error.message},error.status);
   if(error?.code==='42501')return json({message:'Document access denied.'},403);
-  if(['23514','40001'].includes(error?.code))return json({message:'Document changed or is unavailable. Retry inspection.'},409);
+  if(['23514','PT409','40001'].includes(error?.code))return json({message:'Document changed or is unavailable. Retry inspection.'},409);
   return json({message:'Document inspection unavailable. No content approval was assumed.'},503);
  }
 }

@@ -15,5 +15,6 @@ internal fun supabaseSignInFailure(stage: String, error: Throwable): String {
   }
   if(stage=="profile") return "Sign-in succeeded, but the school profile is missing or inaccessible. The operator must link this Auth user in profiles with a school, session and role (run the demo seed for the four demo accounts)."
   if(stage=="role") return "Sign-in succeeded, but this account has no supported Android role. Ask the school operator to check its profile."
+  if(stage=="MFA") return "Sign-in could not verify an authenticator. Sign in again or ask your school administrator for help."
   return "Sign-in succeeded, but school data could not load ($stage). Ask the operator to check the numbered SQL migrations and access policies. No local sample data was substituted."
 }

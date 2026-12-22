@@ -38,6 +38,9 @@ class ErpDataRepository private constructor() {
 
   val demoDataSource = LocalDemoDataSource()
   val supabaseDataSource by lazy { SupabaseDataSource() }
+  val principalMfaPrompt get() = supabaseDataSource.principalMfaPrompt
+  private var schoolSignInInProgress = false
+  fun hasSchoolAuthInProgress() = schoolSignInInProgress || principalMfaPrompt.value != null
   private val _backendState = MutableStateFlow(BackendSyncState())
   val backendState: StateFlow<BackendSyncState> = _backendState.asStateFlow()
   private val _backendCapabilities=MutableStateFlow(SchoolBackendCapabilities())
@@ -400,13 +403,44 @@ class ErpDataRepository private constructor() {
   }
 
   fun loginWithSupabase(email: String, password: String, onResult: (Boolean, String?) -> Unit) {
+    completeSchoolSignIn(onResult) { supabaseDataSource.authenticate(email, password) }
+  }
+
+  fun loginWithSchoolId(schoolCode: String, loginId: String, password: String, onResult: (Boolean, String?) -> Unit) {
+    completeSchoolSignIn(onResult) { supabaseDataSource.authenticate(loginId, password, schoolCode) }
+  }
+
+  fun verifyPrincipalMfa(factorId: String, code: String, onResult: (Boolean, String?) -> Unit) {
+    completeSchoolSignIn(onResult) {
+      supabaseDataSource.verifyPrincipalMfa(factorId, code)
+      true
+    }
+  }
+
+  fun cancelPrincipalMfa(onDone: () -> Unit) {
+    repositoryScope.launch {
+      try { supabaseDataSource.logout() }
+      finally { onDone() }
+    }
+  }
+
+  private fun completeSchoolSignIn(onResult: (Boolean, String?) -> Unit, signIn: suspend () -> Boolean) {
+    if (schoolSignInInProgress) {
+      onResult(false, "School sign-in is already in progress.")
+      return
+    }
+    schoolSignInInProgress = true
     repositoryScope.launch {
       try {
         check(_dataMode.value == DataMode.SUPABASE_DEMO)
-        supabaseDataSource.authenticate(email, password)
+        val complete = signIn()
         if (_dataMode.value != DataMode.SUPABASE_DEMO) {
           supabaseDataSource.logout()
           onResult(false,"Mode changed. Please sign in again.")
+          return@launch
+        }
+        if (!complete) {
+          onResult(false, null)
           return@launch
         }
         _currentUser.value = supabaseDataSource.getCurrentUserFlow().first()
@@ -415,6 +449,8 @@ class ErpDataRepository private constructor() {
       } catch (e: Exception) {
         if (e is CancellationException) throw e
         onResult(false, e.message ?: "Supabase sign-in failed.")
+      } finally {
+        schoolSignInInProgress = false
       }
     }
   }

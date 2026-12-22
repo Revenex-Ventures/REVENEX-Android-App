@@ -1,5 +1,7 @@
 # Verification utilities
 
+The [14 December hosted verification record](../docs/HOSTED_SHOWCASE_2026-12-14.md) adds opt-in Debug/Review adapter tests and current artifact hashes. Review cloud JVM acceptance uses `-PrevenexReviewUnitTests=true`; offline delivery uses `-PrevenexOfflineReview=true` separately. Keep credential fixtures ignored. Source/hosted release reconciliation is owned by the Admin repository's 57-migration manifest.
+
 | Script | Purpose |
 |---|---|
 | `write_public_android_config.py` | Write only public Android Supabase configuration from CI variables |

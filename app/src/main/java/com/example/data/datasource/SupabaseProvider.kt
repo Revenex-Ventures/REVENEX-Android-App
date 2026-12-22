@@ -3,6 +3,8 @@ package com.example.data.datasource
 import com.example.BuildConfig
 import io.github.jan.supabase.createSupabaseClient
 import io.github.jan.supabase.auth.Auth
+import io.github.jan.supabase.auth.MemorySessionManager
+import io.github.jan.supabase.auth.MemoryCodeVerifierCache
 import io.github.jan.supabase.postgrest.Postgrest
 import io.github.jan.supabase.realtime.Realtime
 import io.github.jan.supabase.functions.Functions
@@ -28,13 +30,31 @@ data class SupabaseConfiguration(val url: String, val publishableKey: String) {
 object SupabaseProvider {
   val json=Json { ignoreUnknownKeys=true; encodeDefaults=true }
   val configuration get() = SupabaseConfiguration(BuildConfig.SUPABASE_URL, BuildConfig.SUPABASE_PUBLISHABLE_KEY)
+  // Separate from the school client so recovery cannot replace its active identity.
+  val recoveryClient by lazy {
+    configuration.validate()
+    createSupabaseClient(configuration.url, configuration.publishableKey) {
+      defaultSerializer=KotlinXSerializer(SupabaseProvider.json)
+      install(Auth) {
+        sessionManager = MemorySessionManager()
+        alwaysAutoRefresh = false
+        flowType = io.github.jan.supabase.auth.FlowType.PKCE
+        autoLoadFromStorage = false
+        autoSaveToStorage = false
+      }
+    }
+  }
   val client by lazy {
     configuration.validate()
     createSupabaseClient(configuration.url, configuration.publishableKey) {
       defaultSerializer=KotlinXSerializer(SupabaseProvider.json)
       install(Auth) {
         // Demo sessions are memory-only: no refresh tokens in backups/preferences.
+        sessionManager = MemorySessionManager()
+        codeVerifierCache = MemoryCodeVerifierCache()
         alwaysAutoRefresh = true
+        // PKCE: recovery links carry a one-time code, never tokens.
+        flowType = io.github.jan.supabase.auth.FlowType.PKCE
         autoLoadFromStorage = false
         autoSaveToStorage = false
       }
