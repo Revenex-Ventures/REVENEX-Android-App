@@ -8,6 +8,6 @@
     "test:edge": "node razorpay-edge.test.mjs"
   },
   "devDependencies": {
-    "@electric-sql/pglite": "0.5.10"
+    "@electric-sql/pglite": "0.6.3"
   }
 }
