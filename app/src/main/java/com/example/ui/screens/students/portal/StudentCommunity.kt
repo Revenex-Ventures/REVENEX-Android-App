@@ -724,6 +724,9 @@ internal fun studentInboxEntries(actor: UserProfile, entries: List<ErpNotificati
   val dark = LocalStudentDark.current
   val palette = panelPalette(dark)
   val student = ownStudent(repository)
+  val assignments by repository.assignments.collectAsState()
+  val reports by repository.reportCards.collectAsState()
+  val notices by repository.notices.collectAsState()
   val context = LocalContext.current
   var correction by remember { mutableStateOf(false) }
   if (student == null) {
@@ -749,109 +752,126 @@ internal fun studentInboxEntries(actor: UserProfile, entries: List<ErpNotificati
     )
   }
 
-  LazyColumn(
-    Modifier
-      .fillMaxSize()
-      .background(palette.canvas)
-      .testTag("student_profile"),
-    contentPadding = PaddingValues(bottom = 116.dp),
-    verticalArrangement = Arrangement.spacedBy(12.dp)
+  val ownWork = assignments.filter {
+    it.schoolId == student.schoolId && it.sessionId == student.sessionId &&
+      it.classGrade == student.classGrade && it.division == student.division
+  }
+  val workDone = ownWork.count { it.isCompletedByStudent }
+  val workPct = if (ownWork.isNotEmpty()) ((workDone * 100) / ownWork.size).coerceIn(0, 100) else 0
+  val published = studentPublishedReports(student, reports)
+  val latestReport = published.lastOrNull()
+  val resultPct = latestReport?.let {
+    val max = it.scores.sumOf { s -> s.maxMarks }
+    val obt = it.scores.sumOf { s -> s.obtainedMarks }
+    if (max > 0) ((obt * 100) / max).coerceIn(0, 100) else 0
+  }
+  val ownNotices = notices.filter { it.schoolId == student.schoolId }.take(5)
+  val attPct = student.attendancePercent.toInt().coerceIn(0, 100)
+
+  val focusItems = ownWork.take(5).map { hw ->
+    val tint = panelSubjectTint(hw.subject, dark)
+    ProfileFocusItem(
+      title = hw.title,
+      pill = hw.subject,
+      status = if (hw.isCompletedByStudent) "submitted" else "due ${hw.dueDate}",
+      icon = studentSubjectIcon(hw.subject),
+      wash = tint.wash,
+      tint = if (dark) tint.edge else Color(0xFF1E1A2A),
+      onClick = { correction = false }
+    )
+  }
+  val noteItems = ownNotices.map { n ->
+    ProfileNoteItem(
+      date = n.publishedDate,
+      title = n.title,
+      snippet = n.content,
+      icon = Icons.Outlined.Campaign,
+      badgeBg = palette.lavenderWash,
+      badgeTint = palette.onLavender,
+      onClick = {}
+    )
+  }
+
+  PanelProfileScaffold(
+    name = student.name,
+    badgePrimary = "Student",
+    badgePrimaryIcon = Icons.Outlined.School,
+    badgeSecondary = "Class ${student.fullClass} · Roll ${student.rollNumber}",
+    bannerStart = if (dark) Color(0xFF2B1F54) else Color(0xFF6B4EBA),
+    bannerEnd = if (dark) Color(0xFF423278) else Color(0xFF9477E8),
+    orbColor = if (dark) Color(0xFFC3B2FF) else Color(0xFFEBC3FF),
+    accentColor = if (dark) Color(0xFF8C6CEB) else Color(0xFF7B52DE),
+    onAccent = Color.White,
+    palette = palette,
+    focusTitle = "My Coursework",
+    focusItems = focusItems,
+    progressTitle = "My Progress",
+    progressTag = "this session",
+    rings = listOf(
+      ProfileProgressRing("Attendance", attPct, "$attPct%", if (dark) Color(0xFFB39DFF) else Color(0xFF8348E0)),
+      ProfileProgressRing("Homework", workPct, if (ownWork.isEmpty()) "—" else "$workPct%", if (dark) Color(0xFF8FE6B2) else Color(0xFF3CC464), isEmpty = ownWork.isEmpty()),
+      ProfileProgressRing("Results", resultPct ?: 0, resultPct?.let { "$it%" } ?: "—", if (dark) Color(0xFF8CC4FF) else Color(0xFF5FA3EA), isEmpty = resultPct == null)
+    ),
+    notesTitle = "Notices",
+    notes = noteItems,
+    modifier = Modifier.testTag("student_profile"),
+    onEdit = { correction = true }
   ) {
-    item {
-      PanelParabolicBand(
-        overline = "Class ${student.fullClass} · Roll ${student.rollNumber}",
-        title = student.name,
-        tone = PanelUrgencyTone.LAVENDER_INFO,
-        palette = palette
-      ) { ink, muted ->
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-          val initials = student.name.split(" ").filter { it.isNotBlank() }.take(2).joinToString("") { it.take(1).uppercase() }
-          Surface(shape = RoundedCornerShape(14.dp), color = ink, modifier = Modifier.size(48.dp)) {
-            Box(contentAlignment = Alignment.Center) {
-              Text(
-                initials,
-                fontFamily = PanelFontFamily,
-                fontWeight = FontWeight.ExtraBold,
-                fontSize = 17.sp,
-                color = if (dark) Color(0xFF17161A) else Color.White
-              )
-            }
-          }
-          Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(
-              student.admissionNumber.ifBlank { "Student identity card" },
-              fontFamily = PanelFontFamily,
-              fontWeight = FontWeight.Bold,
-              fontSize = 13.sp,
-              color = ink
-            )
-            Text("Verified school record", fontFamily = PanelFontFamily, fontSize = 11.5.sp, color = muted)
-          }
-        }
+    PanelInfoCard(palette) {
+      Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text("STUDENT RECORD", fontFamily = PanelFontFamily, fontWeight = FontWeight.Bold, fontSize = 9.5.sp, letterSpacing = 0.8.sp, color = palette.muted)
+        StudentField("Student ID", student.admissionNumber)
+        HorizontalDivider(color = palette.hairline)
+        StudentField("Class", student.fullClass)
+        HorizontalDivider(color = palette.hairline)
+        StudentField("School ID", student.schoolId)
       }
     }
 
-    item {
-      PanelInfoCard(palette, Modifier.padding(horizontal = 16.dp)) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-          Text("STUDENT RECORD", fontFamily = PanelFontFamily, fontWeight = FontWeight.Bold, fontSize = 9.5.sp, letterSpacing = 0.8.sp, color = palette.muted)
-          StudentField("Student ID", student.admissionNumber)
-          HorizontalDivider(color = palette.hairline)
-          StudentField("Class", student.fullClass)
-          HorizontalDivider(color = palette.hairline)
-          StudentField("School ID", student.schoolId)
-        }
-      }
-    }
-
-    item {
-      PanelInfoCard(palette, Modifier.padding(horizontal = 16.dp)) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-          Text("GUARDIAN CONTACT", fontFamily = PanelFontFamily, fontWeight = FontWeight.Bold, fontSize = 9.5.sp, letterSpacing = 0.8.sp, color = palette.muted)
-          Text(student.parentName, fontFamily = PanelFontFamily, fontWeight = FontWeight.Bold, fontSize = 15.sp, color = palette.ink)
-          Text(
-            student.parentPhone.takeLast(4).let { if (it.isBlank()) "Not provided" else "•••• $it" },
-            fontFamily = PanelFontFamily,
-            fontSize = 12.5.sp,
-            color = palette.muted
-          )
-          if (student.parentPhone.isNotBlank()) {
-            OutlinedButton(
-              colors = ButtonDefaults.outlinedButtonColors(contentColor = palette.ink),
-              border = BorderStroke(1.dp, palette.hairline),
-              shape = RoundedCornerShape(14.dp),
-              onClick = {
-                runCatching {
-                  context.startActivity(
-                    android.content.Intent(
-                      android.content.Intent.ACTION_DIAL,
-                      android.net.Uri.fromParts("tel", student.parentPhone, null)
-                    )
+    PanelInfoCard(palette) {
+      Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Text("GUARDIAN CONTACT", fontFamily = PanelFontFamily, fontWeight = FontWeight.Bold, fontSize = 9.5.sp, letterSpacing = 0.8.sp, color = palette.muted)
+        Text(student.parentName, fontFamily = PanelFontFamily, fontWeight = FontWeight.Bold, fontSize = 15.sp, color = palette.ink)
+        Text(
+          student.parentPhone.takeLast(4).let { if (it.isBlank()) "Not provided" else "•••• $it" },
+          fontFamily = PanelFontFamily,
+          fontSize = 12.5.sp,
+          color = palette.muted
+        )
+        if (student.parentPhone.isNotBlank()) {
+          OutlinedButton(
+            colors = ButtonDefaults.outlinedButtonColors(contentColor = palette.ink),
+            border = BorderStroke(1.dp, palette.hairline),
+            shape = RoundedCornerShape(14.dp),
+            onClick = {
+              runCatching {
+                context.startActivity(
+                  android.content.Intent(
+                    android.content.Intent.ACTION_DIAL,
+                    android.net.Uri.fromParts("tel", student.parentPhone, null)
                   )
-                }
+                )
               }
-            ) {
-              Icon(Icons.Outlined.Call, null, Modifier.size(16.dp))
-              Spacer(Modifier.width(6.dp))
-              Text("Open dialer", fontFamily = PanelFontFamily, fontWeight = FontWeight.SemiBold)
             }
+          ) {
+            Icon(Icons.Outlined.Call, null, Modifier.size(16.dp))
+            Spacer(Modifier.width(6.dp))
+            Text("Open dialer", fontFamily = PanelFontFamily, fontWeight = FontWeight.SemiBold)
           }
         }
       }
     }
 
-    item {
-      OutlinedButton(
-        colors = ButtonDefaults.outlinedButtonColors(contentColor = palette.ink),
-        border = BorderStroke(1.dp, palette.hairline),
-        shape = RoundedCornerShape(14.dp),
-        onClick = { correction = true },
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).heightIn(min = 48.dp)
-      ) {
-        Icon(Icons.Outlined.Edit, null, Modifier.size(16.dp))
-        Spacer(Modifier.width(6.dp))
-        Text("Request correction", fontFamily = PanelFontFamily, fontWeight = FontWeight.SemiBold)
-      }
+    OutlinedButton(
+      colors = ButtonDefaults.outlinedButtonColors(contentColor = palette.ink),
+      border = BorderStroke(1.dp, palette.hairline),
+      shape = RoundedCornerShape(14.dp),
+      onClick = { correction = true },
+      modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
+    ) {
+      Icon(Icons.Outlined.Edit, null, Modifier.size(16.dp))
+      Spacer(Modifier.width(6.dp))
+      Text("Request correction", fontFamily = PanelFontFamily, fontWeight = FontWeight.SemiBold)
     }
   }
 }

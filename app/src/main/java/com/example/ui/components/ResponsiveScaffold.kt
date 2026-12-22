@@ -129,7 +129,9 @@ fun ScholaResponsiveScaffold(
         Screen.TeacherClass.route,
         Screen.Homework.route,
         Screen.Timetable.route,
-        Screen.Leaves.route
+        Screen.Leaves.route,
+        Screen.Profile.route,
+        Screen.TeacherProfile.route
       )
       Box(Modifier.fillMaxSize()) {
         Scaffold(
