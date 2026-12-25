@@ -71,7 +71,7 @@ class StudentDarkSpecTest {
   File("build/reports/student-dark").mkdirs()
   for(palette in listOf(false,true)){
    compose.runOnIdle{dark=palette;page=0};compose.waitForIdle()
-   compose.onNodeWithTag("student_module_assignments").performScrollTo().performClick();assertEquals(Screen.Homework.route,destination)
+   compose.onNodeWithTag("student_module_assignments").performScrollTo().performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick);assertEquals(Screen.Homework.route,destination)
    compose.onNodeWithTag("student_dashboard_list").performScrollToIndex(0)
    for(index in names.indices){compose.runOnIdle{page=index};compose.waitForIdle();if(palette&&index==12){compose.onNodeWithText("Dark").performClick();compose.waitForIdle();compose.onNodeWithText("Dark").assertIsSelected()};compose.onNodeWithTag("student_viewport").captureRoboImage("build/reports/student-dark/${names[index]}_${if(palette)"dark"else "light"}.png")}
   }
@@ -85,22 +85,25 @@ class StudentDarkSpecTest {
   val material=repo.studyMaterials.value.first{it.schoolId==student.schoolId&&it.classGrade==student.classGrade}
   compose.setContent{ScholaTheme(true,student=true){Box(Modifier.fillMaxSize().testTag("student_nested")){ScholaResponsiveScaffold(if(page==0)Screen.Library.route else if(page==1)Screen.StudyMaterial.route else Screen.StudentIdentity.route,actor,0,{},{},{},{},{},onBack={}){when(page){0->StudentLibrary(repo);1->StudentResources(repo);else->StudentIdentity(repo)}}}}}
   File("build/reports/student-dark/nested").mkdirs()
-  val cover=book.title.substringBefore(':').split(' ').take(2).joinToString(" ").uppercase()
-  compose.onAllNodes(hasText(cover) and hasClickAction()).onFirst().performClick()
-  compose.onNodeWithText("BOOK DETAILS").assertExists()
+  compose.onNodeWithTag("student_library").performScrollToNode(hasText(book.title))
+  compose.onNode(hasText(book.title) and hasClickAction()).performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+  compose.onNodeWithText(book.title).assertExists()
+  compose.onNodeWithText("Category").assertExists()
   compose.onNodeWithTag("student_nested").captureRoboImage("build/reports/student-dark/nested/book_detail.png")
-  compose.onNodeWithContentDescription("Back").performClick()
-  compose.onNodeWithText("Your reading shelf").performClick()
+  compose.onNodeWithContentDescription("Back").performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+  compose.onNodeWithTag("student_library").performScrollToIndex(0)
+  compose.onNode(hasText("BORROWED") and hasClickAction()).performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
   compose.onNodeWithText("Borrowing details unavailable").assertExists()
   compose.onNodeWithTag("student_nested").captureRoboImage("build/reports/student-dark/nested/loans_unavailable.png")
   compose.runOnIdle{page=1}
-  compose.onNodeWithText(material.title).performClick()
-  compose.onNodeWithText("RESOURCE DETAIL").assertExists()
+  compose.onNodeWithTag("student_resources").performScrollToNode(hasText(material.title))
+  compose.onNode(hasText(material.title) and hasClickAction()).performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+  compose.onNodeWithText("ABOUT THIS RESOURCE").assertExists()
   compose.onNodeWithTag("student_nested").captureRoboImage("build/reports/student-dark/nested/resource_detail.png")
-  compose.onNodeWithContentDescription("Back").performClick()
-  compose.onNodeWithText("RESOURCES").assertExists()
+  compose.onNodeWithContentDescription("Back").performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+  compose.onNodeWithText("Resources.").assertExists()
   compose.runOnIdle{page=2}
-  compose.onNodeWithText("Request correction").performScrollTo().performClick()
+  compose.onNodeWithText("Request correction").performScrollTo().performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
   compose.onNodeWithText("Request a correction").assertExists()
   compose.onRoot().captureRoboImage("build/reports/student-dark/nested/correction_unavailable.png")
  }
@@ -114,15 +117,15 @@ class StudentDarkSpecTest {
    pairs=listOf(StudentDarkPalette.canvas to StudentDarkPalette.text,StudentDarkPalette.surface to StudentDarkPalette.muted,StudentDarkPalette.orange to StudentDarkPalette.ink,StudentDarkPalette.blue to StudentDarkPalette.ink,StudentDarkPalette.mint to StudentDarkPalette.ink)
   }}
   compose.runOnIdle{
-   assertTrue(studentDark);assertEquals(androidx.compose.ui.graphics.Color(0xFF0B1220),background)
+   assertTrue(studentDark);assertEquals(com.example.ui.theme.panelPalette(true).canvas,background)
    pairs.forEach{(bg,fg)->
     val a=bg.luminance();val b=fg.luminance()
     assertTrue("Student dark text contrast",(maxOf(a,b)+.05f)/(minOf(a,b)+.05f)>=4.5f)
    }
    dark=false
   }
-  compose.runOnIdle{assertFalse(studentDark);assertEquals(StudentLightPalette.canvas,background);dark=true;student=false;teacher=true}
-  compose.runOnIdle{assertFalse(studentDark);assertEquals(androidx.compose.ui.graphics.Color(0xFF151B24),background)}
+  compose.runOnIdle{assertFalse(studentDark);assertEquals(com.example.ui.theme.panelPalette(false).canvas,background);dark=true;student=false;teacher=true}
+  compose.runOnIdle{assertFalse(studentDark);assertEquals(com.example.ui.theme.teacherPanelPalette(true).canvas,background)}
  }
  @Test @Config(sdk=[34],qualifiers="w320dp-h740dp-xhdpi") fun darkNarrowLargeText(){
   var page by mutableIntStateOf(0)

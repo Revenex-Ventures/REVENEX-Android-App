@@ -57,19 +57,19 @@ data class Teacher(
   val id: String,
   val employeeId: String,
   val name: String,
-  val dob: String,
+  val dob: String = "",
   val gender: String = "Male",
-  val department: String,
-  val designation: String,
-  val qualification: String,
-  val email: String,
-  val phone: String,
-  val assignedClasses: List<String>,
-  val subjects: List<String>,
-  val weeklyPeriods: Int,
-  val attendancePercent: Double,
-  val experienceYears: Int,
-  val joiningDate: String,
+  val department: String = "",
+  val designation: String = "",
+  val qualification: String = "",
+  val email: String = "",
+  val phone: String = "",
+  val assignedClasses: List<String> = emptyList(),
+  val subjects: List<String> = emptyList(),
+  val weeklyPeriods: Int = 0,
+  val attendancePercent: Double = 0.0,
+  val experienceYears: Int = 0,
+  val joiningDate: String = "",
   val avatarUrl: String = "",
   val schoolId: String = "schola_school_001",
   val status: String = "ACTIVE",
@@ -199,24 +199,24 @@ data class FeeRecord(
 
 data class ExamSchedule(
   val id: String,
-  val title: String,
-  val term: String,
-  val classGrade: String,
-  val startDate: String,
-  val endDate: String,
+  val title: String = "",
+  val term: String = "",
+  val classGrade: String = "",
+  val startDate: String = "",
+  val endDate: String = "",
   val isPublished: Boolean = false,
-  val subjects: List<ExamSubject>,
+  val subjects: List<ExamSubject> = emptyList(),
   val schoolId: String = "schola_school_001",
   val sessionId: String = "session_2026_2027"
 )
 
 data class ExamSubject(
   val subjectName: String,
-  val date: String,
-  val time: String,
+  val date: String = "",
+  val time: String = "",
   val maxMarks: Int,
-  val passingMarks: Int,
-  val room: String
+  val passingMarks: Int? = null,
+  val room: String = ""
 )
 
 data class SubjectScore(

@@ -1,5 +1,7 @@
 # Connected portal/action inventory
 
+The deployment reconciliation checkpoint preserved the approved Android screens. Debug JVM and offline Review builds are recorded in [device testing](DEVICE_TESTING.md). Hosted cross-client acceptance and remaining module parity stay in the [shared ERP readiness matrix](ANDROID_SHARED_ERP_READINESS.md).
+
 This inventory describes routed app code, not a claim that every hosted workflow was exercised. `LOCAL` means isolated automated verification; `HOSTED SQL` means operator-run database/RLS verification with simulated authenticated roles, not Android password login. See [verification record](VERIFICATION.md) for commands and current evidence.
 
 All cloud records are bounded by the protected profile's school/session. Principal/Admin are school roles, not platform owners. Teacher class labels now come from `section_teachers`; protected teacher subject allocations constrain assignments, reviews and draft marks. Student identity and guardian links come from backend records, never portal selection.
@@ -46,3 +48,11 @@ All cloud records are bounded by the protected profile's school/session. Princip
 | All: AI assistant | server-only prompt/auth/scope/tools/quota/timeout | Backend-derived role/school/session/children, no APK model key | Deno type/lint/local HTTP + handler checks pass. Hosted function 404; configured model/deployment unavailable, so cloud must remain honestly unavailable. |
 
 No database reset/reseed or paid integration is part of this work. Device push, email and SMS are not configured and must not be described as delivered notifications.
+
+## Principal authentication continuation
+
+Cloud Principal sign-in requires an authenticator check before school data loads. Settings lists verified factors and supports adding, verifying and replacing a factor. Confirm a backup before removing the previous authenticator. If all factors are lost, the proposed Admin recovery workflow requires two assigned school representatives. The Principal enrolls again after approval. See [Android Principal MFA](ANDROID_PRINCIPAL_MFA.md) for device acceptance.
+
+### Physical review and transport status
+
+Principal attendance, sample receipts and inbox; Teacher timetable with empty and populated days; Student homework; and Parent child selection were exercised on the physical Redmi with the offline Review artifact. Role changes, restart, rotation, the recovery keyboard and malformed callback were also checked. A cloud Parent may read the selected child's route after Admin applies migration 39 on authorized staging. Staff use the Admin portal to allocate seats. Vehicle and driver lifecycle and real Auth/provider acceptance remain open.

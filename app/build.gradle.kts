@@ -7,12 +7,14 @@ plugins {
   alias(libs.plugins.kotlin.compose)
   alias(libs.plugins.google.devtools.ksp)
   alias(libs.plugins.roborazzi)
+  alias(libs.plugins.google.services)
 }
 
 // Deliberately do not load .env: it may contain server secrets from legacy integrations.
 val supabaseLocal = Properties().apply {
   rootProject.file("supabase.local.properties").takeIf { it.isFile }?.inputStream()?.use(::load)
 }
+val offlineReview = providers.gradleProperty("revenexOfflineReview").orNull == "true"
 fun publicConfig(name: String): String = supabaseLocal.getProperty(name, "").trim()
 check(supabaseLocal.stringPropertyNames().all { it in setOf("SUPABASE_URL", "SUPABASE_PUBLISHABLE_KEY") }) {
   "supabase.local.properties must contain only the two public Supabase configuration values."
@@ -27,11 +29,13 @@ check(publicConfig("SUPABASE_URL").let { value -> value.isBlank() || runCatching
 fun javaLiteral(value: String) = "\"" + value.replace("\\", "\\\\").replace("\"", "\\\"").replace("\n", "").replace("\r", "") + "\""
 
 android {
+  // Kotlin namespace (R, BuildConfig, source packages) intentionally stays com.example.
+  // The installed identity changed from com.example to com.revenex.erp on 10 Dec 2026.
   namespace = "com.example"
   compileSdk { version = release(36) { minorApiLevel = 1 } }
 
   defaultConfig {
-    applicationId = "com.example"
+    applicationId = "com.revenex.erp"
     minSdk = 24
     targetSdk = 36
     versionCode = 1
@@ -55,13 +59,18 @@ android {
   }
 
   buildTypes {
-    // Optional side-by-side delivery: preserves an existing com.example install.
+    // Optional side-by-side delivery: installs as com.revenex.erp.review next to com.revenex.erp.
     create("review") {
       initWith(getByName("debug"))
       applicationIdSuffix = ".review"
       versionNameSuffix = "-review"
       signingConfig = signingConfigs.getByName("debug")
       matchingFallbacks += listOf("debug")
+      // Keeps a dedicated physical-device build independent of local cloud settings.
+      if (offlineReview) {
+        buildConfigField("String", "SUPABASE_URL", javaLiteral(""))
+        buildConfigField("String", "SUPABASE_PUBLISHABLE_KEY", javaLiteral(""))
+      }
     }
     release {
       isCrunchPngs = false
@@ -69,6 +78,9 @@ android {
       proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
       signingConfig = signingConfigs.getByName("release")
     }
+  }
+  if (offlineReview) {
+    sourceSets.getByName("review").manifest.srcFile("src/offlineReview/AndroidManifest.xml")
   }
   compileOptions {
     isCoreLibraryDesugaringEnabled = true
@@ -86,9 +98,25 @@ android {
   }
 }
 
+// Custom Review variants do not get JVM tests by default with this AGP version.
+// Opt in for cloud adapter acceptance; the offline Review remains a separate build.
+androidComponents {
+  beforeVariants(selector().withBuildType("review")) { variant ->
+    if (providers.gradleProperty("revenexReviewUnitTests").orNull == "true") {
+      variant.hostTests[com.android.build.api.variant.HostTestBuilder.UNIT_TEST_TYPE]?.enable = true
+    }
+  }
+}
+
 // Keep large native test files off system TEMP. The shared Gradle artifact cache
 // also avoids Robolectric's Android 16 native-loader bug with spaces in jar paths.
 tasks.withType<org.gradle.api.tasks.testing.Test>().configureEach {
+  val reviewUnitTests = providers.gradleProperty("revenexReviewUnitTests").orNull == "true"
+  if (name == "testDebugUnitTest" || (name == "testReviewUnitTest" && reviewUnitTests)) {
+    // Keep Compose and Robolectric process state from leaking between test classes.
+    forkEvery = 1
+    maxParallelForks = 1
+  }
   val testTemp = layout.buildDirectory.dir("tmp/$name/robolectric").get().asFile
   val testArtifacts = gradle.gradleUserHomeDir.resolve("caches/robolectric-m2")
   systemProperty("java.io.tmpdir", testTemp.absolutePath)
@@ -103,6 +131,7 @@ dependencies {
   coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.5")
   implementation(platform("io.github.jan-tennert.supabase:bom:3.2.3"))
   implementation("io.github.jan-tennert.supabase:auth-kt")
+  implementation("com.google.zxing:core:3.5.3")
   implementation("io.github.jan-tennert.supabase:postgrest-kt")
   implementation("io.github.jan-tennert.supabase:storage-kt")
   implementation("io.github.jan-tennert.supabase:realtime-kt")
@@ -128,6 +157,8 @@ dependencies {
   implementation(libs.androidx.credentials)
   implementation(libs.androidx.credentials.play.services)
   implementation(libs.googleid)
+  implementation(libs.firebase.messaging)
+  implementation(libs.kotlinx.coroutines.play.services)
   implementation(libs.kotlinx.coroutines.android)
   implementation(libs.kotlinx.coroutines.core)
   implementation(libs.logging.interceptor)
@@ -150,6 +181,9 @@ dependencies {
   androidTestImplementation(libs.androidx.runner)
   debugImplementation(libs.androidx.compose.ui.test.manifest)
   debugImplementation(libs.androidx.compose.ui.tooling)
+  if (providers.gradleProperty("revenexReviewUnitTests").orNull == "true") {
+    "reviewImplementation"(libs.androidx.compose.ui.test.manifest)
+  }
   // Razorpay checkout (TEST MODE integration). 1.6.39 is pinned because newer
   // Razorpay artifacts (1.6.4x + standard-core) declare the same `com.razorpay`
   // namespace, which AGP 9's unique-namespace check rejects during manifest merge.
@@ -159,13 +193,32 @@ dependencies {
   "ksp"(libs.moshi.kotlin.codegen)
 }
 
-// Prevent a transitive SDK from silently reintroducing the retired backend.
-tasks.register("verifyNoFirebaseDependencies") {
-  doLast {
-    val retired = listOf("debugRuntimeClasspath", "reviewRuntimeClasspath").flatMap { name ->
-      configurations.getByName(name).resolvedConfiguration.resolvedArtifacts
+// Device push is the only Firebase product the app may use. Retired backends (Auth,
+// Firestore, Realtime Database, Functions, Storage) must stay off the classpath.
+abstract class VerifyFirebaseDependencies : DefaultTask() {
+  @get:Input
+  abstract val runtimeModules: ListProperty<String>
+
+  @TaskAction
+  fun verify() {
+    val retiredNames = setOf("firebase-auth", "firebase-firestore", "firebase-database", "firebase-functions", "firebase-storage")
+    val modules = runtimeModules.get()
+    val retired = modules.filter { it in retiredNames }
+    check(retired.isEmpty()) { "Retired Firebase backends must remain absent: $retired" }
+    check("firebase-messaging" in modules) {
+      "firebase-messaging must be present for device push."
     }
-      .filter { it.moduleVersion.id.group.startsWith("com.google.firebase") }
-    check(retired.isEmpty()) { "Firebase dependencies must remain absent: $retired" }
+  }
+}
+
+tasks.register<VerifyFirebaseDependencies>("verifyNoFirebaseDependencies") {
+  for (name in listOf("debugRuntimeClasspath", "reviewRuntimeClasspath")) {
+    val artifacts = configurations.getByName(name).incoming.artifacts.resolvedArtifacts
+    runtimeModules.addAll(artifacts.map { resolved ->
+      resolved.mapNotNull { it.id.componentIdentifier as? org.gradle.api.artifacts.component.ModuleComponentIdentifier }
+        .filter { it.group == "com.google.firebase" }
+        .map { it.module }
+        .sorted()
+    })
   }
 }

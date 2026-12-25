@@ -1,7 +1,9 @@
 import {createInspectionDependencies,handleDocumentInspection} from './core.mjs';
+import {handleCors} from '../_shared/cors.mjs';
 
-Deno.serve((request:Request)=>handleDocumentInspection(request,createInspectionDependencies({
+Deno.serve((request:Request)=>handleCors(request,Deno.env.get('ADMIN_ALLOWED_ORIGINS')??'',
+ req=>handleDocumentInspection(req,createInspectionDependencies({
  SUPABASE_URL:Deno.env.get('SUPABASE_URL'),
  SUPABASE_ANON_KEY:Deno.env.get('SUPABASE_ANON_KEY'),
  SUPABASE_SERVICE_ROLE_KEY:Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')
-})));
+}))));

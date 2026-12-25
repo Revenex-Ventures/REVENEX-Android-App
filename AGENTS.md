@@ -27,7 +27,8 @@ Everything under `app/src/main/java/com/example/ui/` is UI. Everything else is l
 ## Commands
 - Build: `.\gradlew.bat assembleDebug`
 - Install: `adb install -r app\build\outputs\apk\debug\app-debug.apk`
-- Relaunch: `adb shell am force-stop com.example; adb shell am start -n com.example/com.example.MainActivity`
+- Relaunch: `adb shell am force-stop com.revenex.erp; adb shell am start -n com.revenex.erp/com.example.MainActivity`
+- Application ID is `com.revenex.erp` (review: `com.revenex.erp.review`). The Kotlin namespace and activity class names stay `com.example`; do not rename source packages.
 
 ## Conventions
 - Reuse existing tokens (`ScholaTerracotta`, `Radius.hero`, `Spacing.*`) from the theme files; do not hardcode new values inline.
@@ -39,3 +40,20 @@ Everything under `app/src/main/java/com/example/ui/` is UI. Everything else is l
 - Distinguish implemented source, local test evidence, exact-commit GitHub CI and authenticated hosted verification. A push is not a passing CI run; a CI pass is not a hosted deployment.
 - Preserve historical evidence with dates; never present old test counts or deployment checkpoints as a fresh run. Record new failures and their fixes without weakening checks.
 - Keep passwords, tokens, private keys and personal/school data out of READMEs and logs. Local Demo is synthetic/offline; cloud authorization remains protected even for a prototype.
+
+
+## Shared ERP integration (mandatory)
+The Android app and the Admin Dashboard (`D:\VS Code\erp-admin-panel`) are separate repositories and clients of ONE Supabase backend. Separate repositories must never result in separate sources of truth.
+
+For every backend or integration task:
+1. Follow the canonical database schema, authentication design, RLS policies and Edge Function contracts approved by the Admin integration lead.
+2. Do not independently introduce duplicate tables, RPCs, business rules or conflicting migrations. Migration ownership: `erp-admin-panel/docs/MIGRATION_OWNERSHIP.md`.
+3. Coordinate shared backend changes before implementation.
+4. Preserve existing Android architecture and offline Local Demo functionality.
+5. Verify that Android operations produce records the Admin Dashboard can correctly read and manage.
+6. Verify that Admin changes are correctly reflected in Android wherever the workflow is shared.
+7. Do not modify UI files during backend-only tasks unless the task requires a UI integration change.
+8. Do not modify backend or repository logic during UI-only tasks.
+9. Report the exact files changed, tests executed, results and remaining limitations.
+
+Shared contract status and open decisions: `docs/ANDROID_SHARED_ERP_READINESS.md`.

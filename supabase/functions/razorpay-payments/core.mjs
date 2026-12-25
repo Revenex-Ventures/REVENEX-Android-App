@@ -7,6 +7,14 @@ const fail=(status,message)=>{throw new PaymentError(status,message);};
 const json=(body,status=200)=>Response.json(body,{status,headers:{'Cache-Control':'no-store',...(status===429?{'Retry-After':'60'}:{})}});
 const validId=(value,prefix)=>typeof value==='string' && new RegExp('^'+prefix+'_[A-Za-z0-9]+$').test(value);
 const uuid=value=>typeof value==='string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value);
+// Call only after GoTrue accepts this exact bearer token. Never read assurance
+// or actor context from the request body or user metadata.
+function tokenClaims(bearer) {
+ try {
+  const part=bearer.slice(7).split('.')[1];
+  return JSON.parse(atob(part.replace(/-/g,'+').replace(/_/g,'/').padEnd(Math.ceil(part.length/4)*4,'=')));
+ } catch { return {}; }
+}
 async function limitedText(request,limit) {
  return new TextDecoder().decode(await readBoundedBytes(request.body,limit));
 }
@@ -56,9 +64,14 @@ export async function handlePaymentRequest(request,deps) {
   if(!body || !Object.hasOwn(allowed,body.action) || Object.keys(body).some(key=>!allowed[body.action].includes(key)))fail(400,'Invalid payment request.');
   if(typeof deps.quota!=='function')fail(503,'Payment protection is unavailable. No payment action was performed.');
   if((await deps.quota(user.id,'payment_'+body.action)) !== true)fail(429,'Payment request limit reached. Wait before retrying the existing reference.');
+  const claims=tokenClaims(bearer);
+  const aal=claims.aal??null;
+  if(await deps.recoveryAccess(user.id,claims)!==true)fail(403,'Sign in again with a verified authenticator.');
+  if(typeof deps.authorize!=='function')fail(503,'Payment authorization is unavailable.');
+  if((await deps.authorize(user.id,body.action,aal)) !== true)fail(403,'Payment access denied or two-step verification required.');
   if(body.action==='create'){
    if(typeof body.fee_id!=='string' || !body.fee_id || body.fee_id.length>200)fail(400,'Select a fee record.');
-   let order=await deps.db.reserve(body.fee_id,user.id,deps.keyId);
+   let order=await deps.db.reserve(body.fee_id,user.id,deps.keyId,aal);
    if(order.key_id!==deps.keyId)fail(409,'Order key changed; server reconciliation required.');
    if(order.new_reservation){
     const created=await deps.provider.create({amount:order.amount,currency:'INR',receipt:order.id,partial_payment:false});
@@ -120,8 +133,12 @@ export function createServerDependencies(env,fetcher=fetch) {
   keyId:env.RAZORPAY_KEY_ID,keySecret:env.RAZORPAY_KEY_SECRET,webhookSecret:env.RAZORPAY_WEBHOOK_SECRET,
   auth:async bearer=>{try{return await request(base+'/auth/v1/user',{apikey:anon,Authorization:bearer});}catch{return null;}},
   quota:(actor,operation)=>rpc('reserve_backend_request',{p_actor_id:actor,p_operation:operation}),
+  recoveryAccess:(actor,claims)=>rpc('principal_recovery_actor_allowed',{
+   p_actor:actor,p_aal:claims.aal??null,p_verified:String(Math.max(0, ...(Array.isArray(claims.amr) ? claims.amr : []).filter(entry => ['totp','mfa/totp'].includes(entry?.method) && Number.isSafeInteger(entry.timestamp)).map(entry => entry.timestamp))),
+  }),
+  authorize:(actor,action,aal)=>rpc('authorize_payment_actor',{p_actor_id:actor,p_action:action,p_aal:aal}),
   db:{
-   reserve:(fee,actor,key)=>rpc('reserve_razorpay_order',{p_fee_id:fee,p_actor_id:actor,p_key_id:key}),
+   reserve:(fee,actor,key,aal)=>rpc('reserve_razorpay_order_authorized',{p_fee_id:fee,p_actor_id:actor,p_key_id:key,p_aal:aal}),
    bind:(id,provider)=>rpc('bind_razorpay_order',{p_reference:id,p_provider_id:provider}),
    order:async(bearer,id)=>(await rows('id=eq.'+encodeURIComponent(id)+'&select=*',{apikey:anon,Authorization:bearer}))[0],
    providerOrder:async id=>(await rows('provider_order_id=eq.'+encodeURIComponent(id)+'&select=*',admin))[0],

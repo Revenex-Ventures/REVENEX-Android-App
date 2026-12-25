@@ -26,19 +26,25 @@ class ApprovedNavigationJourneyTest {
   compose.onNodeWithTag("role_select_principal").performScrollTo().performClick()
   compose.onNodeWithTag("submit_login_button").performScrollTo().performClick()
   compose.waitUntil(10000){compose.onAllNodesWithTag("principal_dashboard_list").fetchSemanticsNodes().isNotEmpty()}
-  compose.onNodeWithTag("principal_module_students").performScrollTo().performClick()
+  openPrincipalModule("students")
   compose.onNodeWithTag("principal_students").assertExists()
   compose.onNodeWithTag("fab_admit_student").assertExists()
-  compose.onNodeWithContentDescription("Home").performClick()
-  compose.onNodeWithTag("principal_module_staff").performScrollTo().performClick()
+  compose.onNodeWithContentDescription("Home").performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+  openPrincipalModule("staff")
   compose.onNodeWithTag("principal_staff").assertExists()
   compose.onNodeWithTag("fab_add_faculty").assertExists()
-  compose.onNodeWithContentDescription("Home").performClick()
-  compose.onNodeWithTag("principal_module_academics").performScrollTo().performClick()
+  compose.onNodeWithContentDescription("Home").performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+  openPrincipalModule("academics")
   compose.onNodeWithTag("principal_academics").assertExists()
-  compose.onNodeWithContentDescription("Home").performClick()
-  compose.onNodeWithTag("principal_module_attendance").performScrollTo().performClick()
+  compose.onNodeWithContentDescription("Home").performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+  openPrincipalModule("attendance")
   compose.onNodeWithTag("principal_attendance_overview").assertExists()
   compose.onNodeWithTag("admin_dashboard_list").assertDoesNotExist()
+ }
+
+ private fun openPrincipalModule(module: String) {
+  val tag = "principal_module_$module"
+  compose.onNodeWithTag("principal_dashboard_list").performScrollToNode(hasTestTag(tag))
+  compose.onNodeWithTag(tag).performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
  }
 }

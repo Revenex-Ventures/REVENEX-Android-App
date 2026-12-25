@@ -212,7 +212,7 @@ fun ExamsScreen(repository: ErpDataRepository) {
         androidx.compose.animation.AnimatedVisibility(expanded) {Column(Modifier.padding(Spacing.md12),verticalArrangement=Arrangement.spacedBy(Spacing.md12)) {
           SchoolDetailRow("Term",exam.term)
           exam.subjects.forEach {subject->
-            Column {Text(subject.subjectName,style=MaterialTheme.typography.titleSmall);Text("${subject.date} · ${subject.time} · ${subject.room}",style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant);Text("Maximum ${subject.maxMarks} · Passing ${subject.passingMarks}",style=MaterialTheme.typography.bodySmall)}
+            Column {Text(subject.subjectName,style=MaterialTheme.typography.titleSmall);Text("${subject.date} · ${subject.time} · ${subject.room}",style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant);Text("Maximum ${subject.maxMarks} · Passing ${subject.passingMarks ?: "Not configured"}",style=MaterialTheme.typography.bodySmall)}
             HorizontalDivider()
           }
         }}

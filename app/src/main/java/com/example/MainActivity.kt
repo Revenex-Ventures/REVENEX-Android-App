@@ -1,20 +1,28 @@
 package com.example
 
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
 import android.os.Bundle
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.CancellationException
 import com.example.data.datasource.AppEnvironment
 import com.example.data.datasource.DataMode
+import com.example.data.datasource.PasswordRecovery
+import com.example.ui.screens.auth.PasswordRecoveryHost
 import com.example.data.datasource.RazorpayCheckoutOrder
 import com.example.data.datasource.RazorpayPaymentResult
 import com.example.data.datasource.RazorpayPayments
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
+import androidx.core.content.ContextCompat
 import com.example.ui.screens.auth.RevenexLaunchHost
 import com.example.ui.screens.auth.LaunchLifetime
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
 import com.razorpay.Checkout
 import com.razorpay.PaymentResultWithDataListener
 import com.razorpay.PaymentData
@@ -28,6 +36,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -100,7 +109,9 @@ class MainActivity : ComponentActivity(), PaymentResultWithDataListener {
     }
     super.onCreate(savedInstanceState)
     enableEdgeToEdge()
+    if (savedInstanceState == null) handleRecoveryIntent(intent)
     setContent {
+      val recovery by PasswordRecovery.state.collectAsState()
       val paymentMode by repository.dataMode.collectAsState()
       val paymentUser by repository.currentUser.collectAsState()
       LaunchedEffect(paymentMode, paymentUser.id) {
@@ -122,9 +133,24 @@ class MainActivity : ComponentActivity(), PaymentResultWithDataListener {
           verifiedPaymentAmount=activeAmount,verifiedReceipt=paymentReceipt,paymentStatus=paymentStatusMessage,
           onCheckPayment={ feeId -> checkPaymentStatus(feeId) }
         )
+        PasswordRecoveryHost(recovery)
         }
       }
     }
+  }
+  override fun onNewIntent(intent: android.content.Intent) {
+    super.onNewIntent(intent)
+    setIntent(intent)
+    handleRecoveryIntent(intent)
+  }
+  private fun handleRecoveryIntent(intent: android.content.Intent?) {
+    if (intent?.action != android.content.Intent.ACTION_VIEW) return
+    PasswordRecovery.onLink(intent.dataString, lifecycleScope) {
+      AppEnvironment.currentMode == DataMode.SUPABASE_DEMO &&
+        (repository.currentUser.value.id.isNotBlank() || repository.hasSchoolAuthInProgress())
+    }
+    // The one-time code must not be replayed on recreation or re-delivered.
+    intent.data = null
   }
   private fun sameAccount() = AppEnvironment.currentMode==DataMode.SUPABASE_DEMO &&
     activePayerId==repository.currentUser.value.id
@@ -294,6 +320,17 @@ fun ScholaErpApp(
     showCreateNoticeDialog = false; showCreateAssignmentDialog = false; showApplyLeaveDialog = false
     showFeePaymentModal = false
     paymentModalStudentName = ""; paymentModalAmount = 0L; paymentModalFeeId = ""
+  }
+
+  // Ask once per signed-in cloud account; pushes still register without the prompt.
+  val notificationPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {}
+  val context = LocalContext.current
+  LaunchedEffect(dataMode, currentUser.id) {
+    if (dataMode == com.example.data.datasource.DataMode.SUPABASE_DEMO && currentUser.id.isNotBlank() &&
+      Build.VERSION.SDK_INT >= 33 &&
+      ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+      notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+    }
   }
 
   // Covers stale/restored/injected mobile identities before any route, dialog or workspace renders.

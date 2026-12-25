@@ -267,6 +267,7 @@ internal fun studentPublishedReports(student:Student?,reports:List<ReportCard>)=
        Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(2.dp)){
         Text(subject.subjectName,fontFamily=PanelFontFamily,fontWeight=FontWeight.ExtraBold,fontSize=androidx.compose.ui.unit.TextUnit(14.5f,androidx.compose.ui.unit.TextUnitType.Sp),color=palette.ink)
         Text("${subject.date} · ${subject.time} · ${subject.room}",fontFamily=PanelFontFamily,fontSize=androidx.compose.ui.unit.TextUnit(12f,androidx.compose.ui.unit.TextUnitType.Sp),color=palette.muted)
+        Text("Passing marks: ${subject.passingMarks ?: "Not configured"}", fontFamily = PanelFontFamily, style = MaterialTheme.typography.bodySmall, color = palette.muted)
        }
        Surface(shape=androidx.compose.foundation.shape.CircleShape,color=palette.lavenderWash){
         Text("${subject.maxMarks} pt",modifier=Modifier.padding(horizontal=8.dp,vertical=4.dp),fontFamily=PanelFontFamily,fontWeight=FontWeight.Bold,fontSize=androidx.compose.ui.unit.TextUnit(10f,androidx.compose.ui.unit.TextUnitType.Sp),color=palette.onLavender)

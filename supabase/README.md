@@ -1,5 +1,7 @@
 # Supabase demo backend
 
+**14 December reconciliation:** Current shared source has 57 migrations (24 Android/33 Admin) and 22 Edge/support files. Eight functions are ACTIVE. Document guards, compatible payment permission cutover and Admin migration 41 are applied. Real browser/native inspection, private Storage, Realtime, Parent reads and recovered Principal MFA passed using synthetic tenants; Debug and cloud Review each passed 220 JVM tests. The inspector accepts `PT409` conflict responses. Keep historical Android SQL frozen and do not replay any existing migration. See [the current handover](<../../erp-admin-panel/docs/MANAGEMENT_HANDOVER_2026-12-14.md>); older checkpoints below are historical.
+
 Supabase Auth, PostgreSQL/RLS, private Storage, a recipient-specific database inbox and Realtime are the active cloud path. Local Demo remains separate and offline. No Firebase configuration or billing is required.
 
 ## Existing demo project
@@ -88,3 +90,12 @@ Follow the [ordered release and acceptance plan](../docs/DEMO_COORDINATED_RELEAS
 The exact read-only operator command is `python .\supabase\release_inspect.py` from the repository root in an interactive local terminal. It requires an existing project operator token with project/function/database read rights, entered at a hidden prompt; no token is saved or printed, and the script never applies/deploys/repairs anything. If the read-only SQL role cannot confirm the synthetic marker, run the prepared SELECT in the authorized project's SQL editor. Current operator login/schema/function versions remain blocked; historical capability 19 is not fresh reconciliation.
 
 The selected server source adds bounded upstream JSON (2 MiB), total fetch/body deadlines with transport abort and non-hanging cancellation. AI remains planned disabled (`REVENEX_AI_ENABLED=false`); no paid configuration is introduced. Existing target probes show exact AI/inspection route `NOT_FOUND`, but absent versus renamed/inactive status cannot be certified without management inventory. No device is connected, so installed-client compatibility and connected acceptance are not claimed.
+# Shared backend compatibility update (13 December 2026)
+
+The payment handler now requires the canonical Admin migration 30 and its prerequisites; read [the dated integration note](../docs/BACKEND_EXECUTION_2026-12-13.md) before deployment. Original caller role/AAL checks cannot be bypassed by service execution. Historical Android migrations remain frozen. Refund and email handlers live in Admin. The automatic deployment-on-push path was removed; deployment requires a manually dispatched workflow and existing operator gates. No hosted change is claimed by these source changes.
+
+### Shared Principal recovery gate
+
+The Android Razorpay handler uses Admin migration 36's service-only `principal_recovery_actor_allowed` RPC for Auth-validated caller context. The RPC denies use of pre-recovery verification and an in-progress reset. Provider webhooks retain their signed server path. Apply the reviewed canonical Admin migration before deploying the updated handler to synthetic staging.
+
+Migrations 37–39 are Admin-owned. Android's school Realtime channel subscribes to school-filtered inserts and updates. The existing snapshot reconciliation retrieves authoritative changes and deletions. A linked Parent's dashboard fetches the current route from `child_transport`. The RPC returns the assigned route and stop/schedule information under child/school authorization. Local Demo stays independent. Hosted delivery, database isolation and device cloud behavior require separate synthetic staging.

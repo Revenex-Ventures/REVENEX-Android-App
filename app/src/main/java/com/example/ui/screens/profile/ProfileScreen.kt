@@ -42,6 +42,12 @@ fun ProfileScreen(repository: ErpDataRepository, onBack: () -> Unit, onNavigateT
   var details by remember { mutableStateOf(false) }
   var help by remember { mutableStateOf(false) }
   var security by remember(user.id) { mutableStateOf(false) }
+  var manageAuthenticators by remember(user.id, cloud) { mutableStateOf(false) }
+  val canManageAuthenticators = cloud && user.role == UserRole.PRINCIPAL && user.id.isNotBlank()
+  if (canManageAuthenticators && manageAuthenticators) {
+    AuthenticatorSettings(repository.supabaseDataSource, onBack = { manageAuthenticators = false })
+    return
+  }
 
   // Role-matched banner styling for Parent / Teacher / Student settings view
   val (bannerStart, bannerEnd, orb, accent) = when (user.role) {
@@ -201,6 +207,7 @@ fun ProfileScreen(repository: ErpDataRepository, onBack: () -> Unit, onNavigateT
       }
     }
 
+    if (canManageAuthenticators) PanelSettingRowCard("Authenticators", Icons.Outlined.Security, palette.yellowWash, palette.onYellow, palette, value = "Manage verified factors") { manageAuthenticators = true }
     PanelSettingRowCard("App lock", Icons.Outlined.Fingerprint, palette.coralWash, palette.onCoral, palette, value = if (locked) "On" else "Off") { security = true }
     PanelSettingRowCard("School", Icons.Outlined.School, palette.lavenderWash, palette.onLavender, palette, value = if (cloud) "ID …${user.schoolId.takeLast(6)} · Session …${session.takeLast(6)}" else "Revenex Public School · sample") { details = true }
 

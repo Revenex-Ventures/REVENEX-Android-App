@@ -70,6 +70,23 @@ fun StudentDashboardScreen(repository: ErpDataRepository, onNavigateTo: (String)
   }
   val child=children.firstOrNull {it.id==selected} ?: children.firstOrNull()
   if(child==null) { EmptyStateView(title="No linked student",message="Ask your school administrator to link your account to an active student record.");return }
+  var transport by remember(actor.id, child.id, cloud) {
+    mutableStateOf<Result<com.example.data.datasource.ChildTransportSummary?>?>(null)
+  }
+  LaunchedEffect(actor.id, child.id, cloud, parent) {
+    if (cloud && parent) {
+      while (true) {
+        transport = try {
+          Result.success(repository.supabaseDataSource.childTransport(child.id))
+        } catch (e: kotlinx.coroutines.CancellationException) {
+          throw e
+        } catch (e: Exception) {
+          Result.failure(e)
+        }
+        delay(30_000)
+      }
+    }
+  }
   val work=assignments.filter {it.classGrade==child.classGrade && it.division==child.division}
   val pending=work.filter {!it.isCompletedByStudent}
   val day=currentDayOfWeekName()
@@ -151,6 +168,29 @@ fun StudentDashboardScreen(repository: ErpDataRepository, onNavigateTo: (String)
     if(parent) item {SchoolSection("School fees","View all",{onNavigateTo(Screen.Fees.route)}) {SchoolGroup {
       SchoolRow(amount,"Outstanding",Icons.Default.CurrencyRupee,{onNavigateTo(Screen.Fees.route)},"View invoice",Modifier.testTag("family_fee_accounts"))
     }}}
+    if(parent && cloud) item {
+      val result = transport
+      val route = result?.getOrNull()
+      SchoolSection("School transport") {
+        SchoolGroup {
+          Column(Modifier.padding(Spacing.md12), verticalArrangement = Arrangement.spacedBy(Spacing.xs4)) {
+            if (route != null) {
+              Text(listOfNotNull(route.routeNumber, route.routeName).filter(String::isNotBlank).joinToString(" · "))
+              route.vehicleNumber?.takeIf(String::isNotBlank)?.let { Text("Vehicle $it") }
+              route.pickupStartTime?.takeIf(String::isNotBlank)?.let { Text("Pickup starts $it") }
+              route.dropStartTime?.takeIf(String::isNotBlank)?.let { Text("Drop-off starts $it") }
+              route.stops?.takeIf { it.isNotEmpty() }?.let { Text(it.joinToString(" → ")) }
+            } else {
+              Text(when {
+                result == null -> "Loading transport…"
+                result.isFailure -> "Transport details are temporarily unavailable."
+                else -> "No route is assigned."
+              })
+            }
+          }
+        }
+      }
+    }
     if(!parent) item {SchoolSection("Tasks due","View all",{onNavigateTo(Screen.Homework.route)}) {
       if(pending.isEmpty()) Text("No pending assignments.",Modifier.padding(Spacing.md12),style=MaterialTheme.typography.bodySmall)
       pending.take(3).forEach {hw -> SchoolTaskRow(hw.title,"${hw.subject} · Due ${hw.dueDate}",hw.subject,hw.submissionStatus){onNavigateTo(Screen.Homework.route)} }

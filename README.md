@@ -1,8 +1,24 @@
 # Revenex School ERP
 
+**Hydrogen device & build return (14 Dec 2026):** [HYDROGEN_RETURN_TO_CODEX_2026-12-14.md](docs/HYDROGEN_RETURN_TO_CODEX_2026-12-14.md). Current-source Debug (226 tests, build, `lintDebug`) and Review (build, `lintReview`, `verifyNoFirebaseDependencies`) passed exit 0; `HostedShowcaseAcceptanceTest` passed exit 0; physical Debug device (`f34bbd1222`) passed 10/10 account-lifecycle and live `push_devices` registration/logout checks.
+
+**DeepSeek continuation:** [Evidence and execution handover](<../erp-admin-panel/docs/DEEPSEEK_HANDOVER_2026-12-14.md>). Final isolated Android lintDebug and lintReview both passed with exit code 0; final-c log, receipt and HTML/XML reports are preserved.
+
+**Next agent:** [Ordered remaining work, acceptance gates and resumption instructions](<../erp-admin-panel/docs/MANAGEMENT_HANDOVER_2026-12-14.md#agent-continuation-instructions-and-ordered-remaining-work>).
+
+**14 December execution result:** [Consolidated Admin + Android handover](<../erp-admin-panel/docs/MANAGEMENT_HANDOVER_2026-12-14.md>). Eight shared Edge Functions are ACTIVE. Actual Android Parent reads and recovered Principal MFA passed against hosted Supabase in Debug and cloud Review. Each variant passed 220 JVM tests across 59 suites with zero failures/errors/skips. Review tests are opt-in and isolated per suite. The normal offline Review delivery remains separate. Document/payment CORS and inspection conflict handling are deployed. Current source manifest: 57 migrations/22 Edge files. Physical cloud device and external provider acceptance remain pending. Older dated checkpoints are historical.
+
+The [showcase directive](<../erp-admin-panel/docs/SHOWCASE_SETUP.md>) uses the existing shared Supabase database and preserves current records/card contracts. Backup setup and a second staging project are excluded. Selected authenticated hosted workflows are now verified; see the handover for exact remaining scope.
+
+**Agent handover:** [One-file change history and verification for Android and Admin](<../erp-admin-panel/docs/REVENEX_AGENT_HANDOVER.md>).
+
+The 13 December reconciliation fixes the Gradle configuration-cache failure in `verifyNoFirebaseDependencies`. Debug and offline Review assembled with the cache enabled, 219 JVM tests passed and both APKs passed the private-configuration scan. The offline Review retained its separate package and no network permission. See [device testing evidence](docs/DEVICE_TESTING.md).
+
+Cloud Principal sign-in now includes authenticator enrollment and verification. On first sign-in, scan the QR code or enter the setup key in an authenticator app. On later sign-ins, select a verified authenticator and enter its six-digit code. School data opens after Supabase verifies the same account at AAL2. In **Settings → Authenticators**, a signed-in Principal can verify a second TOTP authenticator and retire the old one. The separate password-recovery client keeps its PKCE session out of the school account context. A Principal who loses every authenticator needs the optional, proposed two-person recovery procedure documented by the Admin team. See the [Android MFA setup and verification record](docs/ANDROID_PRINCIPAL_MFA.md).
+
 Native Android school ERP built with Kotlin and Jetpack Compose. It supports school leadership, school administrators, teachers, students and guardians through role-aware portals.
 
-The active cloud backend is Supabase: Auth, PostgreSQL with RLS, private Storage, database inboxes and Realtime. Local Demo is a separate offline experience with synthetic personas. Razorpay is TEST-only and server-verified. Firebase is not part of the application or deployment.
+The active cloud backend is Supabase: Auth, PostgreSQL with RLS, private Storage, database inboxes and Realtime. Local Demo is a separate offline experience with synthetic personas. Razorpay is TEST-only and server-verified. Optional Firebase client messaging uses the existing Firebase project; private server credentials remain in Edge Function secrets. Hosted push delivery is not yet verified.
 
 ## Project layout
 
@@ -25,7 +41,7 @@ gradle/                   # Wrapper and version catalog
 AGENTS.md                 # Repository working rules
 ```
 
-Build output, APKs, logs, caches, local configuration and historical cleanup backups are ignored by Git. Keep the existing package/application ID when updating installed demo devices.
+Build output, APKs, logs, caches, local configuration and historical cleanup backups are ignored by Git. The application ID is `com.revenex.erp` (review `com.revenex.erp.review`) from 10 December 2026; keep it stable when updating installed demo devices. Devices with the earlier `com.example` app get the new ID as a separate app (see the change record).
 
 ## Build and run
 
@@ -78,6 +94,7 @@ Every backend/configuration change, including small changes, must update this re
 | Current security review | Shared 15-second total stream deadlines, non-blocking cancellation and 16,384-chunk ceilings protect payment/webhook, AI and inspection reads; AI quota requires boolean true; health probes now include inspection. Eleven stream regressions and malformed-quota regression added; full local run passed 142 schema/RLS, 22 payment, 68 backend, 17 AI and 3 Python checks plus the Deno smoke test. Source fix `a4a8ef10` passed [backend and Android CI](https://github.com/Revenex-Ventures/REVENEX-Android-App/actions/runs/41114149537); deployment was skipped. Fresh hosted AI/inspection probes return 404: unavailable, not verified integrations. [Findings and limits](docs/BACKEND_SECURITY_REVIEW.md). |
 | Current runner follow-up | All three jobs use explicit `ubuntu-24.04` rather than a moving OS alias during GitHub's Ubuntu 26.04 migration. Source checks, timeouts and main-only deployment protections remain enforced. This improves reproducibility; it does not prove the cause of a stalled hosted runner. |
 | Current documentation follow-up | All four READMEs, security/limitations/testing/deployment guidance and dated verification are synchronized; future updates must record small changes and distinguish source/local/CI/hosted evidence. |
+| Password recovery and shared-ERP readiness (10 Dec 2026) | Android only, no schema/function/hosted change: forgot-password, email-sent, reset-link, new-password and updated screens; PKCE; proposed `revenex://auth/reset-password` link (not yet in the Supabase redirect allow-list); links refused during an active school session. Local compile and 5 JVM link/policy tests passed; no device test, no CI run. School Code + ID login and Google Sign-In are not implemented and wait for Admin decisions. [Readiness and compatibility report](docs/ANDROID_SHARED_ERP_READINESS.md). |
 
 Detailed implementation and safe rollout: [backend remediation](docs/BACKEND_REMEDIATION.md), [backend hardening](docs/BACKEND_HARDENING.md), [Supabase README](supabase/README.md). Undefined absence, exemption and published-result correction rules remain school-policy blockers; no academic behavior is invented.
 
@@ -100,3 +117,53 @@ Before a broader demonstration: confirm deployed definitions and Auth/Storage/Re
 This is a demo acceptance-test candidate, not a production certification. Hosted SQL permission/workflow checks have passed, but a captured device Razorpay TEST payment, real webhook delivery and full two-account Android transport acceptance remain unverified. Hosted AI is unavailable until an operator configures/deploys it. See the limitations before demonstrating cloud behavior.
 
 Secrets belong only in server secret stores or CI environments. Never commit private credentials or place model, payment, service-role or database secrets in Android.
+# Shared backend update — 13 December 2026
+
+The Admin repository owns the new shared authorization contracts. The `razorpay-payments` **server** now validates the original caller's role/assurance through `authorize_payment_actor` and reserves through `reserve_razorpay_order_authorized`; deploy only with Admin migration 30 and its prerequisites. Accountant fee/payment reads stay available, but mutation-capable payment endpoints reject accountants; Admin/Principal require AAL2. Client payment request shapes, application IDs, UI and offline behavior are unchanged by this backend session. See [backend integration](docs/BACKEND_EXECUTION_2026-12-13.md) for compatibility, actual test results and hosted limits.
+# Admin refund continuation
+
+The shared backend supports Admin receipt refunds and read-only reconciliation. Processed refunds update the fee balance Android already reads. The refund operations remain in the Admin portal, and connected Android balance refresh awaits staging and device verification. Admin migrations 34–35 follow the existing shared chain.
+
+### Offline Review on a physical handset
+
+From the repository root, run `gradlew.bat :app:assembleReview -PrevenexOfflineReview=true`. The Review variant uses the existing `com.revenex.erp.review` application ID, clears both Supabase configuration values, removes Android internet access and disables Firebase Messaging auto-init. Verify the merged permission list and signature before installing. Use this variant for synthetic Local Demo UI tests. An authorized staging sign-in requires a separate network-enabled Review build with isolated staging configuration. See [device evidence](docs/DEVICE_TESTING.md).
+
+Cloud synchronization scopes insert/update hints and periodically reconciles rows and deletions through authenticated queries. The cloud Parent dashboard can read the selected child's assigned route through Admin migration 39. See [shared backend contracts](supabase/README.md).
+
+Admin report reads now paginate completely with explicit tenant/session filters and fail on incomplete/oversized datasets. Nine hosted read-only checks matched independent SQL; 64 Admin unit tests passed. See the management handover continuation for limitations and current candidate evidence.
+
+Reports browser CSV/read-back and isolation acceptance now passed five checks. Operator onboarding has a default-read-only CLI (scripts/provision-school.mjs in Admin), with confirmed identity checks and explicit idempotent apply/read-back; public self-registration remains pending. See current handover receipts.
+
+**Active ownership transfer:** DeepSeek in Antigravity continues remaining implementation. Update both READMEs and execution evidence after each batch; maintain Admin docs/DEEPSEEK_RETURN_TO_CODEX.md for Codex resumption. [Current ownership and execution instructions](<../erp-admin-panel/docs/DEEPSEEK_HANDOVER_2026-12-14.md>).
+
+Hosted fleet registry and consistency migrations 42/43 are applied. Full backend regression 33/33, hosted fleet API 6 checks and actual Admin fleet browser 4 checks passed. USB cloud Principal login/MFA reached the dashboard and exposed a legacy teacher-decoder issue; a model compatibility fix and two focused tests are in verification. See latest management handover for exact receipts and remaining gates.
+
+Proposed opt-in scholarship applications, independent review and fee-concession awards are implemented and hosted-verified (six API checks, four browser checks). Backend regression is 34/34 and the manifest is 60 migrations/22 Edge files. Android device testing exposed minimal teacher/exam payload compatibility gaps; fixes and targeted regression are in progress. See the latest management handover for exact receipts, limitations and current-source acceptance status.
+
+Latest checkpoint: fleet and proposed manual scholarship workflows are hosted-applied and tested; backend 34/34, targeted Android compatibility 3/3, physical Principal 4 checks passed. Current full Android/Review/lint acceptance and remaining modules are pending. Historical test receipts were lost through Playwright default output cleanup; see Admin docs/EVIDENCE_RECOVERY_2026-12-14.md and the newest management checkpoint. Future browser output is isolated.
+
+
+## Backend integration acceptance — 14 December 2026
+
+See [Android integration acceptance](docs/INTEGRATION_ACCEPTANCE_2026-12-14.md). Razorpay mocked handler/security tests passed 36/36; no TEST provider transaction was performed. Synthetic Principal push registration existed before logout; logout intentionally deleted the device row, and the later read-back found zero active rows. Actual FCM delivery/scheduler acceptance remains pending.
+
+
+## Hydrogen verification status — 14 December 2026
+
+PushRegistrar sanitized diagnostics are implemented but unverified: first Gradle test exited 1 due to locked shared output; follow-up log has no final result. Do not repeat until process/output ownership is checked. Latest cross-repository handover: Admin DEEPSEEK_RESUME_NOW.md.
+
+### School ID sign-in — 15 December 2026
+Debug Kotlin compilation passed. The sign-in screen offers email or school code and Student/Teacher login ID. ID sign-in uses the existing login-id function and then the same role checks. Live ID sign-in, session import and device acceptance remain pending deployment of the matching backend and assignment of an ID.
+
+### Authenticator role scope — 17 December 2026
+Current Android cloud sign-in prompts for TOTP only for Principal. Student, Teacher and Parent do not enroll an authenticator through the mobile sign-in path. The Admin web client now limits its local TOTP gate to Admin, Principal and Accountant; backend privileged-action AAL2 enforcement is unchanged. This documentation update does not establish new physical-device acceptance.
+
+The owner-authorized showcase profile conversion from Accountant to Admin on 17 December affects the shared backend identity. Android continues to refuse the Admin role because it has no Admin mobile portal. See the Admin execution log for the audited database change and pending web MFA acceptance.
+
+### Android UI and shared ERP integration
+
+The integration checkout combines the prelogin design with the existing Supabase client and role workflows. Teacher sign-in derives the default class from verified teacher allocations. Student exam details retain the school-configured passing marks. Use the ignored public client configuration for a connected Debug build and run the role journey tests before device acceptance.
+
+Debug builds and lint passed locally. The full Android run used a separate Robolectric JVM per test class and completed 227 tests with 0 failures, 0 errors and 1 skipped hosted fixture test. Local database contracts passed for school ID resolution, attendance, role reports, Realtime and payment authorization.
+
+Read-only hosted catalog inspection found the 15 Android RPCs and RLS on the 12 checked tables. Synthetic Teacher and Parent sign-in, same-school reads and cross-school isolation passed through hosted Auth and PostgREST. The Student fixture no longer matched its expected school scope. Physical device workflows and hosted payment execution require separate acceptance.

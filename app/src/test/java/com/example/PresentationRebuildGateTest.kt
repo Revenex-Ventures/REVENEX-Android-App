@@ -58,7 +58,7 @@ class PresentationRebuildGateTest {
       listOf("students","staff","attendance","academics","fees","reports").forEach {
         compose.onNodeWithTag("principal_module_$it").performScrollTo().assertExists()
       }
-      compose.onNodeWithTag("principal_module_attendance").performClick()
+      compose.onNodeWithTag("principal_module_attendance").performScrollTo().performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
     } else {
       compose.onNodeWithTag("teacher_module_attendance").performScrollTo().performClick()
     }
@@ -67,10 +67,10 @@ class PresentationRebuildGateTest {
       assertEquals(Screen.Attendance.createRoute(cohort.substringBeforeLast("-"),cohort.substringAfterLast("-")),destination)
     } else assertEquals(Screen.PrincipalAttendance.route,destination)
     if (role == UserRole.PRINCIPAL) {
-      compose.onNodeWithTag("principal_dashboard_list").performScrollToNode(hasText(if (dark) "Needs your review" else "Needs attention")); capture(name+"_attention")
-      compose.onNodeWithTag("principal_dashboard_list").performScrollToNode(hasText(if (dark) "School notice" else "Upcoming")); capture(name+"_upcoming")
+      compose.onNodeWithTag("principal_dashboard_list").performScrollToNode(hasText("today", substring = true, ignoreCase = true)); capture(name+"_attention")
+      compose.onNodeWithTag("principal_dashboard_list").performScrollToNode(hasText("Upcoming")); capture(name+"_upcoming")
     } else {
-      compose.onNodeWithTag("teacher_dashboard_list").performScrollToNode(hasText("Needs attention")); capture(name+"_tools")
+      compose.onNodeWithTag("teacher_dashboard_list").performScrollToNode(hasText("School submission inbox")); capture(name+"_tools")
     }
   }
   @Test fun principalLight() = dashboard(UserRole.PRINCIPAL,false)

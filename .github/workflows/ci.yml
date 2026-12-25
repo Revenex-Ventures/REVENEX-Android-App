@@ -113,7 +113,7 @@ jobs:
   deploy-demo:
     name: Deploy verified Supabase demo functions
     needs: [backend, android]
-    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && vars.ENABLE_SUPABASE_DEPLOY == 'true' && vars.BACKEND_HARDENING_SCHEMA_CONFIRMED == '24'
+    if: github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && vars.ENABLE_SUPABASE_DEPLOY == 'true' && vars.BACKEND_HARDENING_SCHEMA_CONFIRMED == '24'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     environment: supabase-demo

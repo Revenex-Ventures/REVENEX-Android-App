@@ -6,7 +6,7 @@ const order={id:reference,amount:500000,currency:'INR',key_id:'rzp_test_unit',pr
 function fixture() {
  const calls=[];
  const deps={keyId:'rzp_test_unit',keySecret:'unit-only-secret',webhookSecret:'unit-only-webhook',
-  auth:async()=>({id:'actor'}),quota:async()=>true,
+  auth:async()=>({id:'actor'}),quota:async()=>true,recoveryAccess:async()=>true,authorize:async()=>true,
   db:{failed:async(...args)=>{calls.push(['failed',...args]);return true;},reserve:async(...args)=>{calls.push(['reserve',...args]);return {...order,new_reservation:false};},
    bind:async()=>order,order:async()=>order,providerOrder:async()=>order,
    settle:async(...args)=>{calls.push(['settle',...args]);return {receipt_no:'RZP-TEST-unit',amount:500000};}},
@@ -34,7 +34,7 @@ test('missing shared limiter and invalid sessions fail closed without payment wr
  assert.equal(calls.length,0);
 });
 test('client cannot submit an amount or actor override',async()=>{const {deps,calls}=fixture();assert.equal((await handlePaymentRequest(request({action:'create',fee_id:'fee',amount:1,actor_id:'other'}),deps)).status,400);assert.equal(calls.length,0);});
-test('checkout amount and public key come only from stored reservation',async()=>{const {deps,calls}=fixture();const response=await handlePaymentRequest(request({action:'create',fee_id:'fee'}),deps);const body=await response.json();assert.equal(body.amount,500000);assert.equal(body.currency,'INR');assert.equal(body.key_id,'rzp_test_unit');assert.equal(JSON.stringify(body).includes(deps.keySecret),false);assert.deepEqual(calls[0],['reserve','fee','actor','rzp_test_unit']);});
+test('checkout amount and public key come only from stored reservation',async()=>{const {deps,calls}=fixture();const response=await handlePaymentRequest(request({action:'create',fee_id:'fee'}),deps);const body=await response.json();assert.equal(body.amount,500000);assert.equal(body.currency,'INR');assert.equal(body.key_id,'rzp_test_unit');assert.equal(JSON.stringify(body).includes(deps.keySecret),false);assert.deepEqual(calls[0],['reserve','fee','actor','rzp_test_unit',null]);});
 test('live keys are rejected even on a test-labeled Android app',async()=>{const {deps}=fixture();deps.keyId='rzp_live_unit';assert.equal((await handlePaymentRequest(request({action:'create',fee_id:'fee'}),deps)).status,503);});
 test('invalid callback signature never credits a fee',async()=>{const {deps,calls}=fixture();const response=await handlePaymentRequest(request({action:'verify',reference,payment_id:'pay_Test123',provider_order_id:'order_Test123',signature:'0'.repeat(64)}),deps);assert.equal(response.status,400);assert.ok(!calls.some(c=>c[0]==='settle'));});
 test('provider order mismatch never credits fees',async()=>{const {deps,calls}=fixture();deps.provider.payment=async()=>({id:'pay_Test123',order_id:'order_Other',amount:500000,currency:'INR',status:'captured',captured:true});const sig=await signature(deps.keySecret,'order_Test123|pay_Test123');assert.equal((await handlePaymentRequest(request({action:'verify',reference,payment_id:'pay_Test123',provider_order_id:'order_Test123',signature:sig}),deps)).status,409);assert.ok(!calls.some(c=>c[0]==='settle'));});
@@ -93,4 +93,33 @@ test('provider recovery uses a receipt-filtered bounded lookup',async()=>{
   return Response.json({items:[]});
  });
  assert.deepEqual(await deps.provider.ordersByReceipt(reference),{items:[]});
+});
+
+test('original caller authorization is mandatory before any payment mutation', async()=>{
+ for(const action of ['create','verify','status']) {
+  const {deps,calls}=fixture();
+  deps.authorize=async()=>false;
+  assert.equal((await handlePaymentRequest(request({action,...(action==='create'?{fee_id:'fee'}:{reference})}),deps)).status,403);
+  assert.equal(calls.length,0);
+ }
+ const {deps}=fixture();delete deps.authorize;
+ assert.equal((await handlePaymentRequest(request({action:'create',fee_id:'fee'}),deps)).status,503);
+});
+
+test('assurance comes from the accepted bearer and actor identity comes from GoTrue',async()=>{
+ const {deps}=fixture();let received;
+ deps.auth=async()=>({id:'trusted-actor'});
+ deps.authorize=async(...args)=>{received=args;return false;};
+ const jwt='header.'+Buffer.from(JSON.stringify({aal:'aal2',sub:'untrusted-body-sub'})).toString('base64url')+'.signature';
+ const req=request({action:'create',fee_id:'fee'});req.headers.set('Authorization','Bearer '+jwt);
+ assert.equal((await handlePaymentRequest(req,deps)).status,403);
+ assert.deepEqual(received,['trusted-actor','create','aal2']);
+});
+
+test('an old Principal authenticator session cannot reach payment authorization after recovery', async () => {
+ const { deps, calls } = fixture();
+ deps.recoveryAccess = async () => false;
+ const result = await handlePaymentRequest(request({action:'create',fee_id:'fee_1'}),deps);
+ assert.equal(result.status,403);
+ assert.deepEqual(calls,[]);
 });
