@@ -7,7 +7,12 @@ plugins {
   alias(libs.plugins.kotlin.compose)
   alias(libs.plugins.google.devtools.ksp)
   alias(libs.plugins.roborazzi)
-  alias(libs.plugins.google.services)
+  alias(libs.plugins.google.services) apply false
+}
+
+// CI and offline demo builds can run without the optional Firebase push configuration.
+if (file("google-services.json").isFile) {
+  pluginManager.apply("com.google.gms.google-services")
 }
 
 // Deliberately do not load .env: it may contain server secrets from legacy integrations.

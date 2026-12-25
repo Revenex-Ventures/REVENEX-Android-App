@@ -1,6 +1,6 @@
 # Shared backend execution — 13 December 2026
 
-**14 December continuation:** [Hosted showcase checkpoint](HOSTED_SHOWCASE_2026-12-14.md) records the actual Android adapter test, memory session-manager fix, local document/payment CORS fix, final 220-test run and Debug/offline Review artifacts. [Consolidated handover](<../../erp-admin-panel/docs/MANAGEMENT_HANDOVER_2026-12-14.md>) records the shared database changes and real hosted acceptance. Earlier session statements below remain historical. Edge deployment is currently blocked by management HTTP 403.
+**14 December continuation:** [Hosted showcase checkpoint](HOSTED_SHOWCASE_2026-12-14.md) records the actual Android adapter test, memory session-manager fix, local document/payment CORS fix, final 220-test run and Debug/offline Review artifacts. [Consolidated handover](https://github.com/Revenex-Ventures/erp-admin-panel/blob/98c2d48/docs/MANAGEMENT_HANDOVER_2026-12-14.md) records the shared database changes and real hosted acceptance. Earlier session statements below remain historical. Edge deployment is currently blocked by management HTTP 403.
 
 This session modifies server code, tests, CI and documentation, preserving existing frontend WIP and application IDs. Canonical SQL remains in `D:/VS Code/erp-admin-panel`. The original 24 Android migrations are unchanged. Do not apply a second copy of the same migrations.
 

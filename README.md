@@ -2,15 +2,15 @@
 
 **Hydrogen device & build return (14 Dec 2026):** [HYDROGEN_RETURN_TO_CODEX_2026-12-14.md](docs/HYDROGEN_RETURN_TO_CODEX_2026-12-14.md). Current-source Debug (226 tests, build, `lintDebug`) and Review (build, `lintReview`, `verifyNoFirebaseDependencies`) passed exit 0; `HostedShowcaseAcceptanceTest` passed exit 0; physical Debug device (`f34bbd1222`) passed 10/10 account-lifecycle and live `push_devices` registration/logout checks.
 
-**DeepSeek continuation:** [Evidence and execution handover](<../erp-admin-panel/docs/DEEPSEEK_HANDOVER_2026-12-14.md>). Final isolated Android lintDebug and lintReview both passed with exit code 0; final-c log, receipt and HTML/XML reports are preserved.
+**DeepSeek continuation:** [Evidence and execution handover](https://github.com/Revenex-Ventures/erp-admin-panel/blob/98c2d48/docs/MANAGEMENT_HANDOVER_2026-12-14.md). Final isolated Android lintDebug and lintReview both passed with exit code 0; final-c log, receipt and HTML/XML reports are preserved.
 
-**Next agent:** [Ordered remaining work, acceptance gates and resumption instructions](<../erp-admin-panel/docs/MANAGEMENT_HANDOVER_2026-12-14.md#agent-continuation-instructions-and-ordered-remaining-work>).
+**Next agent:** [Ordered remaining work, acceptance gates and resumption instructions](https://github.com/Revenex-Ventures/erp-admin-panel/blob/98c2d48/docs/MANAGEMENT_HANDOVER_2026-12-14.md#agent-continuation-instructions-and-ordered-remaining-work).
 
-**14 December execution result:** [Consolidated Admin + Android handover](<../erp-admin-panel/docs/MANAGEMENT_HANDOVER_2026-12-14.md>). Eight shared Edge Functions are ACTIVE. Actual Android Parent reads and recovered Principal MFA passed against hosted Supabase in Debug and cloud Review. Each variant passed 220 JVM tests across 59 suites with zero failures/errors/skips. Review tests are opt-in and isolated per suite. The normal offline Review delivery remains separate. Document/payment CORS and inspection conflict handling are deployed. Current source manifest: 57 migrations/22 Edge files. Physical cloud device and external provider acceptance remain pending. Older dated checkpoints are historical.
+**14 December execution result:** [Consolidated Admin + Android handover](https://github.com/Revenex-Ventures/erp-admin-panel/blob/98c2d48/docs/MANAGEMENT_HANDOVER_2026-12-14.md). Eight shared Edge Functions are ACTIVE. Actual Android Parent reads and recovered Principal MFA passed against hosted Supabase in Debug and cloud Review. Each variant passed 220 JVM tests across 59 suites with zero failures/errors/skips. Review tests are opt-in and isolated per suite. The normal offline Review delivery remains separate. Document/payment CORS and inspection conflict handling are deployed. Current source manifest: 57 migrations/22 Edge files. Physical cloud device and external provider acceptance remain pending. Older dated checkpoints are historical.
 
-The [showcase directive](<../erp-admin-panel/docs/SHOWCASE_SETUP.md>) uses the existing shared Supabase database and preserves current records/card contracts. Backup setup and a second staging project are excluded. Selected authenticated hosted workflows are now verified; see the handover for exact remaining scope.
+The [showcase directive](https://github.com/Revenex-Ventures/erp-admin-panel/blob/98c2d48/docs/MANAGEMENT_HANDOVER_2026-12-14.md) uses the existing shared Supabase database and preserves current records/card contracts. Backup setup and a second staging project are excluded. Selected authenticated hosted workflows are now verified; see the handover for exact remaining scope.
 
-**Agent handover:** [One-file change history and verification for Android and Admin](<../erp-admin-panel/docs/REVENEX_AGENT_HANDOVER.md>).
+**Agent handover:** [One-file change history and verification for Android and Admin](https://github.com/Revenex-Ventures/erp-admin-panel/blob/98c2d48/docs/MANAGEMENT_HANDOVER_2026-12-14.md).
 
 The 13 December reconciliation fixes the Gradle configuration-cache failure in `verifyNoFirebaseDependencies`. Debug and offline Review assembled with the cache enabled, 219 JVM tests passed and both APKs passed the private-configuration scan. The offline Review retained its separate package and no network permission. See [device testing evidence](docs/DEVICE_TESTING.md).
 
@@ -134,7 +134,7 @@ Admin report reads now paginate completely with explicit tenant/session filters 
 
 Reports browser CSV/read-back and isolation acceptance now passed five checks. Operator onboarding has a default-read-only CLI (scripts/provision-school.mjs in Admin), with confirmed identity checks and explicit idempotent apply/read-back; public self-registration remains pending. See current handover receipts.
 
-**Active ownership transfer:** DeepSeek in Antigravity continues remaining implementation. Update both READMEs and execution evidence after each batch; maintain Admin docs/DEEPSEEK_RETURN_TO_CODEX.md for Codex resumption. [Current ownership and execution instructions](<../erp-admin-panel/docs/DEEPSEEK_HANDOVER_2026-12-14.md>).
+**Active ownership transfer:** DeepSeek in Antigravity continues remaining implementation. Update both READMEs and execution evidence after each batch; maintain Admin docs/DEEPSEEK_RETURN_TO_CODEX.md for Codex resumption. [Current ownership and execution instructions](https://github.com/Revenex-Ventures/erp-admin-panel/blob/98c2d48/docs/MANAGEMENT_HANDOVER_2026-12-14.md).
 
 Hosted fleet registry and consistency migrations 42/43 are applied. Full backend regression 33/33, hosted fleet API 6 checks and actual Admin fleet browser 4 checks passed. USB cloud Principal login/MFA reached the dashboard and exposed a legacy teacher-decoder issue; a model compatibility fix and two focused tests are in verification. See latest management handover for exact receipts and remaining gates.
 
@@ -167,3 +167,5 @@ The integration checkout combines the prelogin design with the existing Supabase
 Debug builds and lint passed locally. The full Android run used a separate Robolectric JVM per test class and completed 227 tests with 0 failures, 0 errors and 1 skipped hosted fixture test. Local database contracts passed for school ID resolution, attendance, role reports, Realtime and payment authorization.
 
 Read-only hosted catalog inspection found the 15 Android RPCs and RLS on the 12 checked tables. Synthetic Teacher and Parent sign-in, same-school reads and cross-school isolation passed through hosted Auth and PostgREST. The Student fixture no longer matched its expected school scope. Physical device workflows and hosted payment execution require separate acceptance.
+
+The Android build can run without Firebase client configuration. Place the ignored client file at `app/google-services.json` when testing device push. Supabase sign-in uses its separate public configuration.

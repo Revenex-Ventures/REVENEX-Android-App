@@ -39,4 +39,4 @@ See [13 December shared backend changes](BACKEND_EXECUTION_2026-12-13.md) for pa
 [Android Principal MFA](ANDROID_PRINCIPAL_MFA.md) records factor management, recovery dependencies and the verification steps for both variants.
 # Latest hosted execution
 
-Read [14 December Android hosted evidence](HOSTED_SHOWCASE_2026-12-14.md) and [the consolidated management handover](<../../erp-admin-panel/docs/MANAGEMENT_HANDOVER_2026-12-14.md>) for current results. Earlier checkpoint entries remain historical.
+Read [14 December Android hosted evidence](HOSTED_SHOWCASE_2026-12-14.md) and [the consolidated management handover](https://github.com/Revenex-Ventures/erp-admin-panel/blob/98c2d48/docs/MANAGEMENT_HANDOVER_2026-12-14.md) for current results. Earlier checkpoint entries remain historical.

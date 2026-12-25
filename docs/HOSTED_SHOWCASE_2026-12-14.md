@@ -16,7 +16,7 @@ The compatible document/payment hosts are deployed. The inspector additionally h
 
 The offline Review APK below remains the delivery artifact. Its hash and the Debug hash were independently rechecked after expanded tests and remain unchanged. A later combined lint/build attempt encountered a shared Gradle journal lock; isolated-cache rebuilds and APK scans succeeded, but fresh lint analysis stalled in K2 and was gracefully cancelled. Operator daemon cleanup is pending; this is not a fresh lint pass. Earlier successful lint runs remain historical evidence.
 
-The complete cross-repository record is [the management handover](<../../erp-admin-panel/docs/MANAGEMENT_HANDOVER_2026-12-14.md>). Approved UI and application IDs are preserved.
+The complete cross-repository record is [the management handover](https://github.com/Revenex-Ventures/erp-admin-panel/blob/98c2d48/docs/MANAGEMENT_HANDOVER_2026-12-14.md). Approved UI and application IDs are preserved.
 
 `HostedShowcaseAcceptanceTest` exercised the real `SupabaseDataSource` against the canonical hosted project using a newly created synthetic Parent. It passed password sign-in, protected role resolution, one linked student, the Admin-written transport route, reconciliation and logout clearing. This is a Robolectric/JVM adapter test, not a physical-device UI acceptance test. The opt-in fixture path is supplied through `REVENEX_HOSTED_FIXTURE`; never print or commit its content.
 
