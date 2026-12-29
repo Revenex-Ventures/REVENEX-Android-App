@@ -29,6 +29,38 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
 class LocalSupabaseAttendanceAcceptanceTest {
+  @Test fun studentAndParentReadProviderSettledFee() = runBlocking {
+    val fixture = System.getenv("REVENEX_LOCAL_ANDROID_FIXTURE")
+    assumeTrue(BuildConfig.LOCAL_ACCEPTANCE && !fixture.isNullOrBlank() &&
+      System.getenv("REVENEX_LOCAL_PAID_FEE") == "acceptance_fee")
+    val application = ApplicationProvider.getApplicationContext<android.app.Application>()
+    for (name in listOf("auth.SupabaseInitializer", "storage.SupabaseInitializer")) {
+      val initializer = Class.forName("io.github.jan.supabase.$name")
+        .getDeclaredConstructor().newInstance() as Initializer<*>
+      initializer.create(application)
+    }
+    val passwords = Json.parseToJsonElement(File(requireNotNull(fixture)).readText()).jsonObject
+    val source = SupabaseDataSource()
+    Dispatchers.setMain(Dispatchers.Default)
+    try {
+      withTimeout(60_000) {
+        for (role in listOf("student", "parent")) {
+          val email = "$role@revenex.test"
+          assertTrue(source.authenticate(email, passwords.getValue(email).jsonPrimitive.content))
+          val fee = source.getFeeRecordsFlow().first().single { it.id == "acceptance_fee" }
+          assertEquals("acceptance_student", fee.studentId)
+          assertEquals(500_000L, fee.totalFee)
+          assertEquals(500_000L, fee.paidAmount)
+          assertEquals(0L, fee.pendingAmount)
+          source.logout()
+        }
+      }
+    } finally {
+      runCatching { source.logout() }
+      Dispatchers.resetMain()
+    }
+  }
+
   @Test fun teacherSavesAndParentReadsTheVersionedRegister() = runBlocking {
     val fixture = System.getenv("REVENEX_LOCAL_ANDROID_FIXTURE")
     assumeTrue(BuildConfig.LOCAL_ACCEPTANCE && !fixture.isNullOrBlank())
