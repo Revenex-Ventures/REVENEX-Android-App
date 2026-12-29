@@ -13,11 +13,17 @@ import java.net.URI
 import kotlinx.serialization.json.Json
 import io.github.jan.supabase.serializer.KotlinXSerializer
 
-data class SupabaseConfiguration(val url: String, val publishableKey: String) {
+data class SupabaseConfiguration(
+  val url: String,
+  val publishableKey: String,
+  val localAcceptance: Boolean = false
+) {
   fun validate() {
     val parsed = runCatching { URI(url) }.getOrNull()
-    require(parsed?.scheme == "https" && !parsed.host.isNullOrBlank() && parsed.userInfo == null &&
-      parsed.rawQuery == null && parsed.rawFragment == null) {
+    val validEndpoint = if (localAcceptance) url == "http://127.0.0.1:54321"
+    else parsed?.scheme == "https" && !parsed.host.isNullOrBlank() && parsed.userInfo == null &&
+      parsed.rawQuery == null && parsed.rawFragment == null
+    require(validEndpoint) {
       "Set a valid HTTPS SUPABASE_URL in supabase.local.properties and rebuild."
     }
     require(publishableKey.startsWith("sb_publishable_") && publishableKey.length > 20 &&
@@ -29,7 +35,9 @@ data class SupabaseConfiguration(val url: String, val publishableKey: String) {
 
 object SupabaseProvider {
   val json=Json { ignoreUnknownKeys=true; encodeDefaults=true }
-  val configuration get() = SupabaseConfiguration(BuildConfig.SUPABASE_URL, BuildConfig.SUPABASE_PUBLISHABLE_KEY)
+  val configuration get() = SupabaseConfiguration(
+    BuildConfig.SUPABASE_URL, BuildConfig.SUPABASE_PUBLISHABLE_KEY, BuildConfig.LOCAL_ACCEPTANCE
+  )
   // Separate from the school client so recovery cannot replace its active identity.
   val recoveryClient by lazy {
     configuration.validate()

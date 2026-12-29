@@ -795,16 +795,9 @@ private object CertificatePdfRenderer {
     paragraphs: List<String>,
     issueDate: String
   ): Uri? {
-    val doc = PdfDocument()
-    val page = doc.startPage(PdfDocument.PageInfo.Builder(W, H, 1).create())
-    draw(page.canvas, title, rows, paragraphs, issueDate)
-    doc.finishPage(page)
-    val uri = try {
+    return renderPdfPage(W, H, { draw(it, title, rows, paragraphs, issueDate) }) { doc ->
       saveToDownloads(context, doc, fileName)
-    } finally {
-      doc.close()
     }
-    return uri
   }
 
   private fun draw(
@@ -904,6 +897,26 @@ internal fun exportPublishedStudentReport(context: Context, student: Student, re
   return runCatching { ReportPdfRenderer.renderAndSave(context, student, report) }.getOrNull()
 }
 
+private inline fun renderPdfPage(
+  width: Int,
+  height: Int,
+  draw: (android.graphics.Canvas) -> Unit,
+  save: (PdfDocument) -> Uri?
+): Uri? {
+  val doc = PdfDocument()
+  try {
+    val page = doc.startPage(PdfDocument.PageInfo.Builder(width, height, 1).create())
+    try {
+      draw(page.canvas)
+    } finally {
+      doc.finishPage(page)
+    }
+    return save(doc)
+  } finally {
+    doc.close()
+  }
+}
+
 private object ReportPdfRenderer {
 
   private const val W = 595
@@ -919,17 +932,9 @@ private object ReportPdfRenderer {
   private val WHITE = android.graphics.Color.WHITE
 
   fun renderAndSave(context: Context, student: Student, report: ReportCard): Uri? {
-    val doc = PdfDocument()
-    val page = doc.startPage(PdfDocument.PageInfo.Builder(W, H, 1).create())
-    drawSheet(page.canvas, student, report)
-    doc.finishPage(page)
-
-    val uri = try {
+    return renderPdfPage(W, H, { drawSheet(it, student, report) }) { doc ->
       saveToDownloads(context, doc, student, report)
-    } finally {
-      doc.close()
     }
-    return uri
   }
 
   private fun drawSheet(c: android.graphics.Canvas, student: Student, report: ReportCard) {

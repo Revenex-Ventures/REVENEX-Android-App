@@ -16,6 +16,15 @@ class SupabaseConfigurationTest {
       assertTrue(runCatching { SupabaseConfiguration(it, "sb_publishable_12345678901234567890").validate() }.isFailure)
     }
   }
+  @Test fun allowsCleartextOnlyForTheExplicitLocalAcceptanceEndpoint() {
+    val key = "sb_publishable_12345678901234567890"
+    val loopback = "http://127.0.0.1:54321"
+    SupabaseConfiguration(loopback, key, localAcceptance = true).validate()
+    assertTrue(runCatching { SupabaseConfiguration(loopback, key).validate() }.isFailure)
+    assertTrue(runCatching {
+      SupabaseConfiguration("http://127.0.0.1:54322", key, localAcceptance = true).validate()
+    }.isFailure)
+  }
   @Test fun configuredSerializerAcceptsRelationalColumnsOutsideUiPayload() {
     val serializer=io.github.jan.supabase.serializer.KotlinXSerializer(com.example.data.datasource.SupabaseProvider.json)
     val row=serializer.decode<com.example.data.datasource.SupabaseRow>(

@@ -1,5 +1,7 @@
 # Revenex School ERP
 
+**29 December 2026 recovery verification.** The offline Review variant supports opt-in device instrumentation for the four mobile demo roles and published PDF export. PDF renderers now finish and close the document even when drawing fails. The local-acceptance Review variant supports USB access to isolated Supabase from a separate Android package. See the [device test commands](docs/DEVICE_TESTING.md#offline-review-instrumentation).
+
 **Hydrogen device & build return (14 Dec 2026):** [HYDROGEN_RETURN_TO_CODEX_2026-12-14.md](docs/HYDROGEN_RETURN_TO_CODEX_2026-12-14.md). Current-source Debug (226 tests, build, `lintDebug`) and Review (build, `lintReview`, `verifyNoFirebaseDependencies`) passed exit 0; `HostedShowcaseAcceptanceTest` passed exit 0; physical Debug device (`f34bbd1222`) passed 10/10 account-lifecycle and live `push_devices` registration/logout checks.
 
 **DeepSeek continuation:** [Evidence and execution handover](https://github.com/Revenex-Ventures/erp-admin-panel/blob/98c2d48/docs/MANAGEMENT_HANDOVER_2026-12-14.md). Final isolated Android lintDebug and lintReview both passed with exit code 0; final-c log, receipt and HTML/XML reports are preserved.

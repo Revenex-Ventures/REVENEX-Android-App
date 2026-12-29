@@ -20,6 +20,15 @@ val supabaseLocal = Properties().apply {
   rootProject.file("supabase.local.properties").takeIf { it.isFile }?.inputStream()?.use(::load)
 }
 val offlineReview = providers.gradleProperty("revenexOfflineReview").orNull == "true"
+val localAcceptance = providers.gradleProperty("revenexLocalAcceptance").orNull == "true"
+check(!(offlineReview && localAcceptance)) { "Choose the offline or local acceptance Review build." }
+val localAcceptanceKey = if (localAcceptance) {
+  providers.environmentVariable("REVENEX_LOCAL_SUPABASE_PUBLISHABLE_KEY").orNull.orEmpty().also { key ->
+    check(key.startsWith("sb_publishable_") && key.length > 20 && key.none(Char::isWhitespace)) {
+      "Set REVENEX_LOCAL_SUPABASE_PUBLISHABLE_KEY to the local stack's public key."
+    }
+  }
+} else ""
 fun publicConfig(name: String): String = supabaseLocal.getProperty(name, "").trim()
 check(supabaseLocal.stringPropertyNames().all { it in setOf("SUPABASE_URL", "SUPABASE_PUBLISHABLE_KEY") }) {
   "supabase.local.properties must contain only the two public Supabase configuration values."
@@ -34,6 +43,11 @@ check(publicConfig("SUPABASE_URL").let { value -> value.isBlank() || runCatching
 fun javaLiteral(value: String) = "\"" + value.replace("\\", "\\\\").replace("\"", "\\\"").replace("\n", "").replace("\r", "") + "\""
 
 android {
+  if (providers.gradleProperty("revenexReviewDeviceTests").orNull == "true") {
+    check(offlineReview) { "Review device tests require -PrevenexOfflineReview=true." }
+    testBuildType = "review"
+  }
+
   // Kotlin namespace (R, BuildConfig, source packages) intentionally stays com.example.
   // The installed identity changed from com.example to com.revenex.erp on 10 Dec 2026.
   namespace = "com.example"
@@ -47,6 +61,7 @@ android {
     versionName = "1.0"
     buildConfigField("String", "SUPABASE_URL", javaLiteral(publicConfig("SUPABASE_URL")))
     buildConfigField("String", "SUPABASE_PUBLISHABLE_KEY", javaLiteral(publicConfig("SUPABASE_PUBLISHABLE_KEY")))
+    buildConfigField("boolean", "LOCAL_ACCEPTANCE", "false")
     // Public checkout IDs come from the authenticated payment server; this empty field preserves API compatibility.
     buildConfigField("String", "RAZORPAY_KEY_ID", "\"\"")
 
@@ -67,14 +82,19 @@ android {
     // Optional side-by-side delivery: installs as com.revenex.erp.review next to com.revenex.erp.
     create("review") {
       initWith(getByName("debug"))
-      applicationIdSuffix = ".review"
-      versionNameSuffix = "-review"
+      applicationIdSuffix = if (localAcceptance) ".acceptance" else ".review"
+      versionNameSuffix = if (localAcceptance) "-acceptance" else "-review"
       signingConfig = signingConfigs.getByName("debug")
       matchingFallbacks += listOf("debug")
       // Keeps a dedicated physical-device build independent of local cloud settings.
       if (offlineReview) {
         buildConfigField("String", "SUPABASE_URL", javaLiteral(""))
         buildConfigField("String", "SUPABASE_PUBLISHABLE_KEY", javaLiteral(""))
+      }
+      if (localAcceptance) {
+        buildConfigField("String", "SUPABASE_URL", javaLiteral("http://127.0.0.1:54321"))
+        buildConfigField("String", "SUPABASE_PUBLISHABLE_KEY", javaLiteral(localAcceptanceKey))
+        buildConfigField("boolean", "LOCAL_ACCEPTANCE", "true")
       }
     }
     release {
@@ -86,6 +106,9 @@ android {
   }
   if (offlineReview) {
     sourceSets.getByName("review").manifest.srcFile("src/offlineReview/AndroidManifest.xml")
+  }
+  if (localAcceptance) {
+    sourceSets.getByName("review").res.srcDir("src/localAcceptance/res")
   }
   compileOptions {
     isCoreLibraryDesugaringEnabled = true

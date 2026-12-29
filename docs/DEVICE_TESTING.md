@@ -1,5 +1,19 @@
 # Revenex APK — device acceptance testing
 
+## Offline Review instrumentation
+
+Build and run against a connected device using the separate `com.revenex.erp.review` package and an offline manifest.
+
+```powershell
+.\gradlew.bat -PrevenexOfflineReview=true -PrevenexReviewDeviceTests=true connectedReviewAndroidTest
+```
+
+The suite opens the four supported mobile demo dashboards and renders a published synthetic report through the export path. It opens the saved file with Android's PDF renderer, checks that drafts and cross-school exports are rejected, then removes the test PDF. Use school sign-in on a separate authorized test backend for authentication, synchronization and provider acceptance.
+
+## Local Supabase on a physical device
+
+With a local Supabase API bound to port 54321, load its publishable key into the shell as `REVENEX_LOCAL_SUPABASE_PUBLISHABLE_KEY`. Run `adb reverse tcp:54321 tcp:54321`, then build `assembleReview -PrevenexLocalAcceptance=true`. Install the resulting Review APK as `com.revenex.erp.acceptance`. This opt-in variant permits HTTP only at the device's loopback address and connects to the local stack through USB. Release and normal Debug/Review builds still require HTTPS for school sign-in.
+
 The production reconciliation pass rebuilt Debug and offline Review on the approved `codex/project-review-2026-10-29` branch. A Gradle configuration-cache serialization failure in the dependency verification task was fixed. 219 Debug JVM tests passed across 58 suites. Both APK scans passed for server-only markers. Offline Review uses `com.revenex.erp.review` and excludes `INTERNET` permission and the existing hosted project reference. See this file's earlier Redmi checkpoint for physical-device evidence.
 
 Use the APK produced by the current successful build or GitHub Actions artifact. This is the latest tested branding/backend candidate, not a production release. Source: 1f05004fbc27b2657abdf56349406ad6d953a96b. The APK is byte-identical to the verified brand-clarity delivery. Local packaged APK details are under ignored build delivery folders. CI artifacts identify their source SHA.
