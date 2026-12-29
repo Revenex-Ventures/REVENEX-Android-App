@@ -33,6 +33,7 @@ class LocalSupabaseAttendanceAcceptanceTest {
     val fixture = System.getenv("REVENEX_LOCAL_ANDROID_FIXTURE")
     assumeTrue(BuildConfig.LOCAL_ACCEPTANCE && !fixture.isNullOrBlank() &&
       System.getenv("REVENEX_LOCAL_PAID_FEE") == "acceptance_fee")
+    val expectedPaid = System.getenv("REVENEX_LOCAL_PAID_FEE_PAISE")?.toLongOrNull() ?: 500_000L
     val application = ApplicationProvider.getApplicationContext<android.app.Application>()
     for (name in listOf("auth.SupabaseInitializer", "storage.SupabaseInitializer")) {
       val initializer = Class.forName("io.github.jan.supabase.$name")
@@ -50,8 +51,11 @@ class LocalSupabaseAttendanceAcceptanceTest {
           val fee = source.getFeeRecordsFlow().first().single { it.id == "acceptance_fee" }
           assertEquals("acceptance_student", fee.studentId)
           assertEquals(500_000L, fee.totalFee)
-          assertEquals(500_000L, fee.paidAmount)
-          assertEquals(0L, fee.pendingAmount)
+          assertEquals(expectedPaid, fee.paidAmount)
+          assertEquals(500_000L - expectedPaid, fee.pendingAmount)
+          if (expectedPaid < 500_000L) assertTrue(fee.transactions.any {
+            it.method == "Razorpay Test Refund" && it.amount == expectedPaid - 500_000L && it.status == "REFUNDED"
+          })
           source.logout()
         }
       }
