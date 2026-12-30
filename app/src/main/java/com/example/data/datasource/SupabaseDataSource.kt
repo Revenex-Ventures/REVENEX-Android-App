@@ -280,12 +280,18 @@ class SupabaseDataSource : ErpDataSource {
       // Preserve the backend ADMIN identity, but never load or route its mobile portal.
       MobileRoleAccess.requireSupported(role)
       signInStage="MFA"
-      if (requiresPrincipalMfa(role, role == UserRole.PRINCIPAL && hasVerifiedAssurance())) {
+      // The build is pinned to local loopback; the database must also confirm
+      // this signed-in synthetic account belongs to the isolated demo stack.
+      val confirmedDemo = if (SupabaseProvider.configuration.localAcceptance) {
+        runCatching { client.postgrest.rpc("revenex_demo_mode").decodeAs<Boolean>() }
+          .getOrDefault(false)
+      } else false
+      if (requiresPrincipalMfa(role, confirmedDemo || (role == UserRole.PRINCIPAL && hasVerifiedAssurance()))) {
         preparePrincipalMfa(profile)
         syncState.value=BackendSyncState(message="Authenticator verification required")
         return false
       }
-      finishSchoolSignIn(profile,role){signInStage=it}
+      finishSchoolSignIn(profile,role,confirmedDemo){signInStage=it}
       return true
     } catch (e: Exception) {
       failSignIn(signInStage,e)
@@ -453,10 +459,15 @@ class SupabaseDataSource : ErpDataSource {
   }
 
   @OptIn(SupabaseExperimental::class, ExperimentalCoroutinesApi::class)
-  private suspend fun finishSchoolSignIn(profile: SupabaseRow, role: UserRole, beforeRead: (String) -> Unit) {
+  private suspend fun finishSchoolSignIn(
+    profile: SupabaseRow,
+    role: UserRole,
+    confirmedDemo: Boolean = false,
+    beforeRead: (String) -> Unit,
+  ) {
     val uid = profile.id
     if (role == UserRole.PRINCIPAL) {
-      check(isVerifiedPrincipalSession(uid,client.auth.currentUserOrNull()?.id,hasVerifiedAssurance())) {
+      check(confirmedDemo || isVerifiedPrincipalSession(uid,client.auth.currentUserOrNull()?.id,hasVerifiedAssurance())) {
         "Authenticator verification is required."
       }
     }
@@ -464,7 +475,8 @@ class SupabaseDataSource : ErpDataSource {
     beforeRead("school data")
     val snapshot=fetchSchoolSnapshot(actor,profile.session_id,beforeRead)
     if (role == UserRole.PRINCIPAL) {
-      check(isVerifiedPrincipalSession(uid,client.auth.currentUserOrNull()?.id,hasVerifiedAssurance())) {
+      beforeRead("dashboard authorization")
+      check(confirmedDemo || isVerifiedPrincipalSession(uid,client.auth.currentUserOrNull()?.id,hasVerifiedAssurance())) {
         "Authenticator verification is required."
       }
     }
