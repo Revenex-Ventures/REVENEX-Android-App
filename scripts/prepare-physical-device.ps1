@@ -15,7 +15,7 @@
 #>
 [CmdletBinding()]
 param(
-  [ValidateSet('debug', 'review')]
+  [ValidateSet('debug', 'review', 'acceptance')]
   [string]$Variant = 'debug',
   [string]$Serial = '',
   [string]$SupabaseUrl = 'http://127.0.0.1:54321',
@@ -36,12 +36,16 @@ function Fail([string]$Message, [int]$Code = 1) {
 }
 
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
-$apkPath = if ($Variant -eq 'review') {
+$apkPath = if ($Variant -eq 'review' -or $Variant -eq 'acceptance') {
   Join-Path $repoRoot 'app\build\outputs\apk\review\app-review.apk'
 } else {
   Join-Path $repoRoot 'app\build\outputs\apk\debug\app-debug.apk'
 }
-$packageId = if ($Variant -eq 'review') { 'com.revenex.erp.review' } else { 'com.revenex.erp' }
+$packageId = switch ($Variant) {
+  'acceptance' { 'com.revenex.erp.acceptance' }
+  'review'     { 'com.revenex.erp.review' }
+  default      { 'com.revenex.erp' }
+}
 
 Write-Step "Checking ADB availability..."
 $adbCmd = Get-Command adb -ErrorAction SilentlyContinue
