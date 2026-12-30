@@ -1,4 +1,4 @@
-﻿<#
+<#
 .SYNOPSIS
   Safely prepares a connected physical Android device for Revenex acceptance testing.
 
@@ -133,16 +133,23 @@ if ($LASTEXITCODE -ne 0) {
 
 if (-not $SkipInstall) {
   Write-Step "Installing $packageId as an update (preserving existing app data)..."
+  $prevEap = $ErrorActionPreference
+  $ErrorActionPreference = 'Continue'
   $installOut = & $adb -s $target install -r $apkPath 2>&1
+  $installExit = $LASTEXITCODE
+  $ErrorActionPreference = $prevEap
   Write-Host ($installOut -join "`n")
-  if ($LASTEXITCODE -ne 0) {
+  if ($installExit -ne 0) {
     if (($installOut -join ' ') -match 'INSTALL_FAILED_USER_RESTRICTED') {
-      Fail "Install blocked by device policy (INSTALL_FAILED_USER_RESTRICTED). Enable 'Install via USB' in Developer Options and approve the prompt on the phone screen." 10
+      Fail "Install blocked by device policy (INSTALL_FAILED_USER_RESTRICTED). Unlock the phone, enable 'Install via USB' in Developer Options, and approve the prompt on screen." 10
+    }
+    if (($installOut -join ' ') -match 'INSTALL_FAILED_VERSION_DOWNGRADE') {
+      Fail "Downgrade refused by Android. Your phone has a newer versionCode of $packageId installed. Use -Variant review to test side-by-side without losing data." 14
     }
     if (($installOut -join ' ') -match 'UPDATE_INCOMPATIBLE|INCONSISTENT_CERTIFICATES') {
-      Fail "Signing key mismatch for $packageId. Stopping safely — DO NOT uninstall existing school/demo data." 11
+      Fail "Signing key mismatch for $packageId. Stopping safely - DO NOT uninstall existing school/demo data." 11
     }
-    Fail "APK install failed (exit $LASTEXITCODE)." 12
+    Fail "APK install failed (exit $installExit)." 12
   }
   Write-Host "  Installed $packageId successfully." -ForegroundColor Green
 }
