@@ -237,7 +237,7 @@ internal fun studentMoney(paise: Long): String =
   val transactions = fees.filter {
     student != null && it.id == id && it.studentId == student.id && it.schoolId == student.schoolId && it.sessionId == student.sessionId
   }.flatMap { it.transactions }.filter {
-    it.status.equals("SUCCESS", true) || it.status.equals("CAPTURED", true)
+    it.status.equals("SUCCESS", true) || it.status.equals("CAPTURED", true) || it.status.equals("REFUNDED", true)
   }
 
   LazyColumn(
