@@ -30,10 +30,13 @@ import java.math.BigDecimal
 import java.text.NumberFormat
 import java.util.Locale
 
-internal fun studentMoney(paise: Long): String =
-  "₹" + NumberFormat.getNumberInstance(Locale.forLanguageTag("en-IN")).apply {
+internal fun studentMoney(paise: Long): String {
+  val prefix = if (paise < 0) "-₹" else "₹"
+  val absPaise = if (paise == Long.MIN_VALUE) Long.MAX_VALUE else kotlin.math.abs(paise)
+  return prefix + NumberFormat.getNumberInstance(Locale.forLanguageTag("en-IN")).apply {
     maximumFractionDigits = 2
-  }.format(BigDecimal.valueOf(paise, 2))
+  }.format(BigDecimal.valueOf(absPaise, 2))
+}
 
 @Composable fun StudentFees(repository: ErpDataRepository, navigate: (String) -> Unit) {
   val dark = LocalStudentDark.current

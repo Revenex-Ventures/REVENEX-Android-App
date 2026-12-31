@@ -149,7 +149,7 @@ fun TeacherHome(
     item {
       PanelHeroCard(
         dateLabel = today.format(DateTimeFormatter.ofPattern("EEE d MMM", Locale.US)).uppercase(Locale.US),
-        overline = "TEACHER  ·  ${assignedClasses.size} CLASSES",
+        overline = "TEACHER  ·  ${assignedClasses.size} ${if (assignedClasses.size == 1) "CLASS" else "CLASSES"}",
         greeting = "${panelGreeting(nowZdt)}, $firstName",
         palette = palette,
         characterRes = characterRes,
@@ -188,7 +188,7 @@ fun TeacherHome(
           }
         },
         metrics = listOf(
-          PanelHeroMetric(assignedClasses.size.toString(), "CLASSES") { navigate(Screen.TeacherClasses.route) },
+          PanelHeroMetric(assignedClasses.size.toString(), if (assignedClasses.size == 1) "CLASS" else "CLASSES") { navigate(Screen.TeacherClasses.route) },
           PanelHeroMetric(if (submissionBackendReady) submissions.size.toString() else "N/A", "SUBMISSIONS") { navigate(Screen.Homework.route) },
           PanelHeroMetric(notices.size.toString(), "NOTICES") { navigate(Screen.Notices.route) }
         )

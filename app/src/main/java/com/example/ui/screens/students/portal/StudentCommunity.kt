@@ -189,7 +189,7 @@ internal fun studentInboxEntries(actor: UserProfile, entries: List<ErpNotificati
                 }
               }
               Text(
-                notification.timestamp,
+                formatNotificationTimestamp(notification.timestamp),
                 fontFamily = PanelFontFamily,
                 fontWeight = if (unread) FontWeight.SemiBold else FontWeight.Medium,
                 fontSize = 11.sp,
@@ -1185,4 +1185,15 @@ internal fun studentInboxEntries(actor: UserProfile, entries: List<ErpNotificati
       }
     }
   }
+}
+
+internal fun formatNotificationTimestamp(raw: String): String {
+  val trimmed = raw.trim()
+  if (!trimmed.contains('T')) return raw
+  return runCatching {
+    val instant = java.time.OffsetDateTime.parse(trimmed).toInstant()
+    java.time.format.DateTimeFormatter.ofPattern("d MMM yyyy, h:mm a", java.util.Locale.ENGLISH)
+      .withZone(java.time.ZoneId.of("Asia/Kolkata"))
+      .format(instant)
+  }.getOrDefault(raw)
 }
