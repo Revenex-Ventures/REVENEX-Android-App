@@ -1,5 +1,7 @@
 # Revenex School ERP
 
+**31 December 2026 local acceptance:** The current ERP repository [client delivery report](../erp-admin-panel/docs/REVENEX_CLIENT_DELIVERY_MASTER_REPORT.md), [Android ↔ ERP synchronization results](../erp-admin-panel/docs/REVENEX_ANDROID_ERP_SYNC_REPORT.md), and [final push decision](../erp-admin-panel/docs/REVENEX_FINAL_PUSH_DECISION.md) supersede older status summaries below. The installed acceptance APK physically passed the four role dashboards and selected school workflows. Complete provider, publication, report PDF and production acceptance remains open. No push or deployment is authorized.
+
 ## Current isolated acceptance status
 
 The active local demonstration identity is the fresh synthetic Principal `principal.fresh@revenex.test` in `revenex-acceptance-local`. Keep its password in the ignored local acceptance account configuration; do not paste credentials into project documentation. The side-by-side acceptance package targets the loopback Supabase stack through ADB reverse and shares that database with the ERP. The current verification matrix and blockers are maintained in the ERP repository's [overnight release report](../erp-admin-panel/docs/REVENEX_FINAL_OVERNIGHT_RELEASE_REPORT.md). Firebase push and QR attendance are excluded from the current scope; production MFA and hosted configurations remain separate.
