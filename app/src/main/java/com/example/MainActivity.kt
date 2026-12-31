@@ -880,6 +880,13 @@ fun ScholaErpApp(
   }
 
   if (showFeePaymentModal) {
+    val feeRecordsForModal by repository.feeRecords.collectAsState()
+    val modalFee = feeRecordsForModal.firstOrNull { it.id == paymentModalFeeId }
+    val modalRefunded = modalFee?.transactions.orEmpty()
+      .filter { it.status.equals("REFUNDED", true) }
+      .sumOf { kotlin.math.abs(it.amount) }
+    val modalNetPaid = modalFee?.paidAmount ?: 0L
+    val modalOutstanding = modalFee?.let { (it.totalFee - it.paidAmount).coerceAtLeast(0L) } ?: 0L
     FeePaymentDialog(
       studentName = paymentModalStudentName,
       amountDue = verifiedPaymentAmount.takeIf { it>0L } ?: paymentModalAmount,
@@ -895,7 +902,10 @@ fun ScholaErpApp(
       },
       onStartRazorpay = { _ ->
         if(paymentModalFeeId.isNotBlank()) onStartPayment(paymentModalFeeId,paymentModalAmount)
-      }
+      },
+      refundedAmount = modalRefunded,
+      netPaidAmount = modalNetPaid,
+      outstandingAmount = modalOutstanding
     )
   }
 }

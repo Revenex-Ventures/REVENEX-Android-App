@@ -17,7 +17,7 @@ import com.example.ui.components.ReceiptRow
 import com.example.ui.theme.*
 
 /** Pure presentation of the existing verified payment controller; no settlement logic. */
-@Composable fun StudentLightPaymentDialog(studentName:String,amountDue:Long,isProcessing:Boolean,paymentCompleted:Boolean,razorpayPaymentId:String,onDismiss:()->Unit,onStartRazorpay:(String)->Unit,receiptNo:String,statusMessage:String,onCheckStatus:(()->Unit)?){
+@Composable fun StudentLightPaymentDialog(studentName:String,amountDue:Long,isProcessing:Boolean,paymentCompleted:Boolean,razorpayPaymentId:String,onDismiss:()->Unit,onStartRazorpay:(String)->Unit,receiptNo:String,statusMessage:String,onCheckStatus:(()->Unit)?,refundedAmount:Long=0L,netPaidAmount:Long=0L,outstandingAmount:Long=0L){
  val interrupted=statusMessage.contains("cancel",true)||statusMessage.contains("failed",true)
  Dialog(onDismissRequest={if(!isProcessing)onDismiss()},properties=DialogProperties(usePlatformDefaultWidth=false)){
   Surface(Modifier.fillMaxWidth().padding(StudentLightLayout.margin).heightIn(max=StudentDarkLayout.viewportMax),color=StudentLightPalette.canvas,shape=MaterialTheme.shapes.large){
@@ -31,6 +31,12 @@ import com.example.ui.theme.*
     }}
     if(paymentCompleted){
      ReceiptRow("Receipt",receiptNo.ifBlank{"Not returned"});ReceiptRow("Payment",razorpayPaymentId);ReceiptRow("Student",studentName)
+     if(refundedAmount>0L){
+      ReceiptRow("Original payment",studentMoney(amountDue))
+      ReceiptRow("Refunded",studentMoney(-refundedAmount))
+      ReceiptRow("Net paid",studentMoney(netPaidAmount))
+      ReceiptRow("Outstanding",studentMoney(outstandingAmount))
+     }
      StudentAction("Done",onClick=onDismiss)
     }else if(isProcessing){LinearProgressIndicator(Modifier.fillMaxWidth());Text("Please wait for confirmation. Do not start another payment.",style=MaterialTheme.typography.bodySmall)}else{
      if(!interrupted&&amountDue>0)Box(Modifier.testTag("submit_fee_payment_button")){StudentAction("Pay ${studentMoney(amountDue)}"){onStartRazorpay("Razorpay Test")}}

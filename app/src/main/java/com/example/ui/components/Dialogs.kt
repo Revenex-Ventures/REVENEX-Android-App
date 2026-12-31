@@ -1221,13 +1221,14 @@ fun ApplyLeaveDialog(
 
 @Composable
 fun FeePaymentDialog(studentName: String,amountDue: Long,isProcessing: Boolean,paymentCompleted: Boolean,razorpayPaymentId: String,
- onDismiss: ()->Unit,onStartRazorpay: (String)->Unit,receiptNo: String="",statusMessage: String="",onCheckStatus: (()->Unit)?=null) {
+ onDismiss: ()->Unit,onStartRazorpay: (String)->Unit,receiptNo: String="",statusMessage: String="",onCheckStatus: (()->Unit)?=null,
+ refundedAmount: Long=0L,netPaidAmount: Long=0L,outstandingAmount: Long=0L) {
  if(LocalStudentLight.current){
-  com.example.ui.screens.students.portal.StudentLightPaymentDialog(studentName,amountDue,isProcessing,paymentCompleted,razorpayPaymentId,onDismiss,onStartRazorpay,receiptNo,statusMessage,onCheckStatus)
+  com.example.ui.screens.students.portal.StudentLightPaymentDialog(studentName,amountDue,isProcessing,paymentCompleted,razorpayPaymentId,onDismiss,onStartRazorpay,receiptNo,statusMessage,onCheckStatus,refundedAmount,netPaidAmount,outstandingAmount)
   return
  }
  if(LocalStudentDark.current){
-  com.example.ui.screens.students.portal.StudentDarkPaymentDialog(studentName,amountDue,isProcessing,paymentCompleted,razorpayPaymentId,onDismiss,onStartRazorpay,receiptNo,statusMessage,onCheckStatus)
+  com.example.ui.screens.students.portal.StudentDarkPaymentDialog(studentName,amountDue,isProcessing,paymentCompleted,razorpayPaymentId,onDismiss,onStartRazorpay,receiptNo,statusMessage,onCheckStatus,refundedAmount,netPaidAmount,outstandingAmount)
   return
  }
  val amount="₹${String.format(java.util.Locale.US,"%,.2f",amountDue/100.0)}"
