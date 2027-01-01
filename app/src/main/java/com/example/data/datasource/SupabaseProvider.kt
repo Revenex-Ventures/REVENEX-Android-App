@@ -46,7 +46,9 @@ object SupabaseProvider {
       install(Auth) {
         sessionManager = MemorySessionManager()
         alwaysAutoRefresh = false
-        flowType = io.github.jan.supabase.auth.FlowType.PKCE
+        // Recovery links open on the web ERP 3-screen flow (/auth/account), which cannot hold
+        // Android's in-memory PKCE code_verifier. IMPLICIT delivers a verifiable recovery token.
+        flowType = io.github.jan.supabase.auth.FlowType.IMPLICIT
         autoLoadFromStorage = false
         autoSaveToStorage = false
       }
