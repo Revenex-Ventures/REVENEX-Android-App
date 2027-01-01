@@ -20,7 +20,7 @@ data class SupabaseConfiguration(
 ) {
   fun validate() {
     val parsed = runCatching { URI(url) }.getOrNull()
-    val validEndpoint = if (localAcceptance) url == "http://127.0.0.1:54321"
+    val validEndpoint = if (localAcceptance) url == BuildConfig.LOCAL_ACCEPTANCE_ENDPOINT
     else parsed?.scheme == "https" && !parsed.host.isNullOrBlank() && parsed.userInfo == null &&
       parsed.rawQuery == null && parsed.rawFragment == null
     require(validEndpoint) {

@@ -57,11 +57,12 @@ android {
     applicationId = "com.revenex.erp"
     minSdk = 24
     targetSdk = 36
-    versionCode = 1
-    versionName = "1.0"
+    versionCode = 7
+    versionName = "1.1.5"
     buildConfigField("String", "SUPABASE_URL", javaLiteral(publicConfig("SUPABASE_URL")))
     buildConfigField("String", "SUPABASE_PUBLISHABLE_KEY", javaLiteral(publicConfig("SUPABASE_PUBLISHABLE_KEY")))
     buildConfigField("boolean", "LOCAL_ACCEPTANCE", "false")
+    buildConfigField("String", "LOCAL_ACCEPTANCE_ENDPOINT", "\"\"")
     // Public checkout IDs come from the authenticated payment server; this empty field preserves API compatibility.
     buildConfigField("String", "RAZORPAY_KEY_ID", "\"\"")
 
@@ -79,6 +80,9 @@ android {
   }
 
   buildTypes {
+    getByName("debug") {
+      buildConfigField("String", "LOCAL_ACCEPTANCE_ENDPOINT", javaLiteral("http://127.0.0.1:54321"))
+    }
     // Optional side-by-side delivery: installs as com.revenex.erp.review next to com.revenex.erp.
     create("review") {
       initWith(getByName("debug"))

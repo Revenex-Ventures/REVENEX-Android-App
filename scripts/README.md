@@ -34,3 +34,6 @@ Latest probe coverage includes `inspect-document`. On 31 October the payment rou
 
 
 Release preparation: after committing and verifying source, run `python scripts/prepare_demo_release.py --source HEAD`. It selects a descendant of `f7b881d1`, hashes the actual function/helper/prompt/config/migration files, exports them under ignored `app/build/release/source-<commit>` and emits structured deploy arguments requiring later reconciliation. It does not migrate, deploy, seed, enable AI or infer pending migrations. The separate [operator inventory script](../supabase/release_inspect.py) uses hidden local input and read-only management endpoints. Exact prerequisites, compatibility, failure containment and acceptance gates are in the [coordinated release plan](../docs/DEMO_COORDINATED_RELEASE.md).
+# Signed release boundary check (1 January 2027)
+
+After `:app:assembleRelease`, run `python scripts/check_apk_boundary.py app/build/outputs/apk/release/app-release.apk`. The release path additionally rejects the isolated loopback URL and synthetic demo identifiers. Debug/Review retain their exact local acceptance endpoint allowlist. This scan checks packaged bytes; verify the hosted BuildConfig, package version and APK signature separately before distribution.

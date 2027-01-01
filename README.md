@@ -1,5 +1,9 @@
 # Revenex School ERP
 
+**1 January 2027 release candidate:** Android release versionCode 7 (`1.1.5`) exceeds the sideloaded v1.1.4 versionCode 6. Release signing uses the existing owner-controlled `upload` keystore outside this repository through `KEYSTORE_PATH`, `STORE_PASSWORD` and `KEY_PASSWORD`. The installed v1.1.4 has a different debug certificate, so this release candidate cannot replace it in place; preserve the installed app and data. The hosted release build requires only the public HTTPS Supabase URL and publishable key in ignored `supabase.local.properties`. A local acceptance Review build remains a separate package and needs ADB reverse. Verify the signing certificate, hosted connectivity and distribution channel before client installation.
+
+The exact loopback endpoint allowlist is compiled only into Debug/Review BuildConfig. Release BuildConfig has an empty local endpoint and `LOCAL_ACCEPTANCE=false`; `scripts/check_apk_boundary.py` checks release artifacts for local endpoints and server-only configuration.
+
 **31 December 2026 local acceptance:** The current ERP repository reports (`erp-admin-panel/docs/REVENEX_CLIENT_DELIVERY_MASTER_REPORT.md`, `erp-admin-panel/docs/REVENEX_ANDROID_ERP_SYNC_REPORT.md`, and `erp-admin-panel/docs/REVENEX_FINAL_PUSH_DECISION.md`) supersede older status summaries below. The installed acceptance APK physically passed the four role dashboards and selected school workflows. Complete provider, publication, report PDF and production acceptance remains open. No push or deployment is authorized.
 
 ## Current isolated acceptance status
