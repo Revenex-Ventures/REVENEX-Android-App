@@ -28,6 +28,8 @@ object PasswordRecoveryLink {
   const val HOST = "auth"
   const val PATH = "/reset-password"
   const val REDIRECT_URL = "$SCHEME://$HOST$PATH"
+  /** Production web callback so recovery emails always land on the unified 3-screen reset flow. */
+  const val WEB_RECOVERY_URL = "https://erp-admin-panel-tawny.vercel.app/auth/account"
   const val INVALID_LINK = "This reset link is invalid or has expired. Request a new one."
 
   sealed interface Parsed {
@@ -86,7 +88,7 @@ object PasswordRecovery {
     require(PasswordPolicy.validEmail(email)) { "Enter the email address registered with your school account." }
     SupabaseProvider.configuration.validate()
     try {
-      withTimeout(15_000) { SupabaseProvider.recoveryClient.auth.resetPasswordForEmail(email.trim(), PasswordRecoveryLink.REDIRECT_URL) }
+      withTimeout(15_000) { SupabaseProvider.recoveryClient.auth.resetPasswordForEmail(email.trim(), PasswordRecoveryLink.WEB_RECOVERY_URL) }
     } catch (_: TimeoutCancellationException) {
       error("The reset email could not be requested. Check your connection and try again shortly.")
     } catch (e: CancellationException) {
