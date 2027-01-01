@@ -606,7 +606,7 @@ fun SchoolTaskRow(title: String, detail: String, subject: String, status: String
 }
 
 fun shortSchoolTimestamp(value: String): String {
-  val instant=runCatching {java.time.Instant.parse(value)}.getOrNull() ?: return value
+  val instant=runCatching {java.time.OffsetDateTime.parse(value.trim()).toInstant()}.getOrNull() ?: return value
   val local=instant.atZone(java.time.ZoneId.of("Asia/Kolkata"))
   val today=java.time.LocalDate.now(java.time.ZoneId.of("Asia/Kolkata"))
   return local.format(java.time.format.DateTimeFormatter.ofPattern(if(local.toLocalDate()==today)"HH:mm" else "dd MMM"))
