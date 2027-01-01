@@ -57,8 +57,8 @@ android {
     applicationId = "com.revenex.erp"
     minSdk = 24
     targetSdk = 36
-    versionCode = 7
-    versionName = "1.1.5"
+    versionCode = 8
+    versionName = "1.1.6"
     buildConfigField("String", "SUPABASE_URL", javaLiteral(publicConfig("SUPABASE_URL")))
     buildConfigField("String", "SUPABASE_PUBLISHABLE_KEY", javaLiteral(publicConfig("SUPABASE_PUBLISHABLE_KEY")))
     buildConfigField("boolean", "LOCAL_ACCEPTANCE", "false")
