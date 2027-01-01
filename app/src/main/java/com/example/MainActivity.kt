@@ -1,6 +1,9 @@
 package com.example
 
 import android.Manifest
+import android.net.ConnectivityManager
+import android.net.Network
+import android.net.NetworkCapabilities
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
@@ -325,6 +328,45 @@ fun ScholaErpApp(
   // Ask once per signed-in cloud account; pushes still register without the prompt.
   val notificationPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {}
   val context = LocalContext.current
+  // Reconcile missed changes when the foreground device regains internet.
+  // An already validated network at sign-in does not require a second full load.
+  if (dataMode == DataMode.SUPABASE_DEMO && currentUser.id.isNotBlank()) {
+    DisposableEffect(context, lifecycleOwner, currentUser.id, repository) {
+      val cm = context.getSystemService(ConnectivityManager::class.java)
+      val main = android.os.Handler(android.os.Looper.getMainLooper())
+      var active = true
+      val refresh = Runnable {
+        if (active && lifecycleOwner.lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED)) {
+          repository.reconcileOnResume()
+        }
+      }
+      val callback = object : ConnectivityManager.NetworkCallback() {
+        private var network = cm?.activeNetwork
+        private var ready = cm?.getNetworkCapabilities(network)
+          ?.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED) == true
+
+        override fun onLost(lost: Network) {
+          if (lost == network) ready = false
+        }
+
+        override fun onCapabilitiesChanged(current: Network, caps: NetworkCapabilities) {
+          val validated = caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
+          if (validated && (!ready || current != network)) {
+            main.removeCallbacks(refresh)
+            main.postDelayed(refresh, 350L)
+          }
+          network = current
+          ready = validated
+        }
+      }
+      val registered = cm != null && runCatching { cm.registerDefaultNetworkCallback(callback) }.isSuccess
+      onDispose {
+        active = false
+        main.removeCallbacks(refresh)
+        if (registered) runCatching { cm?.unregisterNetworkCallback(callback) }
+      }
+    }
+  }
   LaunchedEffect(dataMode, currentUser.id) {
     if (dataMode == com.example.data.datasource.DataMode.SUPABASE_DEMO && currentUser.id.isNotBlank() &&
       Build.VERSION.SDK_INT >= 33 &&
