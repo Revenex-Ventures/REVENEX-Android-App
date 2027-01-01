@@ -43,7 +43,7 @@ fun ProfileScreen(repository: ErpDataRepository, onBack: () -> Unit, onNavigateT
   var help by remember { mutableStateOf(false) }
   var security by remember(user.id) { mutableStateOf(false) }
   var manageAuthenticators by remember(user.id, cloud) { mutableStateOf(false) }
-  val canManageAuthenticators = cloud && !com.example.data.datasource.SupabaseProvider.configuration.localAcceptance && user.role == UserRole.PRINCIPAL && user.id.isNotBlank()
+  val canManageAuthenticators = false && user.id.isNotBlank()
   if (canManageAuthenticators && manageAuthenticators) {
     AuthenticatorSettings(repository.supabaseDataSource, onBack = { manageAuthenticators = false })
     return

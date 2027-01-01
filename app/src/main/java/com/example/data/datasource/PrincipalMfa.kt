@@ -14,8 +14,10 @@ class PrincipalMfaPrompt(
   val setupUri: String? = null,
 )
 
-internal fun requiresPrincipalMfa(role: UserRole, verified: Boolean): Boolean =
-  role == UserRole.PRINCIPAL && !verified
+// Mandatory MFA/TOTP has been permanently disabled per owner decision.
+// All roles authenticate with password only; school isolation, RLS, role checks,
+// and active-account checks remain strictly enforced.
+internal fun requiresPrincipalMfa(role: UserRole, verified: Boolean): Boolean = false
 
 /** Only a same-account, AAL2 Principal session in cloud mode may manage authenticators. */
 internal fun canManagePrincipalFactors(
